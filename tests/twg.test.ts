@@ -52,7 +52,8 @@ describe('runCuratedQuery', () => {
     expect(r.error).toBeUndefined();
     expect(calls.map((c) => c.after)).toEqual([undefined, 'c1', 'c2']);
     expect(calls.every((c) => c.first === PAGE_SIZE)).toBe(true);
-    expect(r.firstIdByType).toEqual({ JiraWorkItem: 'a0' });
+    expect(r.idsByType.JiraWorkItem?.slice(0, 2)).toEqual(['a0', 'a1']);
+    expect(r.idsByType.JiraWorkItem).toHaveLength(25);
   });
 
   it('counts null nodes separately instead of crashing', async () => {

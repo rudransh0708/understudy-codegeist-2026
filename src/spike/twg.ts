@@ -4,6 +4,7 @@ import { buildQueryDocument, type CuratedQuery } from './curated';
 
 /** Curated queries cap `first` at 25; asking for more is an error. */
 export const PAGE_SIZE = 25;
+const MAX_IDS_PER_TYPE = 25;
 
 /** Shape of a GraphQL response body from the Teamwork Graph endpoint. */
 export interface GraphQLResponse {
@@ -36,8 +37,8 @@ export interface CuratedRunResult {
   ms: number;
   truncated: boolean;
   typeCounts: Record<string, number>;
-  /** First id seen per __typename, used to chain into the next query. */
-  firstIdByType: Record<string, string>;
+  /** Ids seen per __typename (up to MAX_IDS_PER_TYPE), used to chain into later queries. */
+  idsByType: Record<string, string[]>;
   error?: string;
 }
 
@@ -66,7 +67,7 @@ export async function runCuratedQuery(
     ms: 0,
     truncated: false,
     typeCounts: {},
-    firstIdByType: {},
+    idsByType: {},
   };
   const document = buildQueryDocument(q);
   let after: string | undefined;
@@ -135,6 +136,7 @@ function tallyEdges(result: CuratedRunResult, edges: Edge[]): void {
     }
     const type = node.__typename ?? 'unknown';
     result.typeCounts[type] = (result.typeCounts[type] ?? 0) + 1;
-    if (node.id && !result.firstIdByType[type]) result.firstIdByType[type] = node.id;
+    const seen = (result.idsByType[type] ??= []);
+    if (node.id && seen.length < MAX_IDS_PER_TYPE && !seen.includes(node.id)) seen.push(node.id);
   }
 }

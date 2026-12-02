@@ -7,7 +7,8 @@
 // make sure each one is declared in manifest.yml (tests/curated.test.ts checks this).
 
 /** Which kind of ARI a query takes as its single required argument. */
-export type InputKind = 'user' | 'jiraSpace' | 'workItem' | 'page' | 'goal' | 'team';
+export type InputKind =
+  'user' | 'jiraSpace' | 'confluenceSpace' | 'workItem' | 'page' | 'goal' | 'team';
 
 export interface CuratedQuery {
   /** Unique key for this test case (a field may be tested with different arguments). */
@@ -136,6 +137,15 @@ export const CURATED_QUERIES: readonly CuratedQuery[] = [
     input: 'team',
     nodeTypes: ['JiraSpace', 'ConfluenceSpace'],
     scopes: [S.team, S.jiraSpace, S.confluenceSpace],
+  },
+  {
+    // Same field started from the Confluence space that spacesByAtlassianTeam discovers.
+    key: 'atlassianTeamsBySpace_confluence',
+    field: 'atlassianTeamsBySpace',
+    argName: 'spaceAri',
+    input: 'confluenceSpace',
+    nodeTypes: ['AtlassianTeam'],
+    scopes: [S.confluenceSpace, S.team],
   },
   {
     key: 'confluencePageCreator',
