@@ -1,0 +1,22 @@
+{
+  // App sources only. Forge bundles src/ itself at deploy time; the Forge docs
+  // note that a tsconfig covering more than src/ can break `forge deploy`
+  // (https://developer.atlassian.com/platform/forge/ui-kit/#issues).
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
