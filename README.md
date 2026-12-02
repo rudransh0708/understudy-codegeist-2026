@@ -1,41 +1,159 @@
 # Understudy
 
-Finds the work only one person understands, and plans cover before anyone's out. Forge app for
-Jira, Confluence and Rovo, built for Atlassian Codegeist 2026.
+> If someone's out tomorrow, who else knows their stuff?
 
-**Status:** Step 1A in progress. The only module is a Jira project page, "Understudy (spike)",
-that runs Teamwork Graph curated queries and shows row counts, paging and timings. No product
-features yet.
+Understudy finds live work that only one person really understands, picks a backup for it, and
+drafts a cited handover that a lead approves.
+
+Built for **Atlassian Codegeist 2026** (Apps for Software Teams) on Forge, using the Teamwork
+Graph.
+
+[![CI](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml)
+
+## The problem
+
+- **Bus factor.** Most teams have epics, pages and goals that only one person understands.
+- **Why it hurts.** When that person is out (sick, on holiday, gone), work stalls. Others
+  rediscover decisions that were never written down, or they redo them.
+- **Why it stays hidden.** Jira shows who is _assigned_, not who _understands_. The risk only
+  becomes visible on the day the person isn't there.
+
+## What Understudy does
+
+Status: **none of these capabilities are built yet.** Step 1A covered repo foundations and a
+Teamwork Graph spike.
+
+| Capability                                                                                                            | Status  |
+| --------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Knowledge map**: who has touched which live work items, pages and goals                                             | Planned |
+| **Fragility score with reasons**: per item of work, never per person, and every number explains itself                | Planned |
+| **Absence simulator**: "if X is out next week, which work is uncovered?"                                              | Planned |
+| **Understudy pick + consent**: suggest a backup from the Teamwork Graph; the backup accepts or declines               | Planned |
+| **A handover that teaches**: a draft brief with cited "Decisions & why"; tasks are created only after a lead approves | Planned |
+| **Resilience trend**: how coverage changes over time                                                                  | Planned |
+
+## How it works
+
+Planned architecture. Only the Teamwork Graph source has been tested (see the
+[spike](docs/spike-teamwork-graph.md)).
+
+```mermaid
+flowchart LR
+  subgraph Sources["Sources (GraphSource port)"]
+    TWG["Teamwork Graph<br/>curated queries (asUser)"]
+    REST["Jira + Confluence REST<br/>(asApp, scheduled refresh)"]
+    SNAP["Sample snapshot<br/>(fixture)"]
+  end
+  subgraph Engine
+    SCAN[Scan] --> SCORE["Scoring<br/>(work, with reasons)"] --> PICK[Understudy pick] --> BRIEF["Handover brief<br/>(cited)"]
+  end
+  subgraph Surfaces
+    PAGE[Jira project page]
+    PANEL[Jira issue panel]
+    BADGE[Confluence byline badge]
+    AGENT[Rovo agent]
+    MCP[MCP tools]
+  end
+  TWG --> SCAN
+  REST --> SCAN
+  SNAP --> SCAN
+  BRIEF --> PAGE & PANEL & BADGE & AGENT & MCP
+  BRIEF -->|"lead approves<br/>(the one write)"| TASKS[Create Jira tasks]
+```
+
+- The **graph scan runs as the user who triggers it**, and the result is cached. This is
+  because the Teamwork Graph can't be called as the app (see
+  [decision D1](docs/decisions.md)).
+- A scheduled job refreshes REST data only. It marks graph scores "stale since <date>".
+
+## Privacy & guardrails
+
+1. **Score work, never people.** No screen ranks or scores individuals.
+2. **AI drafts, humans approve.** There is exactly one write action (creating handover tasks),
+   and it is always confirmed by a lead.
+3. **Every number shows its reasons.**
+
+Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
+
+## Status / roadmap
+
+- [x] **Step 1A — foundations and spike**
+  - [x] 1.1 Repo foundations: license, layout, tooling, CI, Forge skeleton deployed
+  - [x] 1.2 Teamwork Graph spike: all 14 curated queries work
+        ([results](docs/spike-teamwork-graph.md))
+- [ ] **Step 1B** — seed "Northwind" demo data (seed/reset scripts)
+- [ ] **Step 2** — engine: `GraphSource` port and adapters, scan, scoring with reasons, cache
+- [ ] **Step 3** — understudy pick, consent, cited handover brief
+- [ ] **Step 4** — surfaces: project page, issue panel, Confluence badge, Rovo agent, MCP,
+      approval-gated write
+- [ ] **Step 5** — evaluation, polish, submission
+
+Every step is held to the [quality bar](docs/quality-bar.md).
 
 ## Getting started
 
-Requires Node.js 24 and the Forge CLI (`npm install -g @forge/cli@latest`), logged in with
-`forge login`.
+**Prerequisites**
+
+- Node.js 24.
+- The Forge CLI (`npm install -g @forge/cli@latest`), logged in with `forge login`.
+- An Atlassian site where you are an **organization admin**. Apps with Teamwork Graph
+  (`read:graph:*`) scopes need one to install.
 
 ```sh
 npm install
-forge register understudy        # once: writes the real app ID into manifest.yml
+forge register understudy        # once, for your own copy: writes a new app ID into manifest.yml
 forge deploy -e development
 forge install --site <your-site>.atlassian.net --product jira -e development
 npm run tunnel                   # optional: live reload + logs
 ```
 
-The app requests Teamwork Graph (`read:graph:*`) scopes, so installing it needs an **organization
-admin**. After a scope change, run `forge deploy` and then `forge install --upgrade`.
+After a change to scopes, approve the major version and upgrade the installation:
+
+```sh
+forge deploy -e development --approve MAJOR_VERSION_RULE
+forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
+```
+
+Today the app adds one Jira project page, **Understudy (spike)**, which runs the curated-query
+spike.
 
 ## Development
 
-```sh
-npm run build       # tsc over src/ (what Forge bundles)
-npm run lint        # eslint
-npm run typecheck   # tsc over src + tests
-npm test            # vitest
-npm run format      # prettier
+| Script                              | What it does                                     |
+| ----------------------------------- | ------------------------------------------------ |
+| `npm run build`                     | Type-check `src/` (what Forge bundles at deploy) |
+| `npm run typecheck`                 | Type-check `src/` and `tests/`                   |
+| `npm run lint`                      | ESLint                                           |
+| `npm run format`                    | Prettier (write)                                 |
+| `npm test`                          | vitest                                           |
+| `npm run deploy` / `npm run tunnel` | `forge deploy` / `forge tunnel`                  |
+| `npm run seed` / `npm run reset`    | Placeholders until Step 1B                       |
+
+CI runs lint, typecheck and tests on every push.
+
+```
+manifest.yml      Forge manifest
+src/engine/       graph sources, scoring, bus factor, PageRank (empty)
+src/actions/      Rovo / MCP action handlers (empty)
+src/scan/         scheduled scan + async consumers (empty)
+src/llm/          retrieval, brief generation, citation check (empty)
+src/spike/        Step 1 spike: curated-query client + test page
+static/ui/        Custom UI (later)
+seed/             seed + reset scripts (Step 1B)
+tests/            vitest tests
+docs/             spike results, decisions, quality bar
 ```
 
-`seed` and `reset` are placeholders until Step 1B. See [CLAUDE.md](CLAUDE.md) for project rules
-and the folder map.
+Project rules for contributors and coding agents are in [CLAUDE.md](CLAUDE.md).
+
+## Spike results
+
+The Teamwork Graph spike is documented in [docs/spike-teamwork-graph.md](docs/spike-teamwork-graph.md).
+
+- All 14 curated queries we need work as the user on the demo site.
+- Paging works, and `jiraWorkItemComments` accepts a long `since` window.
+- REST and sample-snapshot fallbacks are documented for each query.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Rudransh Singh Palta

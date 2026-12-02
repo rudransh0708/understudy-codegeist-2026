@@ -1,6 +1,9 @@
 # CLAUDE.md — Understudy
 
-**Current step:** Step 1A — repo foundations + Teamwork Graph spike (in progress)
+**Current step:** Step 1B — seed Northwind
+
+Step 1A is done (tag `step-1a-done`). Every step from here on must meet
+[docs/quality-bar.md](docs/quality-bar.md).
 
 ## Project
 
@@ -61,7 +64,29 @@ src/spike/        throwaway spike code for Step 1
 static/ui/        Custom UI (React) — later
 seed/             local seed + reset scripts
 tests/            vitest tests + fixtures
-docs/             spike results, decisions, architecture notes
+docs/             spike results, decisions, quality bar, architecture notes
+```
+
+## Key findings and decisions (Step 1A)
+
+- The Teamwork Graph is **asUser only**. The graph scan is user-triggered and cached. The
+  scheduled job refreshes REST data only and marks scores "stale since <date>". See
+  [docs/decisions.md](docs/decisions.md) (D1, D2).
+- All 14 curated queries work. Scopes, fallbacks and engine implications are in
+  [docs/spike-teamwork-graph.md](docs/spike-teamwork-graph.md).
+- A missing `read:graph:*` scope silently returns fewer rows. `tests/curated.test.ts` checks that
+  every scope the catalog needs is declared in `manifest.yml`.
+- Don't use UI Kit text inputs: they dropped keystrokes in the spike. Product UI is Custom UI +
+  ADS (`ads-mcp`).
+- The demo site has 21 bot-provisioned teams and 151 users. Keep bot-created content out of the
+  seed and out of scoring.
+
+## Deploying (the user runs these, never the agent)
+
+```sh
+forge deploy -e development                                   # code-only change
+forge deploy -e development --approve MAJOR_VERSION_RULE      # after a scope/egress change
+forge install --upgrade --site one-atlas-ozgd.atlassian.net --product jira -e development
 ```
 
 ## Scripts
