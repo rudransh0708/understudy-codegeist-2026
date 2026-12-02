@@ -1,0 +1,29 @@
+# Forge manifest. Reference: https://developer.atlassian.com/platform/forge/manifest-reference/
+app:
+  # Placeholder: `forge register` replaces this with the real app ID.
+  # https://developer.atlassian.com/platform/forge/cli-reference/register/
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    # nodejs24.x is the runtime the Forge manifest docs mark as recommended.
+    name: nodejs24.x
+
+modules:
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
+  jira:projectPage:
+    - key: understudy-spike-page
+      resource: spike-ui
+      render: native
+      resolver:
+        function: spike-resolver
+      title: Understudy (spike)
+
+  function:
+    - key: spike-resolver
+      handler: spike/resolver.handler
+
+resources:
+  - key: spike-ui
+    path: src/spike/frontend.tsx
+
+permissions:
+  scopes: []
