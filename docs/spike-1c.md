@@ -401,7 +401,7 @@ second site, so we ask before doing that.
 
 ## Summary
 
-Runs on Atlassian: v4.0.0 (all 1C-i modules) **eligible**, 2026-12-03.
+Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
 
 | Spike | Verb            | Result                                                                        | Decision                                               |
 | ----- | --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
