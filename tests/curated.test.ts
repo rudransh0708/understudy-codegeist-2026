@@ -26,8 +26,20 @@ describe('curated query catalog', () => {
     if (!first) throw new Error('empty catalog');
     const doc = buildQueryDocument(first);
     expect(doc).toContain('first: $first, after: $after');
-    expect(doc).toContain('... on JiraWorkItem { id key summary }');
+    expect(doc).toContain('... on JiraWorkItem { id label_JiraWorkItem: key }');
     expect(doc).toContain('pageInfo { hasNextPage endCursor }');
+  });
+
+  it('aliases labels per type, so JiraSpace.key (String!) and ConfluenceSpace.key (String) can share a query', () => {
+    const q = CURATED_QUERIES.find((x) => x.key === 'spacesByAtlassianTeam');
+    if (!q) throw new Error('missing spacesByAtlassianTeam');
+    const doc = buildQueryDocument(q);
+    expect(doc).toContain('... on JiraSpace { id label_JiraSpace: key }');
+    expect(doc).toContain('... on ConfluenceSpace { id label_ConfluenceSpace: key }');
+    for (const query of CURATED_QUERIES) {
+      // No unaliased label field may appear in any fragment.
+      expect(buildQueryDocument(query)).not.toMatch(/\{ id (key|name|displayName)\b/);
+    }
   });
 
   it('never selects user emails', () => {

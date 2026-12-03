@@ -104,4 +104,26 @@ describe('runCuratedQuery', () => {
     await runCuratedQuery(plain.transport, assigned, 'ari:user');
     expect(plain.calls[0]).not.toHaveProperty('since');
   });
+
+  it('reads node labels from their per-type aliases', async () => {
+    const spaces = findCuratedQuery('spacesByAtlassianTeam') as CuratedQuery;
+    const { transport } = scripted([
+      {
+        data: {
+          [spaces.field]: {
+            edges: [
+              { node: { __typename: 'JiraSpace', id: 'j', label_JiraSpace: 'PAY' } },
+              { node: { __typename: 'ConfluenceSpace', id: 'c', label_ConfluenceSpace: 'NWP' } },
+            ],
+            pageInfo: { hasNextPage: false, endCursor: null },
+          },
+        },
+      },
+    ]);
+    const r = await runCuratedQuery(transport, spaces, 'ari:team');
+    expect(r.nodes).toEqual([
+      { type: 'JiraSpace', id: 'j', label: 'PAY' },
+      { type: 'ConfluenceSpace', id: 'c', label: 'NWP' },
+    ]);
+  });
 });

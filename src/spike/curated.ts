@@ -179,13 +179,13 @@ export function findCuratedQuery(key: string): CuratedQuery | undefined {
 
 /** Builds the GraphQL document for one page of a curated query. */
 /**
- * Display fields selected per node type, so results can be matched against the ground truth.
+ * The display field selected per node type, so results can be matched against the ground truth.
  * Field names are from the object-type reference, e.g.
  * https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/
  * AtlassianUser.email exists but is deliberately never selected.
  */
 export const LABEL_FIELDS: Readonly<Record<string, string>> = {
-  JiraWorkItem: 'key summary',
+  JiraWorkItem: 'key',
   AtlassianUser: 'name',
   AtlassianTeam: 'displayName',
   JiraSpace: 'key',
@@ -193,9 +193,21 @@ export const LABEL_FIELDS: Readonly<Record<string, string>> = {
   AtlassianGoal: 'name',
 };
 
+/**
+ * Each type's label gets its own alias (label_<Type>). GraphQL cannot merge same-named fields of
+ * different types in one selection, and JiraSpace.key is `String!` while ConfluenceSpace.key is
+ * `String`, so an unaliased `key` on both made spacesByAtlassianTeam fail validation.
+ * https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraSpace/
+ * https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/ConfluenceSpace/
+ */
+export const labelAlias = (type: string) => `label_${type}`;
+
 export function buildQueryDocument(q: CuratedQuery): string {
   const fragments = q.nodeTypes
-    .map((t) => `... on ${t} { ${['id', LABEL_FIELDS[t]].filter(Boolean).join(' ')} }`)
+    .map((t) => {
+      const field = LABEL_FIELDS[t];
+      return `... on ${t} { id${field ? ` ${labelAlias(t)}: ${field}` : ''} }`;
+    })
     .join(' ');
   const sinceVar = q.since ? ', $since: String!' : '';
   const sinceArg = q.since ? ', since: $since' : '';

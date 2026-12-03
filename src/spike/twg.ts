@@ -1,6 +1,6 @@
 // Small typed client for Teamwork Graph curated queries that follows pagination to the end.
 // https://developer.atlassian.com/platform/teamwork-graph/curated-queries/#pagination-and-limits
-import { buildQueryDocument, type CuratedQuery } from './curated';
+import { buildQueryDocument, labelAlias, type CuratedQuery } from './curated';
 
 /** Curated queries cap `first` at 25; asking for more is an error. */
 export const PAGE_SIZE = 25;
@@ -47,13 +47,8 @@ export interface CuratedRunResult {
 }
 
 interface Edge {
-  node: {
-    __typename?: string;
-    id?: string;
-    key?: string;
-    displayName?: string;
-    name?: string;
-  } | null;
+  /** Labels arrive under per-type aliases (label_<Type>), see buildQueryDocument. */
+  node: ({ __typename?: string; id?: string } & Record<string, unknown>) | null;
 }
 
 interface Connection {
@@ -153,7 +148,12 @@ function tallyEdges(result: CuratedRunResult, edges: Edge[]): void {
       result.nodes.push({
         type,
         id: node.id,
-        label: node.key ?? node.displayName ?? node.name ?? '',
+        label: labelOf(node, type),
       });
   }
+}
+
+function labelOf(node: Record<string, unknown>, type: string): string {
+  const value = node[labelAlias(type)];
+  return typeof value === 'string' ? value : '';
 }
