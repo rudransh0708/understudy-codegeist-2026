@@ -72,8 +72,8 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** App version **3.1.0**, **development** environment, checked
-**2026-12-03** with `forge eligibility`:
+**Result: eligible.** App version **3.1.0** (and since then **3.2.0**), **development**
+environment, checked **2026-12-03** with `forge eligibility`:
 
 > The version of your app [3.1.0] that's deployed to [development] is eligible for the Runs on
 > Atlassian program.
@@ -92,6 +92,7 @@ is stored and processed on Atlassian's platform.
 | Date       | Version | Environment | `forge eligibility` result |
 | ---------- | ------- | ----------- | -------------------------- |
 | 2026-12-03 | 3.1.0   | development | Eligible                   |
+| 2026-12-03 | 3.2.0   | development | Eligible                   |
 
 ### Planned modules (Step 1C onward): what the docs say
 

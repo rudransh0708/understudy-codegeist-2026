@@ -20,9 +20,9 @@ queries.
   counted, so we can state honestly what share of signals came from the graph
   ([D3](docs/decisions.md)).
 
-**Current step:** Step 1B — seed Northwind
+**Current step:** Step 1C — platform spikes
 
-Step 1A is done (tag `step-1a-done`). Every step from here on must meet
+Steps 1A and 1B are done (tags `step-1a-done`, `step-1b-done`). Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
 ## Project

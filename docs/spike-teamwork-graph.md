@@ -163,4 +163,42 @@ on against the seeded Northwind data. It compares each answer with the ground tr
 - Each check prints the minutes since both. A check where everything passes gives an **upper
   bound** on the indexing lag. If anything fails, it is re-run later until it passes.
 
-**Results:** pending the first run in PAY and NWPLAT.
+**Results (app v3.2.0, run as the admin account): 17/17 PASS in both spaces.**
+
+| Run (UTC)           | Space  | Result         | Min. since seed (17:45:20) | Min. since manual steps (17:57) |
+| ------------------- | ------ | -------------- | -------------------------- | ------------------------------- |
+| 2026-12-03 18:27:00 | NWPLAT | 17 PASS 0 FAIL | 42                         | 30                              |
+| 2026-12-03 18:27:46 | PAY    | 17 PASS 0 FAIL | 42                         | 31                              |
+
+What the graph returned, matching the ground truth exactly:
+
+- **Work items:** NWPLAT has 12 and PAY has 40.
+- **Teams:**
+  - Northwind Payments = Ali Haddad, Lena Novak, Priya Raman, Sam Okafor, linked to NWP and PAY.
+  - Northwind Platform = Mei Lin, Omar Farouk, linked to NWP and NWPLAT.
+  - The admin is not a member of either team.
+- **Assigned work items (any status):** Priya 14, Sam 10, Ali 16, Mei 6 (NWPLAT-1, 5, 6, 7, 9,
+  11), Omar 6 (NWPLAT-2, 3, 4, 8, 10, 12), Lena none.
+- **Comments on PAY-1:** 3, with `since: P3650D`.
+- **"Retry backoff design":** creator, contributors and owners are all Priya Raman.
+  - **Lena's two footer comments do not make her a contributor.** This confirms the R1/R2
+    expectation directly from the graph.
+- **Goals:** PAY-1 and PAY-5 each have exactly "Q1 2027: cut failed payments 30%".
+
+**Indexing lag.** The first full check ran at about 18:15 UTC, after the `spacesByAtlassianTeam`
+alias fix. Every signal was already queryable by then:
+
+- **≤ 30 min** after the seed content was written,
+- **≤ 19 min** after the manual steps (teams, goal, links).
+
+These are upper bounds: no earlier check was run, so the real lag may be much shorter. The
+engine therefore needs no special waiting period after a seed. A "data may still be indexing"
+note is enough for content edited in the last ~30 minutes.
+
+**Bug found and fixed on the way.**
+
+- **Symptom:** `spacesByAtlassianTeam` failed GraphQL validation when one query selected `key`
+  on both `JiraSpace` (`String!`) and `ConfluenceSpace` (`String`).
+- **Fix:** labels are now selected under per-type aliases (`label_<Type>`), with a test.
+- **Lesson for the engine:** fields with the same name but different nullability on sibling
+  types need aliases.

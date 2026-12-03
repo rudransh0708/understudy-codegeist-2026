@@ -75,8 +75,8 @@ flowchart LR
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. App v3.1.0 was checked with `forge eligibility` on 2026-12-03
-(development). There is no Forge Remote and no external egress; data stays on Atlassian's
+**Runs on Atlassian:** eligible. The latest check was app v3.2.0, with `forge eligibility` on
+2026-12-03 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 
 ## Status / roadmap
@@ -88,11 +88,12 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] 1.1 Repo foundations: license, layout, tooling, CI, Forge skeleton deployed
   - [x] 1.2 Teamwork Graph spike: all 14 curated queries work
         ([results](docs/spike-teamwork-graph.md))
-- [ ] **Step 1B (3–4 Dec)** — seed Northwind, ground truth, reset/verify, indexing lag
+- [x] **Step 1B (3 Dec)** — seed Northwind, ground truth, reset/verify, indexing lag
   - [x] `seed/northwind.yaml` → ground truth, fixture, live seed ([story](docs/northwind.md))
   - [x] Seed, verify and reset on the demo site (verify: 18/18)
   - [x] Northwind check on the spike page (expected vs found)
-  - [ ] Northwind check passes in PAY and NWPLAT, and the indexing lag is recorded
+  - [x] Northwind check: 17/17 in PAY and NWPLAT; every signal queryable ≤ 30 min after
+        the seed ([results](docs/spike-teamwork-graph.md#step-1b-northwind-check-and-indexing-lag))
   - [x] [Data handling](docs/data-handling.md)
 - [ ] **Step 1C (5 Dec)** — platform spikes, plus sample mode auto-provisioned on install
       (`lifecycle:installed`):
