@@ -20,6 +20,7 @@ const result = (over: Partial<CuratedRunResult>): CuratedRunResult => ({
   truncated: false,
   typeCounts: {},
   idsByType: {},
+  nodes: [],
   ...over,
 });
 

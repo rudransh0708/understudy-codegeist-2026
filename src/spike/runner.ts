@@ -80,6 +80,7 @@ export function mergeRuns(
     truncated: false,
     typeCounts: {},
     idsByType: {},
+    nodes: [],
     perInput: [],
   };
   const errors: string[] = [];
@@ -96,6 +97,7 @@ export function mergeRuns(
     for (const [t, ids] of Object.entries(r.idsByType)) {
       merged.idsByType[t] = [...new Set([...(merged.idsByType[t] ?? []), ...ids])];
     }
+    merged.nodes.push(...r.nodes);
     merged.perInput.push({ ari, rows: r.rows });
     if (r.error) errors.push(r.error);
   }

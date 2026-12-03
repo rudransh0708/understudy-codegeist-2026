@@ -18,6 +18,10 @@ export interface SeedState {
   /** `${pageId}:${editor}` → version number written. */
   pageEdits: Record<string, number>;
   dueDates: Record<string, string>;
+  /** Jira project ids and the Confluence space id, by key. */
+  spaces: Record<string, string>;
+  /** UTC start/end of every non-dry-run seed run that wrote something. */
+  runs: { start: string; end: string; writes: number }[];
 }
 
 export function loadState(site: string, path = STATE_PATH): SeedState {
@@ -30,6 +34,8 @@ export function loadState(site: string, path = STATE_PATH): SeedState {
     pages: {},
     pageEdits: {},
     dueDates: {},
+    spaces: {},
+    runs: [],
   };
   if (!existsSync(path)) return empty;
   const state = { ...empty, ...(JSON.parse(readFileSync(path, 'utf8')) as Partial<SeedState>) };

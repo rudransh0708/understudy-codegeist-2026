@@ -20,6 +20,7 @@
     "reset": "tsx seed/reset.ts",
     "truth:build": "tsx seed/build-truth.ts",
     "fixture:build": "tsx seed/build-fixture.ts",
+    "check:build": "tsx seed/build-check.ts",
     "seed:verify": "tsx seed/verify.ts",
     "seed:refresh-dates": "tsx seed/refresh-dates.ts"
   },

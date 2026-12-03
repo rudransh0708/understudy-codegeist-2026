@@ -459,6 +459,7 @@ async function ensurePageComments(
 
 // ---------------------------------------------------------------- main
 async function main() {
+  const start = new Date().toISOString();
   console.log(`Northwind seed${dryRun ? ' (DRY RUN: no writes)' : ''} → ${env.site}`);
   const ctx = await preflight();
   printRows('Preflight');
@@ -468,6 +469,8 @@ async function main() {
     return;
   }
   state.referenceDate ??= offsetToDate(0, new Date());
+  for (const [key, info] of ctx.projects) state.spaces[key] = info.id;
+  state.spaces[ctx.space.key] = ctx.space.id;
 
   const reader = as(spec.people[0]?.key ?? 'priya');
   const existing = new Map(
@@ -499,7 +502,11 @@ async function main() {
   );
   const calls = [...clients.values()].reduce((n, c) => n + c.calls.read, 0);
   console.log(`REST reads: ${calls}. Manual steps (goal, teams): seed/MANUAL_STEPS.md`);
-  if (!dryRun) saveState(state);
+  if (!dryRun) {
+    if (actions.length)
+      state.runs.push({ start, end: new Date().toISOString(), writes: actions.length });
+    saveState(state);
+  }
 }
 
 main().catch((err: unknown) => {

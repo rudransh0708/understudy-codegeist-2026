@@ -178,8 +178,25 @@ export function findCuratedQuery(key: string): CuratedQuery | undefined {
 }
 
 /** Builds the GraphQL document for one page of a curated query. */
+/**
+ * Display fields selected per node type, so results can be matched against the ground truth.
+ * Field names are from the object-type reference, e.g.
+ * https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/
+ * AtlassianUser.email exists but is deliberately never selected.
+ */
+export const LABEL_FIELDS: Readonly<Record<string, string>> = {
+  JiraWorkItem: 'key summary',
+  AtlassianUser: 'name',
+  AtlassianTeam: 'displayName',
+  JiraSpace: 'key',
+  ConfluenceSpace: 'key',
+  AtlassianGoal: 'name',
+};
+
 export function buildQueryDocument(q: CuratedQuery): string {
-  const fragments = q.nodeTypes.map((t) => `... on ${t} { id }`).join(' ');
+  const fragments = q.nodeTypes
+    .map((t) => `... on ${t} { ${['id', LABEL_FIELDS[t]].filter(Boolean).join(' ')} }`)
+    .join(' ');
   const sinceVar = q.since ? ', $since: String!' : '';
   const sinceArg = q.since ? ', since: $since' : '';
   return `query understudy_${q.key}($input: ID!, $first: Int, $after: String${sinceVar}) {

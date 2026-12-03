@@ -31,6 +31,7 @@ export const handler = makeResolver<Defs>({
         truncated: false,
         typeCounts: {},
         idsByType: {},
+        nodes: [],
         error: q ? 'No input ARI' : `Unknown query key "${payload.key}"`,
       };
     }

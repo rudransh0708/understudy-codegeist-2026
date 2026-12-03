@@ -26,7 +26,11 @@ describe('curated query catalog', () => {
     if (!first) throw new Error('empty catalog');
     const doc = buildQueryDocument(first);
     expect(doc).toContain('first: $first, after: $after');
-    expect(doc).toContain('... on JiraWorkItem { id }');
+    expect(doc).toContain('... on JiraWorkItem { id key summary }');
     expect(doc).toContain('pageInfo { hasNextPage endCursor }');
+  });
+
+  it('never selects user emails', () => {
+    for (const q of CURATED_QUERIES) expect(buildQueryDocument(q)).not.toMatch(/\bemail\b/);
   });
 });

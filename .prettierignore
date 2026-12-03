@@ -7,3 +7,4 @@ package-lock.json
 # Generated (byte-stable output checked by tests)
 seed/ground-truth.json
 tests/fixtures/*.json
+src/spike/northwind-expected.ts

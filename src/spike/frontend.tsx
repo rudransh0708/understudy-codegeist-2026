@@ -5,13 +5,11 @@ import ForgeReconciler, {
   DynamicTable,
   Heading,
   Inline,
-  Label,
   LoadingButton,
   Lozenge,
   SectionMessage,
   Stack,
   Text,
-  Textfield,
   useProductContext,
 } from '@forge/react';
 import { makeInvoke } from '@forge/bridge';
@@ -27,18 +25,23 @@ import {
   type Inputs,
   type SpikeContext,
 } from './runner';
+import { checkToMarkdown, runNorthwindCheck, type CheckRow } from './northwind';
+import { NORTHWIND_EXPECTED } from './northwind-expected';
 
 const invoke = makeInvoke<Defs>();
 
+// Inputs are derived, never typed: UI Kit text fields dropped keystrokes in Step 1A.
 const INPUT_LABELS: Record<InputKind, string> = {
-  user: 'User ARI (you)',
-  jiraSpace: 'Jira space ARI (this space)',
-  confluenceSpace: 'Confluence space ARI (discovered from the team)',
-  workItem: 'Work item ARIs (discovered; comma-separated)',
-  page: 'Confluence page URL, id or ARI',
-  goal: 'Goal ARI (discovered)',
-  team: 'Team ARI (discovered)',
+  user: 'User (you)',
+  jiraSpace: 'Jira space (this space)',
+  confluenceSpace: 'Confluence space (discovered from the team)',
+  workItem: 'Work items (discovered)',
+  page: `Confluence page ("${NORTHWIND_EXPECTED.page.title}")`,
+  goal: 'Goal (discovered)',
+  team: 'Team (discovered)',
 };
+
+const STATUS_APPEARANCE = { PASS: 'success', FAIL: 'removed', INFO: 'default' } as const;
 
 /** Runs one query over every ARI in its input field, one resolver call per ARI. */
 async function runCase(q: CuratedQuery, inputs: Inputs, cloudId?: string): Promise<CaseResult> {
@@ -60,12 +63,96 @@ const App = () => {
     cloudId: context.cloudId,
     projectId: context.extension?.project?.id,
   };
-  return <Spike ctx={ctx} />;
+  const spaceKey: string = context.extension?.project?.key ?? 'unknown space';
+  return (
+    <Stack space="space.400">
+      <NorthwindCheck ctx={ctx} spaceKey={spaceKey} />
+      <Spike ctx={ctx} />
+    </Stack>
+  );
+};
+
+/** One button: runs the ground-truth comparison with inputs derived from context + seed. */
+const NorthwindCheck = ({ ctx, spaceKey }: { ctx: SpikeContext; spaceKey: string }) => {
+  const [rows, setRows] = useState<CheckRow[]>([]);
+  const [ranAt, setRanAt] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = async () => {
+    if (!ctx.cloudId) return setError('No cloudId in the product context');
+    setRunning(true);
+    setError(null);
+    setRows([]);
+    try {
+      await runNorthwindCheck(
+        (key, inputAri) => invoke('runQuery', { key, inputAri }),
+        { cloudId: ctx.cloudId, projectId: ctx.projectId },
+        NORTHWIND_EXPECTED,
+        (row) => setRows((prev) => [...prev, row]),
+      );
+      setRanAt(new Date().toISOString());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+    setRunning(false);
+  };
+
+  const head = {
+    cells: ['Check', 'Query', 'Expected', 'Found', 'Status', 'Note'].map((content, i) => ({
+      key: `h${i}`,
+      content,
+    })),
+  };
+  const tableRows = rows.map((r, i) => ({
+    key: `r${i}`,
+    cells: [
+      { key: 'c', content: r.check },
+      { key: 'q', content: r.query },
+      { key: 'e', content: r.expected },
+      { key: 'f', content: r.found },
+      { key: 's', content: <Lozenge appearance={STATUS_APPEARANCE[r.status]}>{r.status}</Lozenge> },
+      { key: 'n', content: r.note },
+    ],
+  }));
+
+  return (
+    <Stack space="space.200">
+      <Heading size="medium">Northwind check</Heading>
+      <Text>
+        Compares Teamwork Graph answers (as you) with seed/ground-truth.json. Inputs come from this
+        space and the seed record: nothing to type.
+      </Text>
+      <Inline space="space.100">
+        <LoadingButton appearance="primary" isLoading={running} onClick={start}>
+          Northwind check
+        </LoadingButton>
+      </Inline>
+      {error && (
+        <SectionMessage appearance="error" title="Check stopped">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
+      {rows.length > 0 && <DynamicTable caption="Expected vs found" head={head} rows={tableRows} />}
+      {ranAt && (
+        <Stack space="space.100">
+          <Heading size="small">Copy as Markdown</Heading>
+          <CodeBlock
+            language="markdown"
+            text={checkToMarkdown(rows, NORTHWIND_EXPECTED, ranAt, spaceKey)}
+          />
+        </Stack>
+      )}
+    </Stack>
+  );
 };
 
 const Spike = ({ ctx }: { ctx: SpikeContext }) => {
   const { cloudId } = ctx;
-  const [inputs, setInputs] = useState<Inputs>(() => initialInputs(ctx));
+  const [inputs, setInputs] = useState<Inputs>(() => ({
+    ...initialInputs(ctx),
+    page: NORTHWIND_EXPECTED.page.id,
+  }));
   const [results, setResults] = useState<Record<string, CaseResult>>({});
   const [running, setRunning] = useState<string | null>(null);
 
@@ -146,16 +233,9 @@ const Spike = ({ ctx }: { ctx: SpikeContext }) => {
       <Stack space="space.100">
         <Heading size="small">Inputs</Heading>
         {(Object.keys(INPUT_LABELS) as InputKind[]).map((kind) => (
-          <Stack key={kind} space="space.050">
-            <Label labelFor={`in-${kind}`}>{INPUT_LABELS[kind]}</Label>
-            <Textfield
-              id={`in-${kind}`}
-              isCompact
-              isMonospaced
-              value={inputs[kind]}
-              onChange={(e) => setInputs({ ...inputs, [kind]: e.target.value })}
-            />
-          </Stack>
+          <Text key={kind}>
+            {`${INPUT_LABELS[kind]}: ${inputs[kind] || '(not yet discovered)'}`}
+          </Text>
         ))}
       </Stack>
 

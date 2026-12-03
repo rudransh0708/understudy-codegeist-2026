@@ -143,8 +143,10 @@ forge deploy -e development --approve MAJOR_VERSION_RULE
 forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
 ```
 
-Today the app adds one Jira project page, **Understudy (spike)**, which runs the curated-query
-spike.
+Today the app adds one Jira project page, **Understudy (spike)**. Its **Northwind check** button
+compares Teamwork Graph answers with the ground truth (expected vs found, PASS/FAIL, copyable
+Markdown). Below it is the curated-query spike. Every input is derived from the page context and
+the seed record, so there are no text fields.
 
 ## Development
 
@@ -158,6 +160,7 @@ spike.
 | `npm run deploy` / `npm run tunnel`  | `forge deploy` / `forge tunnel`                                             |
 | `npm run truth:build`                | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`              |
 | `npm run fixture:build`              | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)            |
+| `npm run check:build`                | Regenerate the spike's Northwind expected values (needs `seed/.state.json`) |
 | `npm run seed [-- --dry-run]`        | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`) |
 | `npm run seed:verify`                | Read Northwind back and check it against the spec; exits 1 on failure       |
 | `npm run seed:refresh-dates`         | Move seeded due dates so they are relative to today again                   |
