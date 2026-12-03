@@ -1,0 +1,1033 @@
+# Northwind Payments — seed spec and ground truth (single source of truth).
+#
+# Everything else is generated from this file:
+#   seed/ground-truth.json            (npm run truth:build)   scored by the Step 2/3 evaluation harness
+#   tests/fixtures/northwind.graph.json (npm run fixture:build) GraphSource-shaped fixture / sample mode
+#   the live site                      (npm run seed)           Jira + Confluence content
+#
+# Conventions
+# - "Tracked items" are epics and Confluence pages. Each has an `expected` block. Child work
+#   items carry signals only; an epic's knowers are the union of touches on the epic and its
+#   children.
+# - A "touch" is: created, assigned, edited (page version), or commented. Lena is the designed
+#   broadcaster: she comments on almost everything and has no other kind of touch, so her
+#   comments must be dampened and she is never a designed knower or understudy candidate.
+# - No backdating: Jira and Confluence stamp content with the time it is created, so everything
+#   will be authored within a few days. No expected answer depends on recency differences.
+# - Due dates are offsets in days from the seed date (dueOffsetDays). By judging (Jan 2027) they
+#   will be in the past; the engine must treat overdue live work as at least as urgent as due-soon.
+
+version: 1
+seedLabel: understudy-seed # every seeded object also gets a stable nw-<id> label
+idLabelPrefix: nw-
+
+people:
+  # env: the n in SEED_USER_n_* in .env (the KEY there must match `key`)
+  - { key: priya, env: 1, name: Priya Raman, role: Payments engineer, team: payments }
+  - { key: sam, env: 2, name: Sam Okafor, role: Payments engineer, team: payments }
+  - { key: ali, env: 3, name: Ali Haddad, role: 'Payments engineer (overloaded)', team: payments }
+  - { key: mei, env: 4, name: Mei Lin, role: Platform engineer, team: platform }
+  - { key: omar, env: 5, name: Omar Farouk, role: Platform lead, team: platform }
+  - { key: lena, env: 6, name: Lena Novak, role: 'PM (the broadcaster)', team: payments }
+
+teams:
+  # Created by hand (seed/MANUAL_STEPS.md): Atlassian Teams have no REST API we can call.
+  - { key: payments, name: Northwind Payments, spaces: [PAY, NWP] }
+  - { key: platform, name: Northwind Platform, spaces: [PLAT, NWP] }
+
+spaces:
+  jira:
+    - { key: PAY, name: Northwind Payments, team: payments }
+    - { key: PLAT, name: Northwind Platform, team: platform }
+  confluence:
+    - { key: NWP, name: Northwind Payments }
+
+goal:
+  # Created and linked by hand (seed/MANUAL_STEPS.md): no Forge-callable Goals REST API.
+  id: goal-failed-payments
+  name: 'Q1 2027: cut failed payments 30%'
+  owner: omar
+  target: 2027-03-31
+  linkedEpics: [billing-retries, checkout-3ds]
+  update:
+    {
+      author: omar,
+      status: on-track,
+      text: 'Retries and 3DS are both in flight. First retry numbers expected mid-December.',
+    }
+
+# Engine rules the expected answers assume. Steps 2 and 3 must implement these.
+rules:
+  - id: R1-broadcaster
+    text: A person whose touches are almost all comments, spread across most items, is a broadcaster. Their comment edges are dampened so they never make an item look shared.
+  - id: R2-doer
+    text: An understudy candidate needs at least one created, assigned or edited touch on live work. Comment-only people (Lena) are never candidates.
+  - id: R3-overload
+    text: A person with 15 or more open assigned work items is overloaded and is not picked as an understudy. Below that, more open work lowers a candidate's score.
+  - id: R4-live
+    text: Done epics (and their children) are not live work and are never flagged.
+  - id: R5-importance
+    text: Importance rises with a goal link, a due date within 14 days (or overdue), and the number of open children.
+  - id: R6-bus-factor
+    text: >-
+      Team bus factor = the smallest number of team members whose joint absence leaves at least
+      one live, critical item (goal-linked, or due within 14 days / overdue) with no remaining
+      knower. Computed greedily: remove the member who orphans the most critical items first.
+
+# Expected team bus factors (see R6)
+busFactors:
+  - team: payments
+    value: 1
+    reason: Priya alone is the only knower of Billing retries (goal-linked, due in 9 days). Ali alone is also the only knower of Ledger reconciliation (due in 12 days). Either absence orphans a critical item.
+  - team: platform
+    value: 1
+    reason: Mei alone is the only knower of Search reindex (due in 11 days). Omar's only solo epic, CI build cache, is not critical.
+
+# Expected absence outcomes
+absences:
+  - id: A
+    out: [priya]
+    window: { from: 2026-12-15, to: 2026-12-31 }
+    stalls: [billing-retries, retry-backoff-design]
+    understudies: { billing-retries: sam, retry-backoff-design: sam }
+    reason: Priya is the only knower of Billing retries (and its 5 open children) and of the Retry backoff design page. Everything else she touches has a second knower (Sam on refunds, Ali on chargebacks and 3DS). Old dashboard is Done, so it does not stall.
+  - id: B
+    out: [priya, sam]
+    window: { from: 2026-12-15, to: 2026-12-31 }
+    stalls:
+      [
+        billing-retries,
+        retry-backoff-design,
+        refund-webhooks,
+        refund-webhook-contract,
+        settlement-reports,
+      ]
+    noCoverInsideTeam: [billing-retries]
+    crossTeam: { billing-retries: mei }
+    reason: >-
+      With Priya and Sam out, the only Payments members left are Ali (overloaded, R3) and Lena
+      (comment-only, R2), so Billing retries has no cover inside the team. Mei is the best
+      cross-team pick: she owns "Retry metrics dashboard" (PLAT-tr-2), which is linked directly to
+      Billing retries, and her open workload is 6. Fraud rules does not stall because Ali has a
+      minor touch (2 comments), but its cover is thin.
+
+decisions:
+  - id: d-retry-cap
+    item: billing-retries
+    page: retry-backoff-design
+    source: confluence-decision # ADF decision item on the page, authored by priya
+    author: priya
+    what: Cap card retries at 4 attempts over 72 hours, with exponential backoff (1h, 6h, 24h, 72h).
+    why: Issuers start soft-blocking merchants who retry the same card too often, and our data shows almost no recoveries after the fourth attempt.
+  - id: d-refund-idempotency
+    item: refund-webhooks
+    workItem: rw-2
+    source: jira-comment # "We decided… because…" comment by sam
+    author: sam
+    what: Treat refund webhooks as at-least-once and dedupe on refund_id with a 7-day idempotency window.
+    why: The PSP redelivers on any timeout over 10 seconds, so we saw double refunds when our handler was slow.
+  - id: d-reindex-blue-green
+    item: search-reindex
+    page: search-reindex-runbook
+    source: confluence-decision # ADF decision item on the page, authored by mei
+    author: mei
+    what: Reindex into a new index and swap the alias (blue/green) instead of reindexing in place.
+    why: The last in-place reindex locked merchant search for about 40 minutes during business hours.
+
+epics:
+  # ---------------------------------------------------------------- PAY
+  - id: billing-retries
+    space: PAY
+    title: Billing retries
+    creator: priya
+    assignee: priya
+    status: in_progress
+    dueOffsetDays: 9
+    goalLinked: true
+    links:
+      [
+        { type: Relates, to: refund-webhooks },
+        { type: Relates, to: fr-2 },
+        { type: Relates, to: tr-2 },
+      ]
+    description: Retry soft-declined card payments on a backoff schedule instead of failing the invoice on the first decline. Design and the retry cap are on the "Retry backoff design" page.
+    comments:
+      - {
+          author: priya,
+          text: 'Scope for this epic is soft declines only (insufficient funds, issuer unavailable). Hard declines like stolen card must never be retried.',
+        }
+      - {
+          author: lena,
+          text: 'Is this on track for the Q1 failed-payments goal? Finance wants a first number before the holidays.',
+        }
+      - {
+          author: priya,
+          text: 'Yes. Scheduler and classifier are in progress; I expect the first recovery rate from staging next week.',
+        }
+    expected:
+      fragility: high
+      knowers: [priya]
+      understudy: sam
+      tests: core
+      reason: >-
+        Priya created it, is assigned to it and all 5 children, and wrote every non-broadcaster
+        comment. It is goal-linked and due in 9 days, so importance is high and K = 1. Sam is the
+        top understudy: same team, and he owns the items Billing retries links to (Refund webhooks,
+        Rule simulator fr-2). Ali is closer in co-work but overloaded (R3); Lena is comment-only (R2).
+
+  - id: refund-webhooks
+    space: PAY
+    title: Refund webhooks
+    creator: sam
+    assignee: priya
+    status: in_progress
+    dueOffsetDays: 30
+    description: Receive refund status webhooks from the PSP and keep our refund records in sync without double-processing.
+    comments:
+      - {
+          author: sam,
+          text: 'Priya and I are splitting this one: I take the handler and replay tool, she takes signature checks and the sync job.',
+        }
+      - {
+          author: lena,
+          text: 'Support asked whether merchants will see refund status updates in the dashboard. Is that in scope?',
+        }
+    expected:
+      fragility: low
+      knowers: [priya, sam]
+      understudy: null
+      tests: shared-knowledge
+      reason: Priya and Sam each own two children and both comment, so knowledge is roughly equal (K ≈ 2). Shared knowledge must not be flagged.
+
+  - id: ledger-reconciliation
+    space: PAY
+    title: Ledger reconciliation
+    creator: ali
+    assignee: ali
+    status: in_progress
+    dueOffsetDays: 12
+    description: Nightly reconciliation of our ledger against PSP settlement files, with a triage queue for mismatches.
+    comments:
+      - {
+          author: ali,
+          text: 'The diff job runs, but FX rounding produces about 30 false mismatches a night. Tolerance rule is next.',
+        }
+      - { author: lena, text: 'Finance close is on the 5th. Can we have the export by then?' }
+    expected:
+      fragility: high
+      knowers: [ali]
+      understudy: sam
+      tests: overload
+      reason: >-
+        Ali created it, is assigned to it and all 4 children, and wrote every non-broadcaster comment;
+        due in 12 days. Priya is Ali's closest co-worker (Chargebacks, 3DS) but is the busiest
+        candidate (11 open items vs Sam's 7), so the workload term must pick Sam.
+
+  - id: old-dashboard
+    space: PAY
+    title: Old dashboard
+    creator: priya
+    assignee: priya
+    status: done
+    description: Retire the legacy merchant dashboard charts and migrate saved filters.
+    comments:
+      - {
+          author: priya,
+          text: 'All saved filters migrated; legacy charts are switched off. Closing.',
+        }
+    expected:
+      fragility: low
+      knowers: [priya]
+      understudy: null
+      tests: closed-work
+      reason: Only Priya knows it, but it is Done (R4), so it is not live work and must not be flagged.
+
+  - id: checkout-3ds
+    space: PAY
+    title: 3-D Secure challenge flow
+    creator: sam
+    assignee: ali
+    status: in_progress
+    dueOffsetDays: 45
+    goalLinked: true
+    description: Move checkout to 3DS2 with a frictionless path, falling back to 3DS1 for issuers that do not support it.
+    comments:
+      - {
+          author: sam,
+          text: 'Frictionless rate on the test issuers is 71%. Challenge iframe sizing is the main UX bug left.',
+        }
+      - {
+          author: lena,
+          text: 'Marketing would like to announce 3DS2 in January. Any risk to that?',
+        }
+    expected:
+      fragility: low
+      knowers: [ali, priya, sam]
+      understudy: null
+      tests: shared-knowledge
+      reason: Sam, Ali and Priya each own a child and comment on another's, so K ≈ 3. Goal-linked but well covered.
+
+  - id: fraud-rules
+    space: PAY
+    title: Fraud rules v2
+    creator: sam
+    assignee: sam
+    status: in_progress
+    description: Replace the hard-coded fraud thresholds with configurable velocity rules and a simulator.
+    comments:
+      - { author: lena, text: 'Risk team wants to review the rule list before it goes live.' }
+    expected:
+      fragility: medium
+      knowers: [sam, ali]
+      understudy: priya
+      tests: dominant-plus-minor
+      reason: >-
+        Sam created it and owns all 3 children; Ali has only 2 comments. One dominant knower plus a
+        thin second gives 1 < K < 2, so fragility is medium, not high. Ali already knows a little
+        but is overloaded (R3), so the pick is Priya: same team, and Billing retries links to the
+        Rule simulator (fr-2).
+
+  - id: chargebacks
+    space: PAY
+    title: Chargebacks
+    creator: ali
+    assignee: ali
+    status: in_progress
+    dueOffsetDays: 40
+    description: Dispute evidence upload, reason-code mapping and deadline reminders for chargebacks.
+    comments:
+      - {
+          author: lena,
+          text: 'Two merchants lost disputes last month because evidence went in late. Reminders would help a lot.',
+        }
+    expected:
+      fragility: low
+      knowers: [ali, priya]
+      understudy: null
+      tests: shared-knowledge
+      reason: Ali owns two children, Priya owns one and comments on Ali's; both comment. K ≈ 2.
+
+  - id: settlement-reports
+    space: PAY
+    title: Settlement reports
+    creator: sam
+    assignee: sam
+    status: in_progress
+    description: Daily settlement CSV for merchants, and a timezone fix for end-of-day cut-off.
+    comments:
+      - {
+          author: lena,
+          text: 'One merchant asked for the CSV in their local timezone. Low priority.',
+        }
+    expected:
+      fragility: medium
+      knowers: [sam]
+      understudy: priya
+      tests: importance
+      reason: Only Sam knows it (K = 1), but it has no goal link, no due date and one open child, so importance is low and fragility is medium, not high. Priya is the best same-team pick (Ali is overloaded).
+
+  # ---------------------------------------------------------------- PLAT
+  - id: search-reindex
+    space: PLAT
+    title: Search reindex
+    creator: mei
+    assignee: mei
+    status: in_progress
+    dueOffsetDays: 11
+    description: Reindex merchant search onto the new mapping without downtime. Runbook and decision on the "Search reindex runbook" page.
+    comments:
+      - {
+          author: mei,
+          text: 'New mapping is ready. The alias swap needs a write freeze of under a minute; scheduling it for a quiet window.',
+        }
+      - {
+          author: lena,
+          text: 'Support sees "merchant not found" tickets during reindexes. Can we warn them beforehand?',
+        }
+    expected:
+      fragility: high
+      knowers: [mei]
+      understudy: omar
+      tests: second-team
+      reason: Mei created it, is assigned to it and all 3 children, and wrote every non-broadcaster comment; due in 11 days. Omar is the only other Platform member and shares Cluster upgrade and Payment API tracing with Mei.
+
+  - id: cluster-upgrade
+    space: PLAT
+    title: Cluster upgrade 1.31
+    creator: omar
+    assignee: omar
+    status: in_progress
+    dueOffsetDays: 35
+    description: Upgrade the Kubernetes clusters to 1.31 and remove deprecated APIs first.
+    comments:
+      - {
+          author: omar,
+          text: 'Staging is on 1.31. Production node pools rotate one at a time after the deprecated API scan is clean.',
+        }
+    expected:
+      fragility: low
+      knowers: [mei, omar]
+      understudy: null
+      tests: shared-knowledge
+      reason: Omar owns the epic and node rotation; Mei owns the deprecated API scan and both comment on it. K ≈ 2.
+
+  - id: payment-api-tracing
+    space: PLAT
+    title: Payment API tracing
+    creator: omar
+    assignee: omar
+    status: in_progress
+    description: OpenTelemetry traces and metrics for the payment API, including a retry metrics dashboard for the Payments team.
+    comments:
+      - { author: lena, text: 'The retry dashboard would be great for the Q1 goal reviews.' }
+    expected:
+      fragility: low
+      knowers: [mei, omar]
+      understudy: null
+      tests: shared-knowledge
+      reason: Omar owns the epic and the tracing child; Mei owns the retry metrics dashboard child. K ≈ 2.
+
+  - id: ci-build-cache
+    space: PLAT
+    title: CI build cache
+    creator: omar
+    assignee: omar
+    status: in_progress
+    description: Add a remote build cache to CI to cut pipeline time.
+    comments:
+      - {
+          author: omar,
+          text: 'Remote cache cuts the payment-api build from 14 to 6 minutes in my tests.',
+        }
+    expected:
+      fragility: medium
+      knowers: [omar]
+      understudy: mei
+      tests: importance
+      reason: Only Omar knows it (K = 1), but it has no goal link, no due date and one child, so importance is low and fragility is medium. Mei is the only other Platform member.
+
+items:
+  # Child work items and standalone tasks. All are type Task.
+  # ---- Billing retries (priya only)
+  - {
+      id: br-1,
+      epic: billing-retries,
+      title: Exponential backoff scheduler,
+      creator: priya,
+      assignee: priya,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Using a delayed queue per attempt rather than a cron sweep, so retries land close to the scheduled time.',
+          },
+          { author: lena, text: 'Will merchants be able to see the next retry time?' },
+        ],
+    }
+  - {
+      id: br-2,
+      epic: billing-retries,
+      title: Decline-code classifier (soft vs hard),
+      creator: priya,
+      assignee: priya,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Mapped 41 PSP decline codes. Codes 05 and 51 are soft; 41, 43 and 54 are hard and never retried.',
+          },
+        ],
+    }
+  - {
+      id: br-3,
+      epic: billing-retries,
+      title: Retry attempt audit log,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Each attempt logs decline code, attempt number and next scheduled time, so support can answer "why was I charged twice?".',
+          },
+        ],
+    }
+  - {
+      id: br-4,
+      epic: billing-retries,
+      title: Dunning email after final retry,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Copy is drafted. The email only goes out after attempt 4 fails, never in between.',
+          },
+          { author: lena, text: 'Legal should review the dunning copy before launch.' },
+        ],
+    }
+  - {
+      id: br-5,
+      epic: billing-retries,
+      title: Load test retry worker,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Target is 2,000 scheduled retries per minute without delaying first-attempt charges.',
+          },
+        ],
+    }
+  # ---- Refund webhooks (priya + sam)
+  - {
+      id: rw-1,
+      epic: refund-webhooks,
+      title: Webhook signature verification,
+      creator: priya,
+      assignee: priya,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'HMAC check is in; rejecting anything older than 5 minutes to stop replays.',
+          },
+          {
+            author: sam,
+            text: 'Can we log the rejected payload IDs? It will help when the PSP rotates keys.',
+          },
+        ],
+    }
+  - {
+      id: rw-2,
+      epic: refund-webhooks,
+      title: Idempotent refund handler,
+      creator: sam,
+      assignee: sam,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: sam,
+            text: 'We decided to treat refund webhooks as at-least-once and dedupe on refund_id with a 7-day idempotency window, because the PSP redelivers on any timeout over 10 seconds and we saw double refunds when our handler was slow.',
+          },
+          {
+            author: priya,
+            text: 'Agreed. The sync job will use the same refund_id key so the two paths cannot disagree.',
+          },
+        ],
+    }
+  - {
+      id: rw-3,
+      epic: refund-webhooks,
+      title: Replay tool for failed webhooks,
+      creator: sam,
+      assignee: sam,
+      status: done,
+      comments:
+        [
+          {
+            author: sam,
+            text: 'Replay tool shipped behind the ops role. It re-runs the handler, so idempotency covers it.',
+          },
+        ],
+    }
+  - {
+      id: rw-4,
+      epic: refund-webhooks,
+      title: Refund status sync job,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Hourly job pulls refund status for anything still pending after 24 hours.',
+          },
+        ],
+    }
+  # ---- Ledger reconciliation (ali only)
+  - {
+      id: lr-1,
+      epic: ledger-reconciliation,
+      title: Nightly ledger vs PSP diff job,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: ali,
+            text: "Diff runs at 02:00 UTC after the settlement file lands. Takes 11 minutes on last month's volume.",
+          },
+        ],
+    }
+  - {
+      id: lr-2,
+      epic: ledger-reconciliation,
+      title: Mismatch triage queue,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+    }
+  - {
+      id: lr-3,
+      epic: ledger-reconciliation,
+      title: FX rounding tolerance,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments:
+        [
+          {
+            author: ali,
+            text: 'Proposal: ignore differences under 0.5 minor units when the currencies differ. That removes most of the false mismatches.',
+          },
+        ],
+    }
+  - {
+      id: lr-4,
+      epic: ledger-reconciliation,
+      title: Ledger export to finance,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+    }
+  # ---- Old dashboard (done, priya only)
+  - {
+      id: od-1,
+      epic: old-dashboard,
+      title: Retire legacy charts,
+      creator: priya,
+      assignee: priya,
+      status: done,
+    }
+  - {
+      id: od-2,
+      epic: old-dashboard,
+      title: Migrate saved filters,
+      creator: priya,
+      assignee: priya,
+      status: done,
+    }
+  # ---- 3DS (sam + ali + priya)
+  - {
+      id: tds-1,
+      epic: checkout-3ds,
+      title: Challenge iframe sizing,
+      creator: sam,
+      assignee: sam,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: ali,
+            text: 'On mobile Safari the iframe needs a fixed 400px height or the issuer page clips.',
+          },
+        ],
+    }
+  - {
+      id: tds-2,
+      epic: checkout-3ds,
+      title: Frictionless flow metrics,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'Can we split the frictionless rate by issuer country? EU issuers behave very differently.',
+          },
+        ],
+    }
+  - {
+      id: tds-3,
+      epic: checkout-3ds,
+      title: 3DS2 fallback to 3DS1,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: sam,
+            text: 'About 6% of test issuers still return 3DS1 only, so the fallback has to ship with the cut-over.',
+          },
+        ],
+    }
+  # ---- Fraud rules (sam dominant, ali minor)
+  - {
+      id: fr-1,
+      epic: fraud-rules,
+      title: Velocity rule per card,
+      creator: sam,
+      assignee: sam,
+      status: done,
+      comments:
+        [
+          { author: sam, text: 'Shipped: more than 5 attempts per card per hour goes to review.' },
+          {
+            author: ali,
+            text: 'This flagged two of our own retry tests in staging. Billing retries traffic should be excluded.',
+          },
+        ],
+    }
+  - {
+      id: fr-2,
+      epic: fraud-rules,
+      title: Rule simulator,
+      creator: sam,
+      assignee: sam,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: sam,
+            text: "Simulator replays last week's traffic against a draft rule and reports how many payments it would have blocked.",
+          },
+        ],
+    }
+  - {
+      id: fr-3,
+      epic: fraud-rules,
+      title: Allowlist for B2B merchants,
+      creator: sam,
+      assignee: sam,
+      status: todo,
+      comments:
+        [
+          {
+            author: ali,
+            text: 'B2B merchants batch-charge on the 1st; the allowlist needs to cover that burst.',
+          },
+        ],
+    }
+  # ---- Chargebacks (ali + priya)
+  - {
+      id: cb-1,
+      epic: chargebacks,
+      title: Evidence upload API,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: priya,
+            text: 'The PSP caps evidence files at 5 MB, so we should compress PDFs before upload.',
+          },
+        ],
+    }
+  - {
+      id: cb-2,
+      epic: chargebacks,
+      title: Dispute deadline reminders,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments:
+        [
+          {
+            author: ali,
+            text: "Deadlines differ by card network. Visa gives 30 days from the dispute date in most cases; let's make it configurable.",
+          },
+        ],
+    }
+  - {
+      id: cb-3,
+      epic: chargebacks,
+      title: Reason-code mapping,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+    }
+  # ---- Settlement reports (sam only)
+  - {
+      id: sr-1,
+      epic: settlement-reports,
+      title: Daily settlement CSV,
+      creator: sam,
+      assignee: sam,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: sam,
+            text: 'CSV columns match the finance template; the merchant ID is now the first column.',
+          },
+        ],
+    }
+  - {
+      id: sr-2,
+      epic: settlement-reports,
+      title: Settlement timezone fix,
+      creator: sam,
+      assignee: sam,
+      status: done,
+    }
+  # ---- Standalone PAY tasks: Ali's overload (all created and assigned by ali)
+  - { id: m-1, title: Upgrade PSP SDK to v5, creator: ali, assignee: ali, status: todo }
+  - {
+      id: m-2,
+      title: Fix flaky settlement test,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments:
+        [
+          {
+            author: lena,
+            text: "This failed three times on yesterday's release. Can it jump the queue?",
+          },
+        ],
+    }
+  - { id: m-3, title: Rotate PSP API keys, creator: ali, assignee: ali, status: todo }
+  - {
+      id: m-4,
+      title: Investigate duplicate payout for one merchant,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: ali,
+            text: 'Root cause: the payout job retried after a timeout that had actually succeeded. Adding an idempotency key.',
+          },
+        ],
+    }
+  - {
+      id: m-5,
+      title: Refund stuck in pending (support ticket),
+      creator: ali,
+      assignee: ali,
+      status: todo,
+    }
+  - { id: m-6, title: Refresh card BIN table, creator: ali, assignee: ali, status: todo }
+  # ---- Search reindex (mei only)
+  - {
+      id: sx-1,
+      epic: search-reindex,
+      title: Blue/green index alias swap,
+      creator: mei,
+      assignee: mei,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: mei,
+            text: 'Alias swap is atomic on the cluster; the only gap is writes during the swap, hence the short freeze.',
+          },
+        ],
+    }
+  - {
+      id: sx-2,
+      epic: search-reindex,
+      title: Backfill job throttling,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          {
+            author: mei,
+            text: 'Throttling the backfill to 500 docs/s keeps query latency under 200 ms.',
+          },
+        ],
+    }
+  - {
+      id: sx-3,
+      epic: search-reindex,
+      title: Reindex dry-run report,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+    }
+  # ---- Cluster upgrade (omar + mei)
+  - {
+      id: cu-1,
+      epic: cluster-upgrade,
+      title: Node pool rotation,
+      creator: omar,
+      assignee: omar,
+      status: todo,
+    }
+  - {
+      id: cu-2,
+      epic: cluster-upgrade,
+      title: Deprecated API scan,
+      creator: mei,
+      assignee: mei,
+      status: in_progress,
+      comments:
+        [
+          {
+            author: mei,
+            text: 'Scan found 3 manifests still on the removed flowcontrol API. PRs are open.',
+          },
+          { author: omar, text: "Thanks. Once those merge I'll start the production rotation." },
+        ],
+    }
+  # ---- Payment API tracing (omar + mei)
+  - {
+      id: tr-1,
+      epic: payment-api-tracing,
+      title: OpenTelemetry in payment API,
+      creator: omar,
+      assignee: omar,
+      status: in_progress,
+    }
+  - {
+      id: tr-2,
+      epic: payment-api-tracing,
+      title: Retry metrics dashboard,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          {
+            author: mei,
+            text: 'Dashboard will chart retry attempts and recoveries by decline code, fed by the Billing retries audit log.',
+          },
+        ],
+    }
+  # ---- CI build cache (omar only)
+  - {
+      id: ci-1,
+      epic: ci-build-cache,
+      title: Remote build cache,
+      creator: omar,
+      assignee: omar,
+      status: in_progress,
+    }
+
+pages:
+  - id: retry-backoff-design
+    title: Retry backoff design
+    creator: priya
+    editors: []
+    relatesTo: billing-retries
+    body: How Billing retries schedules attempts for soft-declined cards, which decline codes are retried, and the retry cap.
+    decision: d-retry-cap
+    comments:
+      - { author: lena, text: 'Thanks, this is really clear. Sharing with Finance.' }
+      - { author: lena, text: 'Could we add a line on what the customer sees between attempts?' }
+    expected:
+      fragility: high
+      knowers: [priya]
+      understudy: sam
+      tests: broadcaster-dampening
+      reason: Priya created the page and is its only editor. Lena's two comments are broadcaster comments (R1) and must not make the page look shared. Sam is the understudy for the same reasons as Billing retries.
+
+  - id: refund-webhook-contract
+    title: Refund webhook contract
+    creator: priya
+    editors: [sam]
+    relatesTo: refund-webhooks
+    body: Payload fields, signature scheme and retry behaviour for PSP refund webhooks, and our idempotency rule.
+    comments:
+      - { author: sam, text: 'Added the redelivery section and the 7-day refund_id window.' }
+    expected:
+      fragility: low
+      knowers: [priya, sam]
+      understudy: null
+      tests: shared-knowledge
+      reason: Priya created it and Sam edited and commented. K ≈ 2.
+
+  - id: ledger-runbook
+    title: Ledger reconciliation runbook
+    creator: ali
+    editors: []
+    relatesTo: ledger-reconciliation
+    body: What to do when the nightly ledger diff reports mismatches, and who signs off with Finance.
+    comments:
+      - { author: lena, text: 'Can Finance get read access to the triage queue?' }
+    expected:
+      fragility: high
+      knowers: [ali]
+      understudy: sam
+      tests: overload
+      reason: Only Ali created or edited it; Lena's comment is dampened. Same understudy logic as Ledger reconciliation (Priya is busier than Sam).
+
+  - id: search-reindex-runbook
+    title: Search reindex runbook
+    creator: mei
+    editors: []
+    relatesTo: search-reindex
+    body: Step-by-step blue/green reindex for merchant search, with the write-freeze and rollback steps.
+    decision: d-reindex-blue-green
+    comments:
+      - { author: lena, text: 'Please add a note on when Support should be told.' }
+    expected:
+      fragility: high
+      knowers: [mei]
+      understudy: omar
+      tests: second-team
+      reason: Only Mei created or edited it; Lena's comment is dampened. Omar is the only other Platform member.
+
+  - id: payments-onboarding
+    title: Payments team onboarding
+    creator: sam
+    editors: [priya, ali]
+    body: Where the payments services live, how to run them locally, and who to ask about what.
+    comments:
+      - { author: ali, text: 'Added the ledger and chargebacks sections.' }
+    expected:
+      fragility: low
+      knowers: [ali, priya, sam]
+      understudy: null
+      tests: shared-knowledge
+      reason: Three authors (Sam created, Priya and Ali edited). K ≈ 3.
+
+  - id: q1-failed-payments-plan
+    title: 'Q1 plan: cut failed payments'
+    creator: omar
+    editors: [priya]
+    body: How Billing retries, 3DS2 and better decline handling add up to the 30% reduction in failed payments.
+    comments:
+      - { author: lena, text: 'Can we add the baseline failure rate from November?' }
+    expected:
+      fragility: low
+      knowers: [omar, priya]
+      understudy: null
+      tests: shared-knowledge
+      reason: Omar created it and Priya edited it; Lena's comment is dampened. K ≈ 2.
+
+  - id: three-ds-notes
+    title: 3DS challenge flow notes
+    creator: sam
+    editors: [ali]
+    body: Issuer quirks we hit during the 3DS2 rollout, and how the fallback to 3DS1 works.
+    comments:
+      - { author: lena, text: 'Useful for the January announcement, thanks.' }
+    expected:
+      fragility: low
+      knowers: [ali, sam]
+      understudy: null
+      tests: shared-knowledge
+      reason: Sam created it and Ali edited it. K ≈ 2.
+
+  - id: platform-on-call
+    title: Platform on-call guide
+    creator: omar
+    editors: [mei]
+    body: Alerts, dashboards and escalation paths for the Platform on-call rotation.
+    comments:
+      - { author: lena, text: 'Does Payments page Platform on-call for PSP outages too?' }
+    expected:
+      fragility: low
+      knowers: [mei, omar]
+      understudy: null
+      tests: shared-knowledge
+      reason: Omar created it and Mei edited it. K ≈ 2.

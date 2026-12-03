@@ -148,15 +148,16 @@ spike.
 
 ## Development
 
-| Script                              | What it does                                     |
-| ----------------------------------- | ------------------------------------------------ |
-| `npm run build`                     | Type-check `src/` (what Forge bundles at deploy) |
-| `npm run typecheck`                 | Type-check `src/` and `tests/`                   |
-| `npm run lint`                      | ESLint                                           |
-| `npm run format`                    | Prettier (write)                                 |
-| `npm test`                          | vitest                                           |
-| `npm run deploy` / `npm run tunnel` | `forge deploy` / `forge tunnel`                  |
-| `npm run seed` / `npm run reset`    | Placeholders until Step 1B                       |
+| Script                              | What it does                                                   |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `npm run build`                     | Type-check `src/` (what Forge bundles at deploy)               |
+| `npm run typecheck`                 | Type-check `src/` and `tests/`                                 |
+| `npm run lint`                      | ESLint                                                         |
+| `npm run format`                    | Prettier (write)                                               |
+| `npm test`                          | vitest                                                         |
+| `npm run deploy` / `npm run tunnel` | `forge deploy` / `forge tunnel`                                |
+| `npm run truth:build`               | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml` |
+| `npm run seed` / `npm run reset`    | Placeholders until Step 1B                                     |
 
 CI runs lint, typecheck and tests on every push.
 

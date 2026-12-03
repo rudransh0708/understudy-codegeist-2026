@@ -3,3 +3,7 @@ dist
 build
 coverage
 package-lock.json
+
+# Generated (byte-stable output checked by tests)
+seed/ground-truth.json
+tests/fixtures/*.json
