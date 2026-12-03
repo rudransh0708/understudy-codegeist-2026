@@ -75,6 +75,10 @@ flowchart LR
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
+**Runs on Atlassian:** eligible. App v3.1.0 was checked with `forge eligibility` on 2026-12-03
+(development). There is no Forge Remote and no external egress; data stays on Atlassian's
+platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
+
 ## Status / roadmap
 
 Deadline: **Tue 22 Dec 2026, 12:00 PT**. Judging runs 5 Jan – 3 Feb 2027. We target Apps for
@@ -96,7 +100,10 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - `rovo:mcp` from Claude
   - Forge LLM cost per call
   - async queue
+  - Runs on Atlassian status of each planned module
+    ([table](docs/data-handling.md#planned-modules-step-1c-onward-what-the-docs-say))
   - whether a user-triggered async job can still call the graph as the user
+  - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges
   - effective number of knowers K = 1/Σs²
@@ -104,6 +111,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - plain-language reasons
   - greedy truck-factor team bus factor
   - user-triggered cached scan with progress
+  - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 3 (10–13 Dec)** — understudy and handover:
   - understudy pick (personalized PageRank + same-team + workload)
   - consent loop (pledged / trained / declined)
@@ -111,16 +119,19 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - grounded handover brief with "Decisions & why" (retrieve → extract → generate with JSON
     schema → citation verification)
   - one approval-gated write with an idempotency key
+  - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - issue panel and Confluence byline badge
   - Rovo agent + skill
   - `rovo:mcp` read-only tools
   - resilience trend
+  - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 5 (18–21 Dec, submit 21 Dec)** — wrap-up:
   - two golden test matrices on a fresh site
   - evaluation table
   - hardening, video, Devpost submission
+  - End check: deploy, then paste `forge eligibility` output; must still be eligible
 
 Every step is held to the [quality bar](docs/quality-bar.md).
 

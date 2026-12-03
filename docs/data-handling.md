@@ -56,8 +56,8 @@ checked against the Forge docs when they are built.
   documented retention period.
 - **Step 3, one write.** The app's only write is a Jira task created after a lead approves
   (idempotency key; principle "AI drafts, humans approve").
-- **Step 3, handover drafts.** These will use the Forge LLM API. Step 1C measures its cost and
-  checks whether it affects Runs on Atlassian eligibility before we rely on it.
+- **Step 3, handover drafts.** These will use the Forge LLM API, which the docs say is badged
+  Runs on Atlassian (see the table below). Step 1C measures its cost per call.
 
 ## "Runs on Atlassian" eligibility
 
@@ -72,15 +72,47 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-- **Today.** The manifest meets the declaration criteria, and the app stores nothing.
-- **To confirm.** The developer runs `forge eligibility` after each deploy. The CLI also prints
-  the result at deploy time. The result is recorded here.
-- **Target.** Stay eligible. Any change that would add egress or remotes needs a decision in
-  [decisions.md](decisions.md) first.
+**Result: eligible.** App version **3.1.0**, **development** environment, checked
+**2026-12-03** with `forge eligibility`:
 
-| Date | Deployed version | `forge eligibility` result |
-| ---- | ---------------- | -------------------------- |
-| —    | —                | not yet recorded           |
+> The version of your app [3.1.0] that's deployed to [development] is eligible for the Runs on
+> Atlassian program.
+
+In plain words: the app uses no Forge Remote and sends no data outside Atlassian. All of its data
+is stored and processed on Atlassian's platform.
+
+**This is a constraint we keep, not a one-off result.**
+
+- Every deployed version must pass `forge eligibility`
+  ([quality bar](quality-bar.md) item 9).
+- Before adding any module, permission, egress or external fetch, we check the Forge docs for
+  its effect on eligibility. Anything that would break eligibility needs the project owner's
+  approval and a decision in [decisions.md](decisions.md) first.
+
+| Date       | Version | Environment | `forge eligibility` result |
+| ---------- | ------- | ----------- | -------------------------- |
+| 2026-12-03 | 3.1.0   | development | Eligible                   |
+
+### Planned modules (Step 1C onward): what the docs say
+
+The eligibility rules exclude only external resource domains (non-analytics), remotes, Connect
+modules, providers, dynamic web triggers, and storage without data residency. None of the
+modules below is on that list. Where the docs **state** compatibility, it is marked
+"Documented". Where we only infer it from the rules, it is marked "By the rules", and the
+Step 1C spike confirms it with `forge eligibility` after deploying.
+
+| Planned                                                  | Status         | Source and notes                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forge LLM (`@forge/llm`)                                 | **Documented** | "Apps using this API are badged as Runs on Atlassian" ([Forge LLMs API](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/)). Adding it is a major version upgrade that needs admin approval.                                                                                                                                                                                         |
+| Forge SQL                                                | **Documented** | Every persistent Forge hosted storage capability is data-residency enabled ([Data residency](https://developer.atlassian.com/platform/forge/data-residency/)), which the rules require ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). The docs warn that eligibility checks can be inaccurate for apps that adopted EAP/Preview Forge SQL until they redeploy. |
+| Key-Value Store (KVS)                                    | **Documented** | Same data-residency source as Forge SQL.                                                                                                                                                                                                                                                                                                                                                                            |
+| `rovo:agent`, `action`, `rovo:skill`                     | By the rules   | Forge-hosted modules backed by Forge functions ([Rovo modules](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-index/)). No explicit Runs on Atlassian statement found. `rovo:skill` is Preview. **Spike checks.**                                                                                                                                                                   |
+| `rovo:mcp`                                               | **Unclear**    | In Rovo Studio, tools run as Forge actions. The docs also describe exposing them to third-party MCP clients through `https://mcp.atlassian.com/forge/<appId>`, which an admin enables per site, and nothing in the docs says how that affects eligibility ([Rovo MCP](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/)). Preview. **Spike checks.**                             |
+| Async events (queue + consumer)                          | By the rules   | Forge-hosted functions; not on the exclusion list. No explicit statement found. **Spike checks.**                                                                                                                                                                                                                                                                                                                   |
+| `scheduledTrigger`                                       | By the rules   | Forge-hosted; not a web trigger. No explicit statement found. **Spike checks.**                                                                                                                                                                                                                                                                                                                                     |
+| `trigger` on the installed lifecycle event (sample mode) | By the rules   | Forge-hosted. No explicit statement found. The exact event key comes from the docs in Step 1C. **Spike checks.**                                                                                                                                                                                                                                                                                                    |
+| Web triggers (if ever needed)                            | Conditional    | Only `static` web triggers are eligible ([Web trigger](https://developer.atlassian.com/platform/forge/manifest-reference/modules/web-trigger/)). Not planned.                                                                                                                                                                                                                                                       |
+| `rovo:agentConnector`                                    | Avoid          | Integrates agents hosted on external infrastructure. Not planned.                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Principles that limit what we compute
 

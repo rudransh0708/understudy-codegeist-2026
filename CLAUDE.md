@@ -71,6 +71,12 @@ Demo site: https://one-atlas-ozgd.atlassian.net (Rovo, Confluence, Goals and Tea
 6. **Keep the README true.** Any commit that changes setup, scripts or status updates the README in
    the same commit.
 7. Prefer small, readable modules. No dead code. Explain non-obvious logic in a short comment.
+8. **Keep Runs on Atlassian eligibility.** Before adding any module, permission, egress or
+   external fetch, check whether it keeps the app eligible. Use the `forge` MCP server docs, not
+   memory. If it would break eligibility, **stop and ask before writing it**. After each deploy
+   the user runs `forge eligibility` and pastes the output; record it in
+   [docs/data-handling.md](docs/data-handling.md). Status of the planned modules: the table in
+   that file.
 
 ## Folder map
 
@@ -92,14 +98,14 @@ docs/             spike results, decisions, quality bar, architecture notes
 Deadline: Tue 22 Dec 2026, 12:00 PT (20:00 UTC). Judging: 5 Jan – 3 Feb 2027. Target: Apps for
 Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status / roadmap".
 
-| Step | Dates                     | Scope                                                                                                                                                                                                               |
-| ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1B   | 3–4 Dec                   | Seed Northwind, ground truth, reset/verify, indexing lag                                                                                                                                                            |
-| 1C   | 5 Dec                     | Platform spikes (Rovo agent + action, `rovo:mcp` from Claude, Forge LLM cost per call, async queue, whether a user-triggered async job can still call the graph as the user); sample mode via `lifecycle:installed` |
-| 2    | 6–9 Dec                   | Knowledge engine: recency-weighted edges, K = 1/Σs², importance, F = I·min(1, max(0, 2−K)), reasons, greedy truck factor, cached user-triggered scan with progress                                                  |
-| 3    | 10–13 Dec                 | Understudy pick (personalized PageRank + same-team + workload), consent loop, learn-by-doing plan, grounded brief with "Decisions & why", one approval-gated write with an idempotency key                          |
-| 4    | 14–17 Dec (freeze 17 Dec) | Custom UI Resilience page + absence simulator, issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools, resilience trend                                                                      |
-| 5    | 18–21 Dec (submit 21 Dec) | Two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost                                                                                                                               |
+| Step | Dates                     | Scope                                                                                                                                                                                                                                                                                                                                                               |
+| ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1B   | 3–4 Dec                   | Seed Northwind, ground truth, reset/verify, indexing lag                                                                                                                                                                                                                                                                                                            |
+| 1C   | 5 Dec                     | Platform spikes (each planned module's eligibility per the data-handling table; Rovo agent + action, `rovo:mcp` from Claude, Forge LLM cost per call, async queue, whether a user-triggered async job can still call the graph as the user); sample mode via `lifecycle:installed`. **End:** deploy, then paste `forge eligibility` output; must still be eligible. |
+| 2    | 6–9 Dec                   | Knowledge engine: recency-weighted edges, K = 1/Σs², importance, F = I·min(1, max(0, 2−K)), reasons, greedy truck factor, cached user-triggered scan with progress. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                 |
+| 3    | 10–13 Dec                 | Understudy pick (personalized PageRank + same-team + workload), consent loop, learn-by-doing plan, grounded brief with "Decisions & why", one approval-gated write with an idempotency key. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                         |
+| 4    | 14–17 Dec (freeze 17 Dec) | Custom UI Resilience page + absence simulator, issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools, resilience trend. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                                     |
+| 5    | 18–21 Dec (submit 21 Dec) | Two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                                                                                              |
 
 ## Seed data rules
 
