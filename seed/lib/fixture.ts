@@ -3,7 +3,7 @@
 // every date is a day offset (no wall-clock time). Content is authored "within a few days", so
 // edges get fixed small offsets that carry no meaning for scoring.
 import type { GraphEdge, GraphItem, GraphSnapshot } from '../../src/engine/graph';
-import { parseOffset, type Comment, type Spec } from './spec';
+import { parseOffset, spaceOf, type Comment, type Spec } from './spec';
 
 const AT = { created: -3, assigned: -3, edited: -2, commented: -1 } as const;
 
@@ -37,7 +37,6 @@ export function buildFixture(spec: Spec): GraphSnapshot {
       });
     });
 
-  const epicSpace = new Map(spec.epics.map((e) => [e.id, e.space]));
   for (const e of spec.epics) {
     items.push({
       id: ids.item(e.id),
@@ -53,13 +52,12 @@ export function buildFixture(spec: Spec): GraphSnapshot {
     addComments(e.id, e.comments);
   }
   for (const i of spec.items) {
-    // Standalone tasks live in PAY (they are Ali's overload backlog).
-    const space = i.epic ? epicSpace.get(i.epic) : 'PAY';
+    const space = spaceOf(spec, i);
     items.push({
       id: ids.item(i.id),
       kind: 'workItem',
       title: i.title,
-      spaceId: space ? ids.space(space) : null,
+      spaceId: ids.space(space),
       parentId: i.epic ? ids.item(i.epic) : null,
       status: i.status,
       dueOffsetDays: null,

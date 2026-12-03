@@ -44,6 +44,8 @@ export interface Epic {
 export interface Item {
   id: string;
   epic?: string;
+  /** Jira space for standalone items; children inherit their epic's space. */
+  space?: string;
   title: string;
   creator: string;
   assignee: string;
@@ -55,6 +57,8 @@ export interface Page {
   title: string;
   creator: string;
   editors: string[];
+  /** What each editor adds in their page version (required for every editor). */
+  editNotes?: Record<string, string>;
   relatesTo?: string;
   body: string;
   decision?: string;
@@ -133,6 +137,13 @@ export function parseWindow(value: string): { fromOffsetDays: number; toOffsetDa
   return w;
 }
 
+/** The Jira space of an epic or work item. */
+export function spaceOf(spec: Spec, item: { epic?: string; space?: string }): string {
+  const space = item.epic ? spec.epics.find((e) => e.id === item.epic)?.space : item.space;
+  if (!space) throw new Error('item has no space');
+  return space;
+}
+
 /** Parses the spec and checks every cross-reference, so later stages can trust it. */
 export function loadSpec(path = SPEC_PATH): Spec {
   // YAML dates (2027-03-31) stay strings so the output is byte-stable.
@@ -186,13 +197,19 @@ export function checkSpec(spec: Spec): void {
   }
   for (const i of spec.items) {
     if (i.epic && !epics.has(i.epic)) errors.push(`item ${i.id}: unknown epic ${i.epic}`);
+    if (!i.epic && !jiraSpaces.has(i.space ?? ''))
+      errors.push(`item ${i.id}: standalone needs a space`);
+    if (i.epic && i.space) errors.push(`item ${i.id}: children take their epic's space`);
     person(i.creator, `item ${i.id}`);
     person(i.assignee, `item ${i.id}`);
     i.comments?.forEach((c) => person(c.author, `item ${i.id} comment`));
   }
   for (const p of spec.pages) {
     person(p.creator, `page ${p.id}`);
-    p.editors.forEach((k) => person(k, `page ${p.id} editor`));
+    p.editors.forEach((k) => {
+      person(k, `page ${p.id} editor`);
+      if (!p.editNotes?.[k]) errors.push(`page ${p.id}: editor ${k} needs an editNotes entry`);
+    });
     p.comments?.forEach((c) => person(c.author, `page ${p.id} comment`));
     if (p.relatesTo && !epics.has(p.relatesTo)) errors.push(`page ${p.id}: bad relatesTo`);
     if (p.decision && !decisions.has(p.decision)) errors.push(`page ${p.id}: bad decision`);

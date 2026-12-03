@@ -148,17 +148,20 @@ spike.
 
 ## Development
 
-| Script                              | What it does                                                     |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `npm run build`                     | Type-check `src/` (what Forge bundles at deploy)                 |
-| `npm run typecheck`                 | Type-check `src/` and `tests/`                                   |
-| `npm run lint`                      | ESLint                                                           |
-| `npm run format`                    | Prettier (write)                                                 |
-| `npm test`                          | vitest                                                           |
-| `npm run deploy` / `npm run tunnel` | `forge deploy` / `forge tunnel`                                  |
-| `npm run truth:build`               | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`   |
-| `npm run fixture:build`             | Regenerate `tests/fixtures/northwind.graph.json` (deterministic) |
-| `npm run seed` / `npm run reset`    | Placeholders until Step 1B                                       |
+| Script                               | What it does                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| `npm run build`                      | Type-check `src/` (what Forge bundles at deploy)                            |
+| `npm run typecheck`                  | Type-check `src/` and `tests/`                                              |
+| `npm run lint`                       | ESLint                                                                      |
+| `npm run format`                     | Prettier (write)                                                            |
+| `npm test`                           | vitest                                                                      |
+| `npm run deploy` / `npm run tunnel`  | `forge deploy` / `forge tunnel`                                             |
+| `npm run truth:build`                | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`              |
+| `npm run fixture:build`              | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)            |
+| `npm run seed [-- --dry-run]`        | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`) |
+| `npm run seed:verify`                | Read Northwind back and check it against the spec; exits 1 on failure       |
+| `npm run seed:refresh-dates`         | Move seeded due dates so they are relative to today again                   |
+| `npm run reset -- --yes [--dry-run]` | Delete only content labelled `understudy-seed` in the Northwind spaces      |
 
 CI runs lint, typecheck and tests on every push.
 
@@ -170,7 +173,7 @@ src/scan/         scheduled scan + async consumers (empty)
 src/llm/          retrieval, brief generation, citation check (empty)
 src/spike/        Step 1 spike: curated-query client + test page
 static/ui/        Custom UI (later)
-seed/             seed + reset scripts (Step 1B)
+seed/             Northwind spec, ground truth, seed/verify/reset CLI, MANUAL_STEPS.md
 tests/            vitest tests
 docs/             spike results, decisions, quality bar
 ```

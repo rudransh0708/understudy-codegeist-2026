@@ -792,9 +792,10 @@ items:
       status: done,
     }
   # ---- Standalone PAY tasks: Ali's overload (all created and assigned by ali)
-  - { id: m-1, title: Upgrade PSP SDK to v5, creator: ali, assignee: ali, status: todo }
+  - { id: m-1, space: PAY, title: Upgrade PSP SDK to v5, creator: ali, assignee: ali, status: todo }
   - {
       id: m-2,
+      space: PAY,
       title: Fix flaky settlement test,
       creator: ali,
       assignee: ali,
@@ -807,9 +808,10 @@ items:
           },
         ],
     }
-  - { id: m-3, title: Rotate PSP API keys, creator: ali, assignee: ali, status: todo }
+  - { id: m-3, space: PAY, title: Rotate PSP API keys, creator: ali, assignee: ali, status: todo }
   - {
       id: m-4,
+      space: PAY,
       title: Investigate duplicate payout for one merchant,
       creator: ali,
       assignee: ali,
@@ -824,12 +826,20 @@ items:
     }
   - {
       id: m-5,
+      space: PAY,
       title: Refund stuck in pending (support ticket),
       creator: ali,
       assignee: ali,
       status: todo,
     }
-  - { id: m-6, title: Refresh card BIN table, creator: ali, assignee: ali, status: todo }
+  - {
+      id: m-6,
+      space: PAY,
+      title: Refresh card BIN table,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+    }
   # ---- Search reindex (mei only)
   - {
       id: sx-1,
@@ -950,6 +960,8 @@ pages:
     title: Refund webhook contract
     creator: priya
     editors: [sam]
+    editNotes:
+      sam: 'Redelivery: the PSP retries any webhook that takes longer than 10 seconds, up to 8 times over 24 hours. Handlers must be idempotent on refund_id.'
     relatesTo: refund-webhooks
     body: Payload fields, signature scheme and retry behaviour for PSP refund webhooks, and our idempotency rule.
     comments:
@@ -996,6 +1008,9 @@ pages:
     title: Payments team onboarding
     creator: sam
     editors: [priya, ali]
+    editNotes:
+      priya: 'Billing retries and refunds: services live in payments-core; run make dev-retries to start the retry worker locally.'
+      ali: 'Ledger and chargebacks: the nightly diff runs at 02:00 UTC; the triage queue is in the ops dashboard.'
     body: Where the payments services live, how to run them locally, and who to ask about what.
     comments:
       - { author: ali, text: 'Added the ledger and chargebacks sections.' }
@@ -1010,6 +1025,8 @@ pages:
     title: 'Q1 plan: cut failed payments'
     creator: omar
     editors: [priya]
+    editNotes:
+      priya: 'Billing retries should recover roughly a third of soft declines, based on the staging run.'
     body: How Billing retries, 3DS2 and better decline handling add up to the 30% reduction in failed payments.
     comments:
       - { author: lena, text: 'Can we add the baseline failure rate from November?' }
@@ -1024,6 +1041,8 @@ pages:
     title: 3DS challenge flow notes
     creator: sam
     editors: [ali]
+    editNotes:
+      ali: 'Mobile Safari needs a fixed 400px challenge iframe height or some issuer pages clip.'
     body: Issuer quirks we hit during the 3DS2 rollout, and how the fallback to 3DS1 works.
     comments:
       - { author: lena, text: 'Useful for the January announcement, thanks.' }
@@ -1038,6 +1057,8 @@ pages:
     title: Platform on-call guide
     creator: omar
     editors: [mei]
+    editNotes:
+      mei: 'Search: if merchant search latency passes 500 ms, check for a running reindex before paging anyone.'
     body: Alerts, dashboards and escalation paths for the Platform on-call rotation.
     comments:
       - { author: lena, text: 'Does Payments page Platform on-call for PSP outages too?' }
