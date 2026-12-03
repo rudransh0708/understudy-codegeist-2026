@@ -67,6 +67,26 @@ tests/            vitest tests + fixtures
 docs/             spike results, decisions, quality bar, architecture notes
 ```
 
+## Roadmap
+
+Deadline: Tue 22 Dec 2026, 12:00 PT (20:00 UTC). Judging: 5 Jan – 3 Feb 2027. Target: Apps for
+Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status / roadmap".
+
+| Step | Dates                     | Scope                                                                                                                                                                                                               |
+| ---- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1B   | 3–4 Dec                   | Seed Northwind, ground truth, reset/verify, indexing lag                                                                                                                                                            |
+| 1C   | 5 Dec                     | Platform spikes (Rovo agent + action, `rovo:mcp` from Claude, Forge LLM cost per call, async queue, whether a user-triggered async job can still call the graph as the user); sample mode via `lifecycle:installed` |
+| 2    | 6–9 Dec                   | Knowledge engine: recency-weighted edges, K = 1/Σs², importance, F = I·min(1, max(0, 2−K)), reasons, greedy truck factor, cached user-triggered scan with progress                                                  |
+| 3    | 10–13 Dec                 | Understudy pick (personalized PageRank + same-team + workload), consent loop, learn-by-doing plan, grounded brief with "Decisions & why", one approval-gated write with an idempotency key                          |
+| 4    | 14–17 Dec (freeze 17 Dec) | Custom UI Resilience page + absence simulator, issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools, resilience trend                                                                      |
+| 5    | 18–21 Dec (submit 21 Dec) | Two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost                                                                                                                               |
+
+## Seed data rules
+
+- Every Northwind signal comes from our 6 seed accounts. Never use the provisioning bot's 21
+  teams or 151 users.
+- The engine excludes bot/app accounts (`accountType != "atlassian"`).
+
 ## Key findings and decisions (Step 1A)
 
 - The Teamwork Graph is **asUser only**. The graph scan is user-triggered and cached. The

@@ -77,16 +77,45 @@ Graph reads run with the viewer's own permissions, so a scan only sees what that
 
 ## Status / roadmap
 
-- [x] **Step 1A — foundations and spike**
+Deadline: **Tue 22 Dec 2026, 12:00 PT**. Judging runs 5 Jan – 3 Feb 2027. We target Apps for
+Software Teams plus the Best Teamwork Graph integration bonus.
+
+- [x] **Step 1A — foundations and spike** (2 Dec)
   - [x] 1.1 Repo foundations: license, layout, tooling, CI, Forge skeleton deployed
   - [x] 1.2 Teamwork Graph spike: all 14 curated queries work
         ([results](docs/spike-teamwork-graph.md))
-- [ ] **Step 1B** — seed "Northwind" demo data (seed/reset scripts)
-- [ ] **Step 2** — engine: `GraphSource` port and adapters, scan, scoring with reasons, cache
-- [ ] **Step 3** — understudy pick, consent, cited handover brief
-- [ ] **Step 4** — surfaces: project page, issue panel, Confluence badge, Rovo agent, MCP,
-      approval-gated write
-- [ ] **Step 5** — evaluation, polish, submission
+- [ ] **Step 1B (3–4 Dec)** — seed Northwind, ground truth, reset/verify, indexing lag
+- [ ] **Step 1C (5 Dec)** — platform spikes, plus sample mode auto-provisioned on install
+      (`lifecycle:installed`):
+  - Rovo agent + action
+  - `rovo:mcp` from Claude
+  - Forge LLM cost per call
+  - async queue
+  - whether a user-triggered async job can still call the graph as the user
+- [ ] **Step 2 (6–9 Dec)** — knowledge engine:
+  - recency-weighted knowledge edges
+  - effective number of knowers K = 1/Σs²
+  - importance, and fragility F = I·min(1, max(0, 2−K))
+  - plain-language reasons
+  - greedy truck-factor team bus factor
+  - user-triggered cached scan with progress
+- [ ] **Step 3 (10–13 Dec)** — understudy and handover:
+  - understudy pick (personalized PageRank + same-team + workload)
+  - consent loop (pledged / trained / declined)
+  - learn-by-doing plan
+  - grounded handover brief with "Decisions & why" (retrieve → extract → generate with JSON
+    schema → citation verification)
+  - one approval-gated write with an idempotency key
+- [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
+  - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
+  - issue panel and Confluence byline badge
+  - Rovo agent + skill
+  - `rovo:mcp` read-only tools
+  - resilience trend
+- [ ] **Step 5 (18–21 Dec, submit 21 Dec)** — wrap-up:
+  - two golden test matrices on a fresh site
+  - evaluation table
+  - hardening, video, Devpost submission
 
 Every step is held to the [quality bar](docs/quality-bar.md).
 
