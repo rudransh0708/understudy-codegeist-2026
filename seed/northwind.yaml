@@ -14,8 +14,11 @@
 #   comments must be dampened and she is never a designed knower or understudy candidate.
 # - No backdating: Jira and Confluence stamp content with the time it is created, so everything
 #   will be authored within a few days. No expected answer depends on recency differences.
-# - Due dates are offsets in days from the seed date (dueOffsetDays). By judging (Jan 2027) they
-#   will be in the past; the engine must treat overdue live work as at least as urgent as due-soon.
+# - All dates are RELATIVE to a reference date: `due: '+9d'`, absence `window: '+12d..+28d'`.
+#   The seed resolves them against the seed date; `npm run seed:refresh-dates` re-anchors seeded
+#   due dates to today; the fixture and sample mode keep the offsets and resolve them at runtime /
+#   install time. The engine still treats overdue live work as urgent.
+#   (The goal's target is the one fixed date: its name says "Q1 2027".)
 
 version: 1
 seedLabel: understudy-seed # every seeded object also gets a stable nw-<id> label
@@ -33,12 +36,12 @@ people:
 teams:
   # Created by hand (seed/MANUAL_STEPS.md): Atlassian Teams have no REST API we can call.
   - { key: payments, name: Northwind Payments, spaces: [PAY, NWP] }
-  - { key: platform, name: Northwind Platform, spaces: [PLAT, NWP] }
+  - { key: platform, name: Northwind Platform, spaces: [NWPLAT, NWP] }
 
 spaces:
   jira:
     - { key: PAY, name: Northwind Payments, team: payments }
-    - { key: PLAT, name: Northwind Platform, team: platform }
+    - { key: NWPLAT, name: Northwind Platform, team: platform }
   confluence:
     - { key: NWP, name: Northwind Payments }
 
@@ -56,25 +59,38 @@ goal:
       text: 'Retries and 3DS are both in flight. First retry numbers expected mid-December.',
     }
 
+# Engine settings the expected answers assume (the app exposes these as settings).
+settings:
+  overloadCap: 15 # R3: open assigned items at or above this exclude a candidate
+  criticalDueDays: 14 # R5/R6: due within this many days (or overdue) = critical
+  importanceWeights: { base: 1, goalLinked: 1, dueSoon: 1 } # for the classic truck factor (R7)
+
 # Engine rules the expected answers assume. Steps 2 and 3 must implement these.
 rules:
   - id: R1-broadcaster
     text: A person whose touches are almost all comments, spread across most items, is a broadcaster. Their comment edges are dampened so they never make an item look shared.
   - id: R2-doer
-    text: An understudy candidate needs at least one created, assigned or edited touch on live work. Comment-only people (Lena) are never candidates.
+    text: General rule, not a special case. An understudy candidate needs at least one created, assigned or edited touch on live work; a comment-only participant is never picked.
   - id: R3-overload
-    text: A person with 15 or more open assigned work items is overloaded and is not picked as an understudy. Below that, more open work lowers a candidate's score.
+    text: A person with open assigned work items at or above the overloadCap setting (default 15) is not picked as an understudy. Below the cap, more open work gradually lowers a candidate's score.
   - id: R4-live
     text: Done epics (and their children) are not live work and are never flagged.
   - id: R5-importance
-    text: Importance rises with a goal link, a due date within 14 days (or overdue), and the number of open children.
-  - id: R6-bus-factor
+    text: Importance rises with a goal link, a due date within criticalDueDays (or overdue), and the number of open children.
+  - id: R6-critical-bus-factor
     text: >-
-      Team bus factor = the smallest number of team members whose joint absence leaves at least
-      one live, critical item (goal-linked, or due within 14 days / overdue) with no remaining
-      knower. Computed greedily: remove the member who orphans the most critical items first.
+      Critical bus factor (primary) = the smallest group of team members whose joint absence leaves
+      any live item that is goal-linked or due within criticalDueDays (or overdue) with no
+      remaining knower. Computed greedily: remove the member who orphans the most critical items
+      first.
+  - id: R7-classic-truck-factor
+    text: >-
+      Classic greedy truck factor (secondary reference, Avelino et al. 2016): repeatedly remove the
+      member who knows the most importance weight of the team's live items until more than 50% of
+      that weight has no remaining knower. Weight = base + goalLinked + dueSoon (importanceWeights).
+      Reported, not designed for: the data is not shaped to hit any value.
 
-# Expected team bus factors (see R6)
+# Expected critical bus factors (R6). The classic truck factor (R7) is computed, not stated.
 busFactors:
   - team: payments
     value: 1
@@ -87,13 +103,13 @@ busFactors:
 absences:
   - id: A
     out: [priya]
-    window: { from: 2026-12-15, to: 2026-12-31 }
+    window: '+12d..+28d'
     stalls: [billing-retries, retry-backoff-design]
     understudies: { billing-retries: sam, retry-backoff-design: sam }
     reason: Priya is the only knower of Billing retries (and its 5 open children) and of the Retry backoff design page. Everything else she touches has a second knower (Sam on refunds, Ali on chargebacks and 3DS). Old dashboard is Done, so it does not stall.
   - id: B
     out: [priya, sam]
-    window: { from: 2026-12-15, to: 2026-12-31 }
+    window: '+12d..+28d'
     stalls:
       [
         billing-retries,
@@ -107,7 +123,7 @@ absences:
     reason: >-
       With Priya and Sam out, the only Payments members left are Ali (overloaded, R3) and Lena
       (comment-only, R2), so Billing retries has no cover inside the team. Mei is the best
-      cross-team pick: she owns "Retry metrics dashboard" (PLAT-tr-2), which is linked directly to
+      cross-team pick: she owns "Retry metrics dashboard" (tr-2 in NWPLAT), which is linked directly to
       Billing retries, and her open workload is 6. Fraud rules does not stall because Ali has a
       minor touch (2 comments), but its cover is thin.
 
@@ -142,7 +158,7 @@ epics:
     creator: priya
     assignee: priya
     status: in_progress
-    dueOffsetDays: 9
+    due: '+9d'
     goalLinked: true
     links:
       [
@@ -181,7 +197,7 @@ epics:
     creator: sam
     assignee: priya
     status: in_progress
-    dueOffsetDays: 30
+    due: '+30d'
     description: Receive refund status webhooks from the PSP and keep our refund records in sync without double-processing.
     comments:
       - {
@@ -205,7 +221,7 @@ epics:
     creator: ali
     assignee: ali
     status: in_progress
-    dueOffsetDays: 12
+    due: '+12d'
     description: Nightly reconciliation of our ledger against PSP settlement files, with a triage queue for mismatches.
     comments:
       - {
@@ -248,7 +264,7 @@ epics:
     creator: sam
     assignee: ali
     status: in_progress
-    dueOffsetDays: 45
+    due: '+45d'
     goalLinked: true
     description: Move checkout to 3DS2 with a frictionless path, falling back to 3DS1 for issuers that do not support it.
     comments:
@@ -293,7 +309,7 @@ epics:
     creator: ali
     assignee: ali
     status: in_progress
-    dueOffsetDays: 40
+    due: '+40d'
     description: Dispute evidence upload, reason-code mapping and deadline reminders for chargebacks.
     comments:
       - {
@@ -326,14 +342,14 @@ epics:
       tests: importance
       reason: Only Sam knows it (K = 1), but it has no goal link, no due date and one open child, so importance is low and fragility is medium, not high. Priya is the best same-team pick (Ali is overloaded).
 
-  # ---------------------------------------------------------------- PLAT
+  # ---------------------------------------------------------------- NWPLAT
   - id: search-reindex
-    space: PLAT
+    space: NWPLAT
     title: Search reindex
     creator: mei
     assignee: mei
     status: in_progress
-    dueOffsetDays: 11
+    due: '+11d'
     description: Reindex merchant search onto the new mapping without downtime. Runbook and decision on the "Search reindex runbook" page.
     comments:
       - {
@@ -352,12 +368,12 @@ epics:
       reason: Mei created it, is assigned to it and all 3 children, and wrote every non-broadcaster comment; due in 11 days. Omar is the only other Platform member and shares Cluster upgrade and Payment API tracing with Mei.
 
   - id: cluster-upgrade
-    space: PLAT
+    space: NWPLAT
     title: Cluster upgrade 1.31
     creator: omar
     assignee: omar
     status: in_progress
-    dueOffsetDays: 35
+    due: '+35d'
     description: Upgrade the Kubernetes clusters to 1.31 and remove deprecated APIs first.
     comments:
       - {
@@ -372,7 +388,7 @@ epics:
       reason: Omar owns the epic and node rotation; Mei owns the deprecated API scan and both comment on it. K ≈ 2.
 
   - id: payment-api-tracing
-    space: PLAT
+    space: NWPLAT
     title: Payment API tracing
     creator: omar
     assignee: omar
@@ -388,7 +404,7 @@ epics:
       reason: Omar owns the epic and the tracing child; Mei owns the retry metrics dashboard child. K ≈ 2.
 
   - id: ci-build-cache
-    space: PLAT
+    space: NWPLAT
     title: CI build cache
     creator: omar
     assignee: omar

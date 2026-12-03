@@ -1,8 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { Ajv } from 'ajv';
 import { describe, expect, it } from 'vitest';
-import { checkSpec, loadSpec, type Spec } from '../seed/lib/spec';
-import { buildGroundTruth, greedyBusFactor, serialize } from '../seed/lib/truth';
+import { checkSpec, loadSpec, parseOffset, parseWindow, type Spec } from '../seed/lib/spec';
+import {
+  buildGroundTruth,
+  classicTruckFactor,
+  greedyBusFactor,
+  serialize,
+} from '../seed/lib/truth';
 
 const spec = loadSpec();
 const truth = buildGroundTruth(spec);
@@ -103,15 +108,42 @@ describe('ground truth', () => {
   });
 
   it('has the expected bus factors and absence outcomes', () => {
-    expect(truth.busFactors.map((b) => [b.team, b.value])).toEqual([
+    expect(truth.busFactors.map((b) => [b.team, b.critical.value])).toEqual([
       ['payments', 1],
       ['platform', 1],
     ]);
+    // The classic truck factor is a computed reference, never lower than the critical one here.
+    for (const bf of truth.busFactors) {
+      expect(bf.classic.value).toBeGreaterThanOrEqual(bf.critical.value);
+      expect(bf.classic.orphanedShare).toBeGreaterThan(0.5);
+    }
     const a = must(truth.absences[0]);
     const b = must(truth.absences[1]);
     expect(a.stalls).toEqual(['billing-retries', 'retry-backoff-design']);
     expect(b.noCoverInsideTeam).toEqual(['billing-retries']);
     expect(b.crossTeam).toEqual({ 'billing-retries': 'mei' });
+    expect(a.window).toEqual({ fromOffsetDays: 12, toOffsetDays: 28 });
+  });
+
+  it('stores dates only as offsets', () => {
+    expect(readFileSync('seed/northwind.yaml', 'utf8')).not.toMatch(/due: \d{4}-|window: \d{4}-/);
+    expect(must(truth.items.find((i) => i.id === 'billing-retries')).dueOffsetDays).toBe(9);
+  });
+
+  it('reads the overload cap from settings (R3)', () => {
+    const strict = clone();
+    strict.settings.overloadCap = 10; // Priya (11 open) becomes overloaded
+    expect(() => buildGroundTruth(strict)).toThrow(/understudy is overloaded \(R3\)/);
+    const lax = clone();
+    lax.settings.overloadCap = 20; // Ali (16 open) is no longer overloaded, so he covers in B
+    expect(() => buildGroundTruth(lax)).toThrow(/billing-retries still has in-team cover/);
+  });
+
+  it('never picks a comment-only participant, whoever it is (R2)', () => {
+    const bad = clone();
+    must(bad.epics.find((e) => e.id === 'settlement-reports')).expected.understudy = 'lena';
+    expect(() => buildGroundTruth(bad)).toThrow(/comment-only \(R2\)/);
+    expect(truth.people.filter((x) => !x.doer).map((x) => x.key)).toEqual(['lena']);
   });
 
   it('throws when a hand-written expectation contradicts the touches', () => {
@@ -121,6 +153,27 @@ describe('ground truth', () => {
       text: 'x',
     });
     expect(() => buildGroundTruth(bad)).toThrow(/billing-retries: expected knowers/);
+  });
+});
+
+describe('day offsets', () => {
+  it('parses offsets and windows', () => {
+    expect(parseOffset('+9d')).toBe(9);
+    expect(parseOffset('-3d')).toBe(-3);
+    expect(parseWindow('+12d..+28d')).toEqual({ fromOffsetDays: 12, toOffsetDays: 28 });
+    expect(() => parseOffset('2026-12-12')).toThrow(/not a day offset/);
+    expect(() => parseWindow('+5d..+1d')).toThrow(/ends before/);
+  });
+});
+
+describe('classicTruckFactor', () => {
+  it('removes top knowers until more than half the weight is orphaned', () => {
+    const items = [
+      { knowers: ['a'], weight: 3 },
+      { knowers: ['b'], weight: 1 },
+      { knowers: ['a', 'b'], weight: 1 },
+    ];
+    expect(classicTruckFactor(['a', 'b'], items)).toMatchObject({ value: 1, removed: ['a'] });
   });
 });
 

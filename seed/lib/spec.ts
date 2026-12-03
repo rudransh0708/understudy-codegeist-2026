@@ -33,7 +33,8 @@ export interface Epic {
   creator: string;
   assignee: string;
   status: Status;
-  dueOffsetDays?: number;
+  /** Relative due date, e.g. '+9d' (resolved against the seed date). */
+  due?: string;
   goalLinked?: boolean;
   links?: { type: string; to: string }[];
   description: string;
@@ -73,15 +74,22 @@ export interface Decision {
 export interface Absence {
   id: string;
   out: string[];
-  window: { from: string; to: string };
+  /** Relative window, e.g. '+12d..+28d'. */
+  window: string;
   stalls: string[];
   understudies?: Record<string, string>;
   noCoverInsideTeam?: string[];
   crossTeam?: Record<string, string>;
   reason: string;
 }
+export interface Settings {
+  overloadCap: number;
+  criticalDueDays: number;
+  importanceWeights: { base: number; goalLinked: number; dueSoon: number };
+}
 export interface Spec {
   version: number;
+  settings: Settings;
   seedLabel: string;
   idLabelPrefix: string;
   people: Person[];
@@ -105,6 +113,24 @@ export interface Spec {
   epics: Epic[];
   items: Item[];
   pages: Page[];
+}
+
+const OFFSET = /^([+-]\d+)d$/;
+
+/** '+9d' → 9, '-3d' → -3. Every spec date is an offset in days from a reference date. */
+export function parseOffset(value: string): number {
+  const m = OFFSET.exec(value);
+  if (!m?.[1]) throw new Error(`not a day offset: "${value}" (expected e.g. '+9d')`);
+  return Number(m[1]);
+}
+
+/** '+12d..+28d' → { fromOffsetDays: 12, toOffsetDays: 28 } */
+export function parseWindow(value: string): { fromOffsetDays: number; toOffsetDays: number } {
+  const [from, to, extra] = value.split('..');
+  if (!from || !to || extra !== undefined) throw new Error(`not a window: "${value}"`);
+  const w = { fromOffsetDays: parseOffset(from), toOffsetDays: parseOffset(to) };
+  if (w.toOffsetDays < w.fromOffsetDays) throw new Error(`window ends before it starts: ${value}`);
+  return w;
 }
 
 /** Parses the spec and checks every cross-reference, so later stages can trust it. */
@@ -140,7 +166,15 @@ export function checkSpec(spec: Spec): void {
   const envs = spec.people.map((p) => p.env).sort();
   if (envs.join() !== '1,2,3,4,5,6') errors.push(`people env must be 1..6, got ${envs.join()}`);
 
+  const tryParse = (where: string, f: () => unknown) => {
+    try {
+      f();
+    } catch (err) {
+      errors.push(`${where}: ${(err as Error).message}`);
+    }
+  };
   for (const e of spec.epics) {
+    if (e.due !== undefined) tryParse(`epic ${e.id}`, () => parseOffset(e.due ?? ''));
     if (!jiraSpaces.has(e.space)) errors.push(`epic ${e.id}: unknown space ${e.space}`);
     person(e.creator, `epic ${e.id}`);
     person(e.assignee, `epic ${e.id}`);
@@ -174,6 +208,7 @@ export function checkSpec(spec: Spec): void {
   });
   person(spec.goal.owner, 'goal owner');
   for (const a of spec.absences) {
+    tryParse(`absence ${a.id}`, () => parseWindow(a.window));
     a.out.forEach((k) => person(k, `absence ${a.id}`));
     a.stalls.forEach((id) => {
       if (!tracked.has(id)) errors.push(`absence ${a.id}: unknown item ${id}`);
