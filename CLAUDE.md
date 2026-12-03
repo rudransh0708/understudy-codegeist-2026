@@ -1,5 +1,25 @@
 # CLAUDE.md — Understudy
 
+## North star (overrides everything below)
+
+> **Understudy finds the work only one person understands, picks a backup for each item from the
+> Teamwork Graph, and drafts the handover before anyone is out.**
+
+Pitch: "If someone's out tomorrow, who else knows their stuff?" · Category: Apps for Software
+Teams · Bonus: Best Teamwork Graph integration · Built on Atlassian's curated Teamwork Graph
+queries.
+
+- Every feature, screen, doc and test must serve one of three verbs:
+  - **FIND** fragile work.
+  - **PICK** an understudy from the graph.
+  - **DRAFT** a cited handover before the absence.
+- Anything that serves none of them is cut or deferred.
+- Every end-of-session summary ends with a **North star check**: which verb each change served.
+- **Graph first.** Wherever the README or submission says "from the Teamwork Graph", the graph
+  is the primary data path. REST is only a documented fallback. Every fallback use is logged and
+  counted, so we can state honestly what share of signals came from the graph
+  ([D3](docs/decisions.md)).
+
 **Current step:** Step 1B — seed Northwind
 
 Step 1A is done (tag `step-1a-done`). Every step from here on must meet

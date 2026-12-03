@@ -90,7 +90,7 @@ rules:
       that weight has no remaining knower. Weight = base + goalLinked + dueSoon (importanceWeights).
       Reported, not designed for: the data is not shaped to hit any value.
   - id: R8-no-role-signals
-    text: Space roles, permissions and project leadership are never knowledge signals. Only created, assigned, edited, commented (and goal owner) edges count. Priya holds the Administrator role in PAY and NWPLAT solely so reset can delete seed items; it must not change any score.
+    text: Space roles, permissions, project leadership, followers/watchers and views are never knowledge signals. Only created, assigned, edited, commented and goal-owner edges count. Goal updates are context, not knowledge edges. Priya's Administrator role in PAY/NWPLAT (for reset), the admin's goal update and the admin as goal follower must not change any score.
 
 # Expected critical bus factors (R6). The classic truck factor (R7) is computed, not stated.
 busFactors:

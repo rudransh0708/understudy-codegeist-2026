@@ -85,8 +85,18 @@ describe('northwind fixture', () => {
     for (const l of fixture.links) expect(items.has(l.fromId) && items.has(l.toId)).toBe(true);
   });
 
-  it('uses only knowledge edge types, never roles or permissions (R8)', () => {
-    expect(EDGE_TYPES).not.toContain('role');
+  it('uses only knowledge edge types: never roles, permissions, followers or watchers (R8)', () => {
+    // Access and attention are not understanding.
+    for (const notASignal of [
+      'role',
+      'permission',
+      'lead',
+      'follows',
+      'watches',
+      'viewed',
+      'updatedGoal',
+    ])
+      expect(EDGE_TYPES as readonly string[]).not.toContain(notASignal);
     for (const e of fixture.edges) expect(EDGE_TYPES).toContain(e.type);
   });
 

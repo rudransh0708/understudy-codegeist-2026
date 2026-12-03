@@ -132,10 +132,24 @@ in-team cover. Tests show the consistency check rejects both.
 - **Manual parts.** The teams, the goal and its two epic links have no REST API and are created
   by hand from [`seed/MANUAL_STEPS.md`](../seed/MANUAL_STEPS.md). The goal and its single
   update are context only and not scored.
+- **Manual-step records (3 Dec, finished 17:57 UTC):**
+  - Both teams were created without the admin; the members are exactly as specified.
+  - The goal target is "Mar 2027" (month precision, the end of March).
+  - The goal links are exactly PAY-1 and PAY-5.
+  - The goal **update was posted by the admin account**, not Omar, because the browser can't
+    sign in as Omar.
+  - The **admin was added automatically as a goal follower**.
+
+  Neither is a knowledge signal under R8: goal updates are context, followers and watchers are
+  never edges, and the admin is not a Northwind member. No answer changes.
+
+- **Step 1A leftovers.** "Understudy spike goal" and "Understudy Spike Team" still exist on the
+  site. They are outside the Northwind spaces and teams. Every Northwind query starts from
+  PAY, NWPLAT, NWP or the two Northwind teams, so the leftovers can't reach the results.
 - **The admin role isn't a signal.** Priya holds the **Administrator** role in PAY and NWPLAT
   only so `npm run reset` can delete seed items. The role creates no activity, and rule R8
-  (enforced by `EDGE_TYPES` in `src/engine/graph.ts`) means the engine never treats roles,
-  permissions or project leadership as knowledge.
+  (enforced by `EDGE_TYPES` in `src/engine/graph.ts`, with a test) means the engine never treats
+  roles, permissions, project leadership, followers or watchers as knowledge.
 - **No bots.** All seed accounts are `accountType = atlassian`, which the seed preflight
   checks. The engine must still exclude app and bot accounts on real sites.
 

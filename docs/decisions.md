@@ -51,3 +51,25 @@ Use only curated queries
 developers report returning 502. Anything curated queries can't answer comes from Jira or
 Confluence REST, or from the sample snapshot. See
 [spike-teamwork-graph.md](spike-teamwork-graph.md) for which queries work.
+
+## D3 — Graph first; every REST fallback is logged and counted
+
+**Date:** 2026-12-03 · **Status:** accepted
+
+The Teamwork Graph (curated queries, as the user) is the primary source for every signal the
+README or submission attributes to it. A Jira/Confluence REST call happens only when:
+
+- a curated query is missing for that signal,
+- a curated query fails, or
+- a curated query is known to be incomplete.
+
+The documented cases are in [spike-teamwork-graph.md](spike-teamwork-graph.md).
+
+**Consequences.**
+
+- Each signal the engine stores carries its source: `teamwork-graph`, `rest` or `fixture`.
+- Every fallback call is logged with the reason.
+- Each scan reports the share of signals that came from the graph. The submission quotes that
+  number, not a claim.
+- Space roles, permissions, followers and watchers are never signals from any source (rule R8 in
+  [northwind.md](northwind.md)).
