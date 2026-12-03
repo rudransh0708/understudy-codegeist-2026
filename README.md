@@ -104,6 +104,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Runs on Atlassian status of each planned module
     ([table](docs/data-handling.md#planned-modules-step-1c-onward-what-the-docs-say))
   - whether a user-triggered async job can still call the graph as the user
+  - Part 1C-i (scan time, async + asUser, scheduled trigger, SQL vs KVS, Custom UI, lifecycle):
+    built, awaiting deploy ([spike-1c.md](docs/spike-1c.md))
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges
@@ -147,6 +149,7 @@ Every step is held to the [quality bar](docs/quality-bar.md).
 
 ```sh
 npm install
+npm run build:ui                 # Custom UI pages must be built before every deploy
 forge register understudy        # once, for your own copy: writes a new app ID into manifest.yml
 forge deploy -e development
 forge install --site <your-site>.atlassian.net --product jira -e development
@@ -171,6 +174,8 @@ the seed record, so there are no text fields.
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `npm run build`                      | Type-check `src/` (what Forge bundles at deploy)                            |
 | `npm run typecheck`                  | Type-check `src/` and `tests/`                                              |
+| `npm run build:ui`                   | Build the Custom UI spike into `static/spike-ui/build` (run before deploy)  |
+| `npm run typecheck:ui`               | Type-check the Custom UI spike                                              |
 | `npm run lint`                       | ESLint                                                                      |
 | `npm run format`                     | Prettier (write)                                                            |
 | `npm test`                           | vitest                                                                      |

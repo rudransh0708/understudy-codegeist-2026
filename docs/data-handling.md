@@ -48,7 +48,15 @@ checked against the Forge docs when they are built.
 - The manifest declares **no `external` fetch permissions, no remotes, no Connect modules, no
   providers and no web triggers**. Forge blocks egress that is not declared, so no data can
   leave Atlassian.
-- Nothing is stored yet. The spike keeps results in the browser page only.
+- **Step 1C spikes store test records only**: KVS keys prefixed `spike:` (async results,
+  heartbeat, lifecycle key names, cached-scan copies of the generated Northwind expected
+  values) and one Forge SQL table, `spike_scan`. The lifecycle record holds event and context
+  **key names only**, never values. No user content beyond those Northwind test values is
+  stored.
+- Step 1C adds `storage:app` (KVS), the `sql` module, a queue consumer, a `fiveMinute`
+  scheduled trigger (reduced to weekly after the test), a lifecycle `trigger`, a
+  `jira:globalPage` (Custom UI), and the CSP entry `content.styles: unsafe-inline`. None is
+  egress; still no `external` permissions.
 
 **Planned (to be verified against the docs at each step)**
 

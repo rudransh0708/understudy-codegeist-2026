@@ -66,8 +66,76 @@ const App = () => {
   const spaceKey: string = context.extension?.project?.key ?? 'unknown space';
   return (
     <Stack space="space.400">
+      <Step1C />
       <NorthwindCheck ctx={ctx} spaceKey={spaceKey} />
       <Spike ctx={ctx} />
+    </Stack>
+  );
+};
+
+type SpikeAction =
+  'timedScan' | 'pushAsync' | 'async' | 'heartbeat' | 'storageTest' | 'scan' | 'lifecycle';
+
+const STEP_1C: { action: SpikeAction; label: string }[] = [
+  { action: 'timedScan', label: 'Timed scan (S1)' },
+  { action: 'pushAsync', label: 'Push async event (S2)' },
+  { action: 'async', label: 'Check async result (S2)' },
+  { action: 'heartbeat', label: 'Check heartbeat (S3)' },
+  { action: 'storageTest', label: 'Storage test: KVS vs SQL (S4)' },
+  { action: 'scan', label: 'Check stored scans (S4)' },
+  { action: 'lifecycle', label: 'Check lifecycle events (S6)' },
+];
+
+const callSpike = (action: SpikeAction): Promise<unknown> => {
+  if (action === 'timedScan') return invoke('timedScan');
+  if (action === 'pushAsync') return invoke('pushAsync');
+  if (action === 'storageTest') return invoke('storageTest');
+  return invoke('readSpike', { prefix: action });
+};
+
+/** Calls one spike action and times the browser round trip. */
+async function timedCall(action: SpikeAction) {
+  const t = Date.now();
+  try {
+    const result = await callSpike(action);
+    return { action, clientMs: Date.now() - t, json: JSON.stringify(result, null, 2) };
+  } catch (err) {
+    return { action, clientMs: Date.now() - t, json: `Error: ${String(err)}` };
+  }
+}
+
+/** Step 1C spike buttons. Output is JSON to copy into docs/spike-1c.md. */
+const Step1C = () => {
+  const [running, setRunning] = useState<SpikeAction | null>(null);
+  const [out, setOut] = useState<{ action: SpikeAction; clientMs: number; json: string } | null>(
+    null,
+  );
+  const run = async (action: SpikeAction) => {
+    setRunning(action);
+    setOut(await timedCall(action));
+    setRunning(null);
+  };
+  return (
+    <Stack space="space.200">
+      <Heading size="medium">Step 1C spikes</Heading>
+      <Inline space="space.100" shouldWrap>
+        {STEP_1C.map(({ action, label }) => (
+          <LoadingButton
+            key={action}
+            isLoading={running === action}
+            isDisabled={running !== null && running !== action}
+            onClick={() => void run(action)}
+          >
+            {label}
+          </LoadingButton>
+        ))}
+      </Inline>
+      {out && (
+        <Stack space="space.100">
+          <Text>{`${out.action}: browser round trip ${out.clientMs} ms. Copy the JSON below.`}</Text>
+          <CodeBlock language="json" text={out.json} />
+        </Stack>
+      )}
     </Stack>
   );
 };

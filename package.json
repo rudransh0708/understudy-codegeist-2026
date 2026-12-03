@@ -22,29 +22,45 @@
     "fixture:build": "tsx seed/build-fixture.ts",
     "check:build": "tsx seed/build-check.ts",
     "seed:verify": "tsx seed/verify.ts",
-    "seed:refresh-dates": "tsx seed/refresh-dates.ts"
+    "seed:refresh-dates": "tsx seed/refresh-dates.ts",
+    "build:ui": "vite build --config static/spike-ui/vite.config.ts",
+    "typecheck:ui": "tsc -p static/spike-ui/tsconfig.json"
   },
   "devDependencies": {
+    "@atlaskit/button": "^25.8.6",
+    "@atlaskit/css-reset": "^8.4.10",
+    "@atlaskit/dynamic-table": "^19.3.10",
+    "@atlaskit/heading": "^8.0.1",
+    "@atlaskit/section-message": "^10.3.1",
+    "@atlaskit/textfield": "^11.0.1",
+    "@atlaskit/tokens": "^20.15.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^6.3.1",
     "ajv": "^8.20.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.1",
+    "react-dom": "^18.3.1",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
     "@forge/bridge": "^7.4.0",
+    "@forge/events": "^3.0.11",
+    "@forge/kvs": "^2.1.3",
     "@forge/react": "^12.6.0",
     "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.11",
     "react": "^18.3.1"
   }
 }

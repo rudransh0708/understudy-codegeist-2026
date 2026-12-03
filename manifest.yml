@@ -14,13 +14,60 @@ modules:
         function: spike-resolver
       title: Understudy (spike)
 
+  # S5: Custom UI + Atlaskit, built by `npm run build:ui` into static/spike-ui/build.
+  # A global page because forge lint allows only one jira:projectPage per app (valid-module-required).
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/
+  jira:globalPage:
+    - key: understudy-cui-spike
+      resource: cui-spike
+      resolver:
+        function: spike-resolver
+      title: Understudy (Custom UI spike)
+
+  # S2: async queue. https://developer.atlassian.com/platform/forge/manifest-reference/modules/consumer/
+  consumer:
+    - key: spike-async-consumer
+      queue: spike-async
+      function: spike-consumer
+
+  # S3: shortest interval; reduced to `week` once it has fired.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/
+  scheduledTrigger:
+    - key: spike-heartbeat
+      function: spike-heartbeat-fn
+      interval: fiveMinute
+
+  # S6: lifecycle events. https://developer.atlassian.com/platform/forge/events-reference/life-cycle/
+  trigger:
+    - key: spike-lifecycle
+      function: spike-lifecycle-fn
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  # S4: Forge SQL. https://developer.atlassian.com/platform/forge/manifest-reference/modules/sql/
+  sql:
+    - key: main
+      engine: mysql
+
   function:
     - key: spike-resolver
       handler: spike/resolver.handler
+    # timeoutSeconds applies to consumers and scheduled triggers (max 900).
+    - key: spike-consumer
+      handler: spike/async.consumer
+      timeoutSeconds: 120
+    - key: spike-heartbeat-fn
+      handler: spike/heartbeat.handler
+      timeoutSeconds: 60
+    - key: spike-lifecycle-fn
+      handler: spike/lifecycle.handler
 
 resources:
   - key: spike-ui
     path: src/spike/frontend.tsx
+  - key: cui-spike
+    path: static/spike-ui/build
 
 permissions:
   # Teamwork Graph per-object scopes, only for the object types the spike's curated queries
@@ -37,3 +84,10 @@ permissions:
     - read:graph:project:jira
     - read:graph:page:confluence
     - read:graph:space:confluence
+    # KVS (S2/S3/S4/S6 spike records). https://developer.atlassian.com/platform/forge/storage-reference/kvs/
+    - storage:app
+  # Atlaskit (Emotion) injects <style> tags; Custom UI's CSP blocks them without this. Not egress,
+  # so it keeps Runs on Atlassian eligibility. https://developer.atlassian.com/platform/forge/manifest-reference/permissions/
+  content:
+    styles:
+      - unsafe-inline
