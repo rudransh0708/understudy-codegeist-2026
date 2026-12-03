@@ -18,7 +18,8 @@
     "tunnel": "forge tunnel",
     "seed": "echo 'coming in Step 1B'",
     "reset": "echo 'coming in Step 1B'",
-    "truth:build": "tsx seed/build-truth.ts"
+    "truth:build": "tsx seed/build-truth.ts",
+    "fixture:build": "tsx seed/build-fixture.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

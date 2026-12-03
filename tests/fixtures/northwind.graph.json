@@ -1,0 +1,2211 @@
+{
+  "version": 1,
+  "source": "fixture",
+  "people": [
+    {
+      "id": "nw:person:priya",
+      "name": "Priya Raman",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:payments"
+      ]
+    },
+    {
+      "id": "nw:person:sam",
+      "name": "Sam Okafor",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:payments"
+      ]
+    },
+    {
+      "id": "nw:person:ali",
+      "name": "Ali Haddad",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:payments"
+      ]
+    },
+    {
+      "id": "nw:person:mei",
+      "name": "Mei Lin",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:platform"
+      ]
+    },
+    {
+      "id": "nw:person:omar",
+      "name": "Omar Farouk",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:platform"
+      ]
+    },
+    {
+      "id": "nw:person:lena",
+      "name": "Lena Novak",
+      "accountType": "atlassian",
+      "teamIds": [
+        "nw:team:payments"
+      ]
+    }
+  ],
+  "teams": [
+    {
+      "id": "nw:team:payments",
+      "name": "Northwind Payments",
+      "memberIds": [
+        "nw:person:priya",
+        "nw:person:sam",
+        "nw:person:ali",
+        "nw:person:lena"
+      ],
+      "spaceIds": [
+        "nw:space:PAY",
+        "nw:space:NWP"
+      ]
+    },
+    {
+      "id": "nw:team:platform",
+      "name": "Northwind Platform",
+      "memberIds": [
+        "nw:person:mei",
+        "nw:person:omar"
+      ],
+      "spaceIds": [
+        "nw:space:NWPLAT",
+        "nw:space:NWP"
+      ]
+    }
+  ],
+  "spaces": [
+    {
+      "id": "nw:space:PAY",
+      "key": "PAY",
+      "name": "Northwind Payments",
+      "product": "jira"
+    },
+    {
+      "id": "nw:space:NWPLAT",
+      "key": "NWPLAT",
+      "name": "Northwind Platform",
+      "product": "jira"
+    },
+    {
+      "id": "nw:space:NWP",
+      "key": "NWP",
+      "name": "Northwind Payments",
+      "product": "confluence"
+    }
+  ],
+  "items": [
+    {
+      "id": "nw:item:billing-retries",
+      "kind": "epic",
+      "title": "Billing retries",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 9
+    },
+    {
+      "id": "nw:item:refund-webhooks",
+      "kind": "epic",
+      "title": "Refund webhooks",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 30
+    },
+    {
+      "id": "nw:item:ledger-reconciliation",
+      "kind": "epic",
+      "title": "Ledger reconciliation",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 12
+    },
+    {
+      "id": "nw:item:old-dashboard",
+      "kind": "epic",
+      "title": "Old dashboard",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:checkout-3ds",
+      "kind": "epic",
+      "title": "3-D Secure challenge flow",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 45
+    },
+    {
+      "id": "nw:item:fraud-rules",
+      "kind": "epic",
+      "title": "Fraud rules v2",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:chargebacks",
+      "kind": "epic",
+      "title": "Chargebacks",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 40
+    },
+    {
+      "id": "nw:item:settlement-reports",
+      "kind": "epic",
+      "title": "Settlement reports",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:search-reindex",
+      "kind": "epic",
+      "title": "Search reindex",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 11
+    },
+    {
+      "id": "nw:item:cluster-upgrade",
+      "kind": "epic",
+      "title": "Cluster upgrade 1.31",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": 35
+    },
+    {
+      "id": "nw:item:payment-api-tracing",
+      "kind": "epic",
+      "title": "Payment API tracing",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:ci-build-cache",
+      "kind": "epic",
+      "title": "CI build cache",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:br-1",
+      "kind": "workItem",
+      "title": "Exponential backoff scheduler",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:billing-retries",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:br-2",
+      "kind": "workItem",
+      "title": "Decline-code classifier (soft vs hard)",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:billing-retries",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:br-3",
+      "kind": "workItem",
+      "title": "Retry attempt audit log",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:billing-retries",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:br-4",
+      "kind": "workItem",
+      "title": "Dunning email after final retry",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:billing-retries",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:br-5",
+      "kind": "workItem",
+      "title": "Load test retry worker",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:billing-retries",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:rw-1",
+      "kind": "workItem",
+      "title": "Webhook signature verification",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:refund-webhooks",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:rw-2",
+      "kind": "workItem",
+      "title": "Idempotent refund handler",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:refund-webhooks",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:rw-3",
+      "kind": "workItem",
+      "title": "Replay tool for failed webhooks",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:refund-webhooks",
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:rw-4",
+      "kind": "workItem",
+      "title": "Refund status sync job",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:refund-webhooks",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:lr-1",
+      "kind": "workItem",
+      "title": "Nightly ledger vs PSP diff job",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:ledger-reconciliation",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:lr-2",
+      "kind": "workItem",
+      "title": "Mismatch triage queue",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:ledger-reconciliation",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:lr-3",
+      "kind": "workItem",
+      "title": "FX rounding tolerance",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:ledger-reconciliation",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:lr-4",
+      "kind": "workItem",
+      "title": "Ledger export to finance",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:ledger-reconciliation",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:od-1",
+      "kind": "workItem",
+      "title": "Retire legacy charts",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:old-dashboard",
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:od-2",
+      "kind": "workItem",
+      "title": "Migrate saved filters",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:old-dashboard",
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:tds-1",
+      "kind": "workItem",
+      "title": "Challenge iframe sizing",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:checkout-3ds",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:tds-2",
+      "kind": "workItem",
+      "title": "Frictionless flow metrics",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:checkout-3ds",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:tds-3",
+      "kind": "workItem",
+      "title": "3DS2 fallback to 3DS1",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:checkout-3ds",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:fr-1",
+      "kind": "workItem",
+      "title": "Velocity rule per card",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:fraud-rules",
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:fr-2",
+      "kind": "workItem",
+      "title": "Rule simulator",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:fraud-rules",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:fr-3",
+      "kind": "workItem",
+      "title": "Allowlist for B2B merchants",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:fraud-rules",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:cb-1",
+      "kind": "workItem",
+      "title": "Evidence upload API",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:chargebacks",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:cb-2",
+      "kind": "workItem",
+      "title": "Dispute deadline reminders",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:chargebacks",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:cb-3",
+      "kind": "workItem",
+      "title": "Reason-code mapping",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:chargebacks",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:sr-1",
+      "kind": "workItem",
+      "title": "Daily settlement CSV",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:settlement-reports",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:sr-2",
+      "kind": "workItem",
+      "title": "Settlement timezone fix",
+      "spaceId": "nw:space:PAY",
+      "parentId": "nw:item:settlement-reports",
+      "status": "done",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-1",
+      "kind": "workItem",
+      "title": "Upgrade PSP SDK to v5",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-2",
+      "kind": "workItem",
+      "title": "Fix flaky settlement test",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-3",
+      "kind": "workItem",
+      "title": "Rotate PSP API keys",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-4",
+      "kind": "workItem",
+      "title": "Investigate duplicate payout for one merchant",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-5",
+      "kind": "workItem",
+      "title": "Refund stuck in pending (support ticket)",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:m-6",
+      "kind": "workItem",
+      "title": "Refresh card BIN table",
+      "spaceId": "nw:space:PAY",
+      "parentId": null,
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:sx-1",
+      "kind": "workItem",
+      "title": "Blue/green index alias swap",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:search-reindex",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:sx-2",
+      "kind": "workItem",
+      "title": "Backfill job throttling",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:search-reindex",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:sx-3",
+      "kind": "workItem",
+      "title": "Reindex dry-run report",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:search-reindex",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:cu-1",
+      "kind": "workItem",
+      "title": "Node pool rotation",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:cluster-upgrade",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:cu-2",
+      "kind": "workItem",
+      "title": "Deprecated API scan",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:cluster-upgrade",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:tr-1",
+      "kind": "workItem",
+      "title": "OpenTelemetry in payment API",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:payment-api-tracing",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:tr-2",
+      "kind": "workItem",
+      "title": "Retry metrics dashboard",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:payment-api-tracing",
+      "status": "todo",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:ci-1",
+      "kind": "workItem",
+      "title": "Remote build cache",
+      "spaceId": "nw:space:NWPLAT",
+      "parentId": "nw:item:ci-build-cache",
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:retry-backoff-design",
+      "kind": "page",
+      "title": "Retry backoff design",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:refund-webhook-contract",
+      "kind": "page",
+      "title": "Refund webhook contract",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:ledger-runbook",
+      "kind": "page",
+      "title": "Ledger reconciliation runbook",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:search-reindex-runbook",
+      "kind": "page",
+      "title": "Search reindex runbook",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:payments-onboarding",
+      "kind": "page",
+      "title": "Payments team onboarding",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:q1-failed-payments-plan",
+      "kind": "page",
+      "title": "Q1 plan: cut failed payments",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:three-ds-notes",
+      "kind": "page",
+      "title": "3DS challenge flow notes",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:platform-on-call",
+      "kind": "page",
+      "title": "Platform on-call guide",
+      "spaceId": "nw:space:NWP",
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    },
+    {
+      "id": "nw:item:goal-failed-payments",
+      "kind": "goal",
+      "title": "Q1 2027: cut failed payments 30%",
+      "spaceId": null,
+      "parentId": null,
+      "status": "in_progress",
+      "dueOffsetDays": null
+    }
+  ],
+  "edges": [
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:billing-retries",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:billing-retries",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:billing-retries",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:billing-retries",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:billing-retries",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:refund-webhooks",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:refund-webhooks",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:refund-webhooks",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:refund-webhooks",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:ledger-reconciliation",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:ledger-reconciliation",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:ledger-reconciliation",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:ledger-reconciliation",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:old-dashboard",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:old-dashboard",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:old-dashboard",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:checkout-3ds",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:checkout-3ds",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:checkout-3ds",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:checkout-3ds",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fraud-rules",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fraud-rules",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:fraud-rules",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:chargebacks",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:chargebacks",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:chargebacks",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:settlement-reports",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:settlement-reports",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:settlement-reports",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:search-reindex",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:search-reindex",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:search-reindex",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:search-reindex",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cluster-upgrade",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cluster-upgrade",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cluster-upgrade",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:payment-api-tracing",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:payment-api-tracing",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:payment-api-tracing",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:ci-build-cache",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:ci-build-cache",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:ci-build-cache",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:br-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-3",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-4",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:br-4",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-5",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-5",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:br-5",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:rw-3",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:rw-4",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-3",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:lr-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:od-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:od-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:od-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:od-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:tds-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:tds-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:tds-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:tds-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:tds-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:tds-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:tds-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:tds-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:tds-3",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:fr-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:fr-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:fr-3",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:cb-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:cb-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:cb-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:cb-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:cb-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:cb-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:cb-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:cb-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:sr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:sr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:sr-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:sr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:sr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:m-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-4",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-4",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-5",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-5",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-6",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:m-6",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-1",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:sx-3",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cu-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cu-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:cu-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:cu-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:cu-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:cu-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:tr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:tr-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:tr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:tr-2",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:tr-2",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:ci-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "assigned",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:ci-1",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:retry-backoff-design",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:retry-backoff-design",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:retry-backoff-design",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:refund-webhook-contract",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:refund-webhook-contract",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:refund-webhook-contract",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:ledger-runbook",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:ledger-runbook",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:search-reindex-runbook",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:search-reindex-runbook",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:payments-onboarding",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:payments-onboarding",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:payments-onboarding",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:payments-onboarding",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:q1-failed-payments-plan",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:priya",
+      "itemId": "nw:item:q1-failed-payments-plan",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:q1-failed-payments-plan",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:sam",
+      "itemId": "nw:item:three-ds-notes",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:ali",
+      "itemId": "nw:item:three-ds-notes",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:three-ds-notes",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "created",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:platform-on-call",
+      "atOffsetDays": -3
+    },
+    {
+      "type": "edited",
+      "personId": "nw:person:mei",
+      "itemId": "nw:item:platform-on-call",
+      "atOffsetDays": -2
+    },
+    {
+      "type": "commented",
+      "personId": "nw:person:lena",
+      "itemId": "nw:item:platform-on-call",
+      "atOffsetDays": -1
+    },
+    {
+      "type": "owns",
+      "personId": "nw:person:omar",
+      "itemId": "nw:item:goal-failed-payments",
+      "atOffsetDays": -3
+    }
+  ],
+  "links": [
+    {
+      "type": "relates",
+      "fromId": "nw:item:billing-retries",
+      "toId": "nw:item:refund-webhooks"
+    },
+    {
+      "type": "relates",
+      "fromId": "nw:item:billing-retries",
+      "toId": "nw:item:fr-2"
+    },
+    {
+      "type": "relates",
+      "fromId": "nw:item:billing-retries",
+      "toId": "nw:item:tr-2"
+    },
+    {
+      "type": "contributesTo",
+      "fromId": "nw:item:billing-retries",
+      "toId": "nw:item:goal-failed-payments"
+    },
+    {
+      "type": "contributesTo",
+      "fromId": "nw:item:checkout-3ds",
+      "toId": "nw:item:goal-failed-payments"
+    },
+    {
+      "type": "documents",
+      "fromId": "nw:item:retry-backoff-design",
+      "toId": "nw:item:billing-retries"
+    },
+    {
+      "type": "documents",
+      "fromId": "nw:item:refund-webhook-contract",
+      "toId": "nw:item:refund-webhooks"
+    },
+    {
+      "type": "documents",
+      "fromId": "nw:item:ledger-runbook",
+      "toId": "nw:item:ledger-reconciliation"
+    },
+    {
+      "type": "documents",
+      "fromId": "nw:item:search-reindex-runbook",
+      "toId": "nw:item:search-reindex"
+    }
+  ],
+  "comments": [
+    {
+      "id": "nw:comment:billing-retries:1",
+      "itemId": "nw:item:billing-retries",
+      "authorId": "nw:person:priya",
+      "text": "Scope for this epic is soft declines only (insufficient funds, issuer unavailable). Hard declines like stolen card must never be retried.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:billing-retries:2",
+      "itemId": "nw:item:billing-retries",
+      "authorId": "nw:person:lena",
+      "text": "Is this on track for the Q1 failed-payments goal? Finance wants a first number before the holidays.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:billing-retries:3",
+      "itemId": "nw:item:billing-retries",
+      "authorId": "nw:person:priya",
+      "text": "Yes. Scheduler and classifier are in progress; I expect the first recovery rate from staging next week.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:refund-webhooks:1",
+      "itemId": "nw:item:refund-webhooks",
+      "authorId": "nw:person:sam",
+      "text": "Priya and I are splitting this one: I take the handler and replay tool, she takes signature checks and the sync job.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:refund-webhooks:2",
+      "itemId": "nw:item:refund-webhooks",
+      "authorId": "nw:person:lena",
+      "text": "Support asked whether merchants will see refund status updates in the dashboard. Is that in scope?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:ledger-reconciliation:1",
+      "itemId": "nw:item:ledger-reconciliation",
+      "authorId": "nw:person:ali",
+      "text": "The diff job runs, but FX rounding produces about 30 false mismatches a night. Tolerance rule is next.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:ledger-reconciliation:2",
+      "itemId": "nw:item:ledger-reconciliation",
+      "authorId": "nw:person:lena",
+      "text": "Finance close is on the 5th. Can we have the export by then?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:old-dashboard:1",
+      "itemId": "nw:item:old-dashboard",
+      "authorId": "nw:person:priya",
+      "text": "All saved filters migrated; legacy charts are switched off. Closing.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:checkout-3ds:1",
+      "itemId": "nw:item:checkout-3ds",
+      "authorId": "nw:person:sam",
+      "text": "Frictionless rate on the test issuers is 71%. Challenge iframe sizing is the main UX bug left.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:checkout-3ds:2",
+      "itemId": "nw:item:checkout-3ds",
+      "authorId": "nw:person:lena",
+      "text": "Marketing would like to announce 3DS2 in January. Any risk to that?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:fraud-rules:1",
+      "itemId": "nw:item:fraud-rules",
+      "authorId": "nw:person:lena",
+      "text": "Risk team wants to review the rule list before it goes live.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:chargebacks:1",
+      "itemId": "nw:item:chargebacks",
+      "authorId": "nw:person:lena",
+      "text": "Two merchants lost disputes last month because evidence went in late. Reminders would help a lot.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:settlement-reports:1",
+      "itemId": "nw:item:settlement-reports",
+      "authorId": "nw:person:lena",
+      "text": "One merchant asked for the CSV in their local timezone. Low priority.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:search-reindex:1",
+      "itemId": "nw:item:search-reindex",
+      "authorId": "nw:person:mei",
+      "text": "New mapping is ready. The alias swap needs a write freeze of under a minute; scheduling it for a quiet window.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:search-reindex:2",
+      "itemId": "nw:item:search-reindex",
+      "authorId": "nw:person:lena",
+      "text": "Support sees \"merchant not found\" tickets during reindexes. Can we warn them beforehand?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:cluster-upgrade:1",
+      "itemId": "nw:item:cluster-upgrade",
+      "authorId": "nw:person:omar",
+      "text": "Staging is on 1.31. Production node pools rotate one at a time after the deprecated API scan is clean.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:payment-api-tracing:1",
+      "itemId": "nw:item:payment-api-tracing",
+      "authorId": "nw:person:lena",
+      "text": "The retry dashboard would be great for the Q1 goal reviews.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:ci-build-cache:1",
+      "itemId": "nw:item:ci-build-cache",
+      "authorId": "nw:person:omar",
+      "text": "Remote cache cuts the payment-api build from 14 to 6 minutes in my tests.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-1:1",
+      "itemId": "nw:item:br-1",
+      "authorId": "nw:person:priya",
+      "text": "Using a delayed queue per attempt rather than a cron sweep, so retries land close to the scheduled time.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-1:2",
+      "itemId": "nw:item:br-1",
+      "authorId": "nw:person:lena",
+      "text": "Will merchants be able to see the next retry time?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-2:1",
+      "itemId": "nw:item:br-2",
+      "authorId": "nw:person:priya",
+      "text": "Mapped 41 PSP decline codes. Codes 05 and 51 are soft; 41, 43 and 54 are hard and never retried.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-3:1",
+      "itemId": "nw:item:br-3",
+      "authorId": "nw:person:priya",
+      "text": "Each attempt logs decline code, attempt number and next scheduled time, so support can answer \"why was I charged twice?\".",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-4:1",
+      "itemId": "nw:item:br-4",
+      "authorId": "nw:person:priya",
+      "text": "Copy is drafted. The email only goes out after attempt 4 fails, never in between.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-4:2",
+      "itemId": "nw:item:br-4",
+      "authorId": "nw:person:lena",
+      "text": "Legal should review the dunning copy before launch.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:br-5:1",
+      "itemId": "nw:item:br-5",
+      "authorId": "nw:person:priya",
+      "text": "Target is 2,000 scheduled retries per minute without delaying first-attempt charges.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-1:1",
+      "itemId": "nw:item:rw-1",
+      "authorId": "nw:person:priya",
+      "text": "HMAC check is in; rejecting anything older than 5 minutes to stop replays.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-1:2",
+      "itemId": "nw:item:rw-1",
+      "authorId": "nw:person:sam",
+      "text": "Can we log the rejected payload IDs? It will help when the PSP rotates keys.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-2:1",
+      "itemId": "nw:item:rw-2",
+      "authorId": "nw:person:sam",
+      "text": "We decided to treat refund webhooks as at-least-once and dedupe on refund_id with a 7-day idempotency window, because the PSP redelivers on any timeout over 10 seconds and we saw double refunds when our handler was slow.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-2:2",
+      "itemId": "nw:item:rw-2",
+      "authorId": "nw:person:priya",
+      "text": "Agreed. The sync job will use the same refund_id key so the two paths cannot disagree.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-3:1",
+      "itemId": "nw:item:rw-3",
+      "authorId": "nw:person:sam",
+      "text": "Replay tool shipped behind the ops role. It re-runs the handler, so idempotency covers it.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:rw-4:1",
+      "itemId": "nw:item:rw-4",
+      "authorId": "nw:person:priya",
+      "text": "Hourly job pulls refund status for anything still pending after 24 hours.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:lr-1:1",
+      "itemId": "nw:item:lr-1",
+      "authorId": "nw:person:ali",
+      "text": "Diff runs at 02:00 UTC after the settlement file lands. Takes 11 minutes on last month's volume.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:lr-3:1",
+      "itemId": "nw:item:lr-3",
+      "authorId": "nw:person:ali",
+      "text": "Proposal: ignore differences under 0.5 minor units when the currencies differ. That removes most of the false mismatches.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:tds-1:1",
+      "itemId": "nw:item:tds-1",
+      "authorId": "nw:person:ali",
+      "text": "On mobile Safari the iframe needs a fixed 400px height or the issuer page clips.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:tds-2:1",
+      "itemId": "nw:item:tds-2",
+      "authorId": "nw:person:priya",
+      "text": "Can we split the frictionless rate by issuer country? EU issuers behave very differently.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:tds-3:1",
+      "itemId": "nw:item:tds-3",
+      "authorId": "nw:person:sam",
+      "text": "About 6% of test issuers still return 3DS1 only, so the fallback has to ship with the cut-over.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:fr-1:1",
+      "itemId": "nw:item:fr-1",
+      "authorId": "nw:person:sam",
+      "text": "Shipped: more than 5 attempts per card per hour goes to review.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:fr-1:2",
+      "itemId": "nw:item:fr-1",
+      "authorId": "nw:person:ali",
+      "text": "This flagged two of our own retry tests in staging. Billing retries traffic should be excluded.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:fr-2:1",
+      "itemId": "nw:item:fr-2",
+      "authorId": "nw:person:sam",
+      "text": "Simulator replays last week's traffic against a draft rule and reports how many payments it would have blocked.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:fr-3:1",
+      "itemId": "nw:item:fr-3",
+      "authorId": "nw:person:ali",
+      "text": "B2B merchants batch-charge on the 1st; the allowlist needs to cover that burst.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:cb-1:1",
+      "itemId": "nw:item:cb-1",
+      "authorId": "nw:person:priya",
+      "text": "The PSP caps evidence files at 5 MB, so we should compress PDFs before upload.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:cb-2:1",
+      "itemId": "nw:item:cb-2",
+      "authorId": "nw:person:ali",
+      "text": "Deadlines differ by card network. Visa gives 30 days from the dispute date in most cases; let's make it configurable.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:sr-1:1",
+      "itemId": "nw:item:sr-1",
+      "authorId": "nw:person:sam",
+      "text": "CSV columns match the finance template; the merchant ID is now the first column.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:m-2:1",
+      "itemId": "nw:item:m-2",
+      "authorId": "nw:person:lena",
+      "text": "This failed three times on yesterday's release. Can it jump the queue?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:m-4:1",
+      "itemId": "nw:item:m-4",
+      "authorId": "nw:person:ali",
+      "text": "Root cause: the payout job retried after a timeout that had actually succeeded. Adding an idempotency key.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:sx-1:1",
+      "itemId": "nw:item:sx-1",
+      "authorId": "nw:person:mei",
+      "text": "Alias swap is atomic on the cluster; the only gap is writes during the swap, hence the short freeze.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:sx-2:1",
+      "itemId": "nw:item:sx-2",
+      "authorId": "nw:person:mei",
+      "text": "Throttling the backfill to 500 docs/s keeps query latency under 200 ms.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:cu-2:1",
+      "itemId": "nw:item:cu-2",
+      "authorId": "nw:person:mei",
+      "text": "Scan found 3 manifests still on the removed flowcontrol API. PRs are open.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:cu-2:2",
+      "itemId": "nw:item:cu-2",
+      "authorId": "nw:person:omar",
+      "text": "Thanks. Once those merge I'll start the production rotation.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:tr-2:1",
+      "itemId": "nw:item:tr-2",
+      "authorId": "nw:person:mei",
+      "text": "Dashboard will chart retry attempts and recoveries by decline code, fed by the Billing retries audit log.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:retry-backoff-design:1",
+      "itemId": "nw:item:retry-backoff-design",
+      "authorId": "nw:person:lena",
+      "text": "Thanks, this is really clear. Sharing with Finance.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:retry-backoff-design:2",
+      "itemId": "nw:item:retry-backoff-design",
+      "authorId": "nw:person:lena",
+      "text": "Could we add a line on what the customer sees between attempts?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:refund-webhook-contract:1",
+      "itemId": "nw:item:refund-webhook-contract",
+      "authorId": "nw:person:sam",
+      "text": "Added the redelivery section and the 7-day refund_id window.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:ledger-runbook:1",
+      "itemId": "nw:item:ledger-runbook",
+      "authorId": "nw:person:lena",
+      "text": "Can Finance get read access to the triage queue?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:search-reindex-runbook:1",
+      "itemId": "nw:item:search-reindex-runbook",
+      "authorId": "nw:person:lena",
+      "text": "Please add a note on when Support should be told.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:payments-onboarding:1",
+      "itemId": "nw:item:payments-onboarding",
+      "authorId": "nw:person:ali",
+      "text": "Added the ledger and chargebacks sections.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:q1-failed-payments-plan:1",
+      "itemId": "nw:item:q1-failed-payments-plan",
+      "authorId": "nw:person:lena",
+      "text": "Can we add the baseline failure rate from November?",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:three-ds-notes:1",
+      "itemId": "nw:item:three-ds-notes",
+      "authorId": "nw:person:lena",
+      "text": "Useful for the January announcement, thanks.",
+      "atOffsetDays": -1
+    },
+    {
+      "id": "nw:comment:platform-on-call:1",
+      "itemId": "nw:item:platform-on-call",
+      "authorId": "nw:person:lena",
+      "text": "Does Payments page Platform on-call for PSP outages too?",
+      "atOffsetDays": -1
+    }
+  ],
+  "decisions": [
+    {
+      "id": "nw:decision:d-retry-cap",
+      "itemId": "nw:item:billing-retries",
+      "sourceId": "nw:item:retry-backoff-design",
+      "authorId": "nw:person:priya",
+      "what": "Cap card retries at 4 attempts over 72 hours, with exponential backoff (1h, 6h, 24h, 72h).",
+      "why": "Issuers start soft-blocking merchants who retry the same card too often, and our data shows almost no recoveries after the fourth attempt."
+    },
+    {
+      "id": "nw:decision:d-refund-idempotency",
+      "itemId": "nw:item:refund-webhooks",
+      "sourceId": "nw:item:rw-2",
+      "authorId": "nw:person:sam",
+      "what": "Treat refund webhooks as at-least-once and dedupe on refund_id with a 7-day idempotency window.",
+      "why": "The PSP redelivers on any timeout over 10 seconds, so we saw double refunds when our handler was slow."
+    },
+    {
+      "id": "nw:decision:d-reindex-blue-green",
+      "itemId": "nw:item:search-reindex",
+      "sourceId": "nw:item:search-reindex-runbook",
+      "authorId": "nw:person:mei",
+      "what": "Reindex into a new index and swap the alias (blue/green) instead of reindexing in place.",
+      "why": "The last in-place reindex locked merchant search for about 40 minutes during business hours."
+    }
+  ]
+}
