@@ -6,8 +6,9 @@ the `spike:` prefix and to the `spike_scan` SQL table. Docs facts were looked up
 `forge` MCP server and are cited inline. Where a doc and an observation disagree, both are
 recorded and the observation wins.
 
-**Status:** Part 1C-i deployed and run on 2026-12-03 (CI run #21 for `fcb5241` green). S1, S2,
-S4, S5 and S6 have evidence; S3 (heartbeat) and the `forge eligibility` result are pending.
+**Status:** Part 1C-i done (2026-12-03). App **v4.0.0** (development) is Runs on Atlassian
+eligible. CI green: run #21 (`fcb5241`) and run #22 (`086d5f3`). The heartbeat is moved to
+`week` in a minor follow-up deploy. Part 1C-ii (Rovo, MCP, Forge LLM) follows.
 
 ## Part 1C-i deploy
 
@@ -196,8 +197,35 @@ Offline user impersonation exists (scopes as a map with `allowImpersonation: tru
 [permissions](https://developer.atlassian.com/platform/forge/manifest-reference/permissions/)).
 Not used: it changes scopes and consent, so it is an option for D1, not a spike.
 
-**Evidence.** _pending_. **Result.** _pending_. **Decision.** _pending_. After it fires, the
-interval goes to `week` (small follow-up deploy).
+**Evidence** (deployed ~19:04Z, checked 19:20Z on 2026-12-03):
+
+```json
+{
+  "count": 3,
+  "firedAt": ["2026-12-03T19:10:16.560Z", "2026-12-03T19:15:15.446Z", "2026-12-03T19:20:15.509Z"],
+  "last": {
+    "asAppRest": { "ms": 339, "ok": true, "status": 200 },
+    "asUserGraph": {
+      "error": "PROXY_ERR: Forge platform failed to process runtime HTTP request - 401 - AUTH_TYPE_UNAVAILABLE",
+      "ms": 19,
+      "ok": false,
+      "rows": 0
+    }
+  }
+}
+```
+
+- First fire ~6 min after the deploy (docs: "about 5 minutes"). Then every 5 min ± 1 s.
+- asApp REST works. asUser graph fails with the same `401 AUTH_TYPE_UNAVAILABLE` as the async
+  consumer (S2), as the docs say ("run without a user context"). This is a second independent
+  confirmation of D1.
+
+**Result. PASS.**
+
+**Decision.** D1 holds: the scheduled job refreshes REST and storage data only, and graph-based
+scores show "stale since <date>". The interval is now `week` (the D1 cadence), deployed as a
+minor version: changing the interval changes no permission. Per the docs, any scheduled-trigger
+change recreates the triggers and resets their start times.
 
 **Fallback if it fails.** No scheduled refresh; scores show "last scanned <date>" and the user
 rescans.
@@ -373,11 +401,13 @@ second site, so we ask before doing that.
 
 ## Summary
 
+Runs on Atlassian: v4.0.0 (all 1C-i modules) **eligible**, 2026-12-03.
+
 | Spike | Verb            | Result                                                                        | Decision                                               |
 | ----- | --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
 | S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit | Chunked user-driven scan, ≤ 90 requests per call (D1)  |
 | S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok         | No graph calls in consumers (D1)                       |
-| S3    | FIND            | _pending_                                                                     | _pending_                                              |
+| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE           | Weekly REST-only refresh (D1); interval now `week`     |
 | S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                     | SQL for records, KVS for settings/pointers (D5)        |
 | S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                   | Custom UI for all product screens (D6)                 |
 | S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal               | Sample mode via install trigger → queue → storage (D7) |

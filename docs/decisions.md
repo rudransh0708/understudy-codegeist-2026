@@ -47,8 +47,8 @@ read the graph.
 - **Graph calls run only in user-invoked resolver calls** (or, if Step 2 adopts it, the
   frontend bridge; see below). S2 proved an async consumer pushed from a user's resolver has
   **no principal** and `asUser()` fails with `401 AUTH_TYPE_UNAVAILABLE`. Consumers and
-  scheduled functions do REST (`asApp`) and storage work only. (Scheduled trigger evidence,
-  S3, is pending; the docs already say it runs without a user.)
+  scheduled functions do REST (`asApp`) and storage work only. S3 confirmed the same for the
+  scheduled trigger: asApp REST ok, asUser `401 AUTH_TYPE_UNAVAILABLE`.
 - **The scan is chunked and driven by the Custom UI.** S1: Northwind fits one call (5.0 s,
   151 requests), but a 10× team needs ~1,533 requests ≈ 51 s, about 2× the 25 s resolver
   limit.

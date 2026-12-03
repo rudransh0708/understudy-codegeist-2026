@@ -80,11 +80,14 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** App version **3.1.0** (and since then **3.2.0**), **development**
+**Result: eligible.** App version **4.0.0** (earlier 3.1.0 and 3.2.0), **development**
 environment, checked **2026-12-03** with `forge eligibility`:
 
-> The version of your app [3.1.0] that's deployed to [development] is eligible for the Runs on
+> The version of your app [4.0.0] that's deployed to [development] is eligible for the Runs on
 > Atlassian program.
+
+4.0.0 is the first version with Forge SQL, KVS, an async consumer, a scheduled trigger, a
+lifecycle trigger, a Custom UI global page and the `content.styles` CSP entry.
 
 In plain words: the app uses no Forge Remote and sends no data outside Atlassian. All of its data
 is stored and processed on Atlassian's platform.
@@ -101,13 +104,15 @@ is stored and processed on Atlassian's platform.
 | ---------- | ------- | ----------- | -------------------------- |
 | 2026-12-03 | 3.1.0   | development | Eligible                   |
 | 2026-12-03 | 3.2.0   | development | Eligible                   |
+| 2026-12-03 | 4.0.0   | development | Eligible                   |
 
 ### Planned modules (Step 1C onward): what the docs say
 
 The eligibility rules exclude only external resource domains (non-analytics), remotes, Connect
 modules, providers, dynamic web triggers, and storage without data residency. None of the
 modules below is on that list. Where the docs **state** compatibility, it is marked
-"Documented". Where we only infer it from the rules, it is marked "By the rules", and the
+"Documented". "Verified" means a deployed version containing it passed `forge eligibility`.
+Where we only infer it from the rules, it is marked "By the rules", and the
 Step 1C spike confirms it with `forge eligibility` after deploying.
 
 | Planned                                                  | Status         | Source and notes                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -117,9 +122,9 @@ Step 1C spike confirms it with `forge eligibility` after deploying.
 | Key-Value Store (KVS)                                    | **Documented** | Same data-residency source as Forge SQL.                                                                                                                                                                                                                                                                                                                                                                            |
 | `rovo:agent`, `action`, `rovo:skill`                     | By the rules   | Forge-hosted modules backed by Forge functions ([Rovo modules](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-index/)). No explicit Runs on Atlassian statement found. `rovo:skill` is Preview. **Spike checks.**                                                                                                                                                                   |
 | `rovo:mcp`                                               | **Unclear**    | In Rovo Studio, tools run as Forge actions. The docs also describe exposing them to third-party MCP clients through `https://mcp.atlassian.com/forge/<appId>`, which an admin enables per site, and nothing in the docs says how that affects eligibility ([Rovo MCP](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/)). Preview. **Spike checks.**                             |
-| Async events (queue + consumer)                          | By the rules   | Forge-hosted functions; not on the exclusion list. No explicit statement found. **Spike checks.**                                                                                                                                                                                                                                                                                                                   |
-| `scheduledTrigger`                                       | By the rules   | Forge-hosted; not a web trigger. No explicit statement found. **Spike checks.**                                                                                                                                                                                                                                                                                                                                     |
-| `trigger` on the installed lifecycle event (sample mode) | By the rules   | Forge-hosted. No explicit statement found. The exact event key comes from the docs in Step 1C. **Spike checks.**                                                                                                                                                                                                                                                                                                    |
+| Async events (queue + consumer)                          | **Verified**   | Forge-hosted functions; not on the exclusion list. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                  |
+| `scheduledTrigger`                                       | **Verified**   | Forge-hosted; not a web trigger. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                    |
+| `trigger` on the installed lifecycle event (sample mode) | **Verified**   | `avi:forge:installed:app` and `avi:forge:upgraded:app`. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                             |
 | Web triggers (if ever needed)                            | Conditional    | Only `static` web triggers are eligible ([Web trigger](https://developer.atlassian.com/platform/forge/manifest-reference/modules/web-trigger/)). Not planned.                                                                                                                                                                                                                                                       |
 | `rovo:agentConnector`                                    | Avoid          | Integrates agents hosted on external infrastructure. Not planned.                                                                                                                                                                                                                                                                                                                                                   |
 

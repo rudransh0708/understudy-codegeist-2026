@@ -75,7 +75,7 @@ flowchart LR
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v3.2.0, with `forge eligibility` on
+**Runs on Atlassian:** eligible. The latest check was app v4.0.0, with `forge eligibility` on
 2026-12-03 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 

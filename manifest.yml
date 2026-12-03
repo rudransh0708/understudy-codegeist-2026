@@ -30,12 +30,12 @@ modules:
       queue: spike-async
       function: spike-consumer
 
-  # S3: shortest interval; reduced to `week` once it has fired.
+  # S3: fired on fiveMinute (spike-1c.md); now weekly, the D1 REST-refresh cadence.
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/
   scheduledTrigger:
     - key: spike-heartbeat
       function: spike-heartbeat-fn
-      interval: fiveMinute
+      interval: week
 
   # S6: lifecycle events. https://developer.atlassian.com/platform/forge/events-reference/life-cycle/
   trigger:
