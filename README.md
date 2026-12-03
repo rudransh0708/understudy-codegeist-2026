@@ -105,7 +105,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     ([table](docs/data-handling.md#planned-modules-step-1c-onward-what-the-docs-say))
   - whether a user-triggered async job can still call the graph as the user
   - Part 1C-i (scan time, async + asUser, scheduled trigger, SQL vs KVS, Custom UI, lifecycle):
-    built, awaiting deploy ([spike-1c.md](docs/spike-1c.md))
+    deployed and measured; heartbeat and eligibility pending
+    ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges

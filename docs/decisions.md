@@ -4,7 +4,8 @@ Short records of decisions that shape the design. Newest last.
 
 ## D1 — The Teamwork Graph scan runs as the user; the scheduled job only refreshes REST data
 
-**Date:** 2026-12-02 · **Status:** accepted
+**Date:** 2026-12-02 · **Status:** accepted, **revised 2026-12-03** (Step 1C evidence, see
+"Revision" at the end of this entry)
 
 **Context.** The Teamwork Graph API can only be called on behalf of the current user: "Calls
 always run as the current user; Forge apps can't call the Teamwork Graph API as the app"
@@ -41,6 +42,35 @@ read the graph.
   still call `asUser()` is **not confirmed by the docs**; test it in Step 2 before relying on it.
 - Caching needs Forge storage (`storage:app` scope), to be added when the cache is built.
 
+**Revision (2026-12-03, Step 1C; evidence in [spike-1c.md](spike-1c.md) S1, S2).**
+
+- **Graph calls run only in user-invoked resolver calls** (or, if Step 2 adopts it, the
+  frontend bridge; see below). S2 proved an async consumer pushed from a user's resolver has
+  **no principal** and `asUser()` fails with `401 AUTH_TYPE_UNAVAILABLE`. Consumers and
+  scheduled functions do REST (`asApp`) and storage work only. (Scheduled trigger evidence,
+  S3, is pending; the docs already say it runs without a user.)
+- **The scan is chunked and driven by the Custom UI.** S1: Northwind fits one call (5.0 s,
+  151 requests), but a 10× team needs ~1,533 requests ≈ 51 s, about 2× the 25 s resolver
+  limit.
+  - Phase 1, one call: teams → members, linked spaces, work items, people (~10–30 requests).
+  - Phase 2, batches: per-item queries (comments, goals) and per-user and per-page queries,
+    each a separate `asUser` resolver call. **Batch limit: ≤ 90 requests and ≤ 12.5 s
+    (2× margin) per call**, whichever comes first. The UI shows progress and can resume.
+  - The 90-request cap follows the documented egress text ("a function without a timeout
+    declared is limited to 100 requests"). S1 made 151 graph requests in one call without
+    being throttled, so the cap may not apply to graph calls. We stay under it anyway, so
+    both readings are safe.
+- **Incremental rescan is first-class in Step 2.** Phase 2 is ~70% of the requests. A rescan
+  re-fetches per-item data only for items whose Jira `updated` is newer than the cached scan.
+  The `updated` filter comes from a JQL REST search, logged and counted as a REST fallback
+  under D3.
+- **Alternative to measure in Step 2, not adopted:** `requestTeamworkGraph` from
+  `@forge/bridge` lets the frontend call the graph as the current user with no resolver
+  limit ([docs](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/requestTeamworkGraph/)).
+  It is Preview, and the results would have to be posted back through `invoke` (500 KB
+  request limit) to be cached. Step 2 compares it with resolver batches on the same scan.
+- Offline user impersonation stays rejected (see the options above).
+
 ## D2 — Curated Teamwork Graph queries only
 
 **Date:** 2026-12-02 · **Status:** accepted
@@ -73,3 +103,91 @@ The documented cases are in [spike-teamwork-graph.md](spike-teamwork-graph.md).
   number, not a claim.
 - Space roles, permissions, followers and watchers are never signals from any source (rule R8 in
   [northwind.md](northwind.md)).
+
+## D5 — Forge SQL for records, KVS for settings and pointers
+
+**Date:** 2026-12-03 · **Status:** accepted · **Evidence:** [spike-1c.md](spike-1c.md) S4
+
+**Context.** S4 wrote and read the same payload (up to 83 KB) in both stores. Latencies were
+similar: KVS 35–52 ms writes and 35–44 ms reads; SQL 22–35 ms writes and 15–22 ms reads. SQL
+also ran a filtered aggregate. A real cached scan at 10× is estimated at ~250 KB (S1: 253 rows
+for Northwind, ~100 bytes per row). That is above the 240 KiB KVS value limit
+([KVS limits](https://developer.atlassian.com/platform/forge/limits-kvs-ce/)), so one snapshot
+value would not scale.
+
+**Decision.**
+
+| Data                                   | Store | Why                                                                                                  |
+| -------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------- |
+| Scan results (one row per item/signal) | SQL   | Filter and aggregate per item; no 240 KiB value limit; 6 MiB per row                                 |
+| Consent records, pledges               | SQL   | Query by item, person, status                                                                        |
+| Handover plans                         | SQL   | Structured, queried by item and backup                                                               |
+| `create_handover_plan` idempotency     | SQL   | The key `(issueKey, backupAccountId, date)` is the table's **PRIMARY KEY**; a duplicate insert fails |
+| Settings, sample-mode flag             | KVS   | Small, read by key                                                                                   |
+| Current-scan pointer, scan progress    | KVS   | Small, read by key, updated per batch                                                                |
+
+- Idempotency uses `INSERT` and treats a duplicate-key error as "already done". Never
+  `REPLACE`, which would overwrite. We use `PRIMARY KEY` rather than a secondary `UNIQUE`
+  index because S4 exercised `PRIMARY KEY` and the docs don't mention `UNIQUE` either way
+  ([SQL](https://developer.atlassian.com/platform/forge/storage-reference/sql/)).
+- Limits we design for
+  ([SQL limits](https://developer.atlassian.com/platform/forge/limits-sql/)):
+  - Storage: 128 MiB per development install, 1 GiB in production.
+  - Per query: 1 MiB request, 4 MiB response.
+  - Timeouts: SELECT 5 s, DML 10 s. Throughput: 150 DML RPS.
+  - Schema: no foreign keys; one statement per query.
+- Migrations run from an async consumer with retries, as the docs recommend, not from a
+  resolver as in the spike.
+- Eligibility caveat: Runs on Atlassian checks may be inaccurate for apps that adopted Forge
+  SQL during EAP/Preview until they redeploy. We adopted it at GA; the `forge eligibility` row
+  for this deploy confirms.
+
+## D6 — Custom UI + Atlaskit for every product screen
+
+**Date:** 2026-12-03 · **Status:** accepted · **Evidence:** [spike-1c.md](spike-1c.md) S5
+
+**Decision.** All product screens are Custom UI (React + Atlaskit + design tokens, themed with
+`view.theme.enable()`). The reason: the Atlaskit Textfield kept all 40 of 40 fast keystrokes,
+where UI Kit dropped some in Step 1A. The absence simulator, consent notes and lead approval
+all need free-text input.
+
+**Consequences.**
+
+- **One `jira:projectPage` per app** (enforced by `forge lint`, not stated in the docs). The
+  Resilience page, absence simulator and settings are routes or subpages (`pages`/`sections`,
+  Custom UI only) of that one module, using `view.createHistory()`.
+- The `jira:globalPage` "Understudy (Custom UI spike)" is spike-only. Remove it before the
+  submission build.
+- The manifest keeps `permissions.content.styles: unsafe-inline` for Atlaskit's style tags. It
+  is not egress, so eligibility is unaffected.
+- A warm `invoke` costs ~0.5 s (median 464 ms; 1.7 s cold), so each view loads its data in one
+  call.
+- Bundle: 206 kB gzip main chunk. Acceptable; revisit with code-splitting in Step 4.
+
+## D7 — Sample mode: install trigger → queue → storage, no graph calls
+
+**Date:** 2026-12-03 · **Status:** accepted · **Evidence:** [spike-1c.md](spike-1c.md) S2, S6
+
+**Context.** Lifecycle events carry no user principal (S6: `hasPrincipal: false`), so nothing
+at install can call the Teamwork Graph. Writing to Forge storage needs no user and no product
+API. Forge SQL tables exist only after migrations run, and the docs recommend running
+migrations from a consumer ([SQL](https://developer.atlassian.com/platform/forge/storage-reference/sql/)).
+`avi:forge:installed:app` is docs-only for now; `avi:forge:upgraded:app` was observed live but
+fires only on major upgrades
+([life cycle events](https://developer.atlassian.com/platform/forge/events-reference/life-cycle/)).
+
+**Decision.**
+
+1. A trigger on `avi:forge:installed:app` pushes one event to a setup queue. It does no other
+   work, so it stays far inside its time limit.
+2. The setup consumer runs the SQL migrations (retrying), then writes the bundled Northwind
+   fixture to the scan tables, marked `source: fixture` (D3). It sets the KVS flag
+   `sampleMode = true`.
+3. **Fallback:** the Resilience page runs the same setup on first open if the flag is missing.
+   This covers installs that predate the trigger (such as our dev site, which never gets a
+   new installed event) and a lost event.
+4. The UI shows **"Sample data"** while `sampleMode` is true. The first real user-triggered
+   scan replaces the fixture rows and clears the flag. A "Use sample data" toggle stays
+   available for demos.
+
+No step uses `asApp`: storage writes need no identity, and sample mode reads no Jira REST.

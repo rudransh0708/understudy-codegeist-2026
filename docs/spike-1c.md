@@ -6,8 +6,8 @@ the `spike:` prefix and to the `spike_scan` SQL table. Docs facts were looked up
 `forge` MCP server and are cited inline. Where a doc and an observation disagree, both are
 recorded and the observation wins.
 
-**Status:** Part 1C-i is built and waiting for deploy. Evidence marked _pending_ is filled in
-from the browser checklist after the deploy.
+**Status:** Part 1C-i deployed and run on 2026-12-03 (CI run #21 for `fcb5241` green). S1, S2,
+S4, S5 and S6 have evidence; S3 (heartbeat) and the `forge eligibility` result are pending.
 
 ## Part 1C-i deploy
 
@@ -67,11 +67,58 @@ The scan measures it.
 | Northwind              | 2     | 2      | 6     | 52         | 8     | 1     | ~156     |
 | 10× (~60 people, ~500) | 20    | 20     | 60    | 520        | 80    | 10    | ~1,533   |
 
-**Evidence.** _pending_: total ms, per-query ms, requests, rows, `completed`, errors.
+**Evidence** (PAY project page, 2026-12-03T19:05:43Z, one resolver call):
 
-**Result.** _pending_
+- Server: **4,976 ms**, 150 tasks, **151 requests**, 253 rows, `completed: true`, 0 skipped,
+  0 errors. Browser round trip 7,606 ms (≈2.6 s of cold start and bridge overhead).
+- Found: 2 teams, 6 users, 52 work items, 8 pages, 1 goal. The estimator predicted 156
+  requests; 151 were made (it overcounts paging on the per-user lists).
+- Sum of per-query time 28,811 ms over 4,976 ms wall: effective parallelism ≈ 5.8 of 8.
+  Mean 191 ms per request; throughput ≈ **30 requests/s**.
 
-**Decision.** _pending_ (feeds D1).
+| Query                              | Calls | Requests | Rows | Total ms | Max ms |
+| ---------------------------------- | ----- | -------- | ---- | -------- | ------ |
+| atlassianTeamsBySpace              | 2     | 2        | 2    | 918      | 499    |
+| atlassianTeamMembers               | 2     | 2        | 6    | 560      | 280    |
+| spacesByAtlassianTeam              | 2     | 2        | 4    | 937      | 478    |
+| jiraSpaceWorkItems                 | 2     | 3        | 52   | 1,634    | 961    |
+| atlassianUserAssignedJiraWorkItems | 6     | 6        | 52   | 2,159    | 566    |
+| atlassianTeamsBySpace_confluence   | 1     | 1        | 2    | 129      | 129    |
+| atlassianUserReportedJiraWorkItems | 6     | 6        | 52   | 1,770    | 418    |
+| jiraWorkItemGoals                  | 52    | 52       | 2    | 5,205    | 278    |
+| jiraWorkItemComments_P3650D        | 52    | 52       | 50   | 10,634   | 417    |
+| confluencePageCreator              | 8     | 8        | 8    | 1,669    | 254    |
+| confluencePageContributors         | 8     | 8        | 14   | 1,445    | 276    |
+| confluencePageOwners               | 8     | 8        | 8    | 1,496    | 259    |
+| atlassianGoalUpdates               | 1     | 1        | 1    | 255      | 255    |
+
+- **Per-item queries dominate:** goals + comments are 104 of 151 requests (69%) and 15.8 s of
+  the 28.8 s of query time.
+- **Docs vs observation (2), egress limit.** The limits page counts "network requests per
+  invocation, excluding those made using requestJira or requestConfluence" and says "a
+  function without a timeout declared is limited to 100 requests"
+  ([invocation limits](https://developer.atlassian.com/platform/forge/limits-invocation/)).
+  `requestTeamworkGraph` is not in the exclusion, so by the text this call (no
+  `timeoutSeconds`) was capped at 100. **Observed: 151 graph requests in one invocation, no
+  throttling or error.** So either graph calls are not counted as egress, or the cap is not
+  enforced the way the text reads. The docs do not say which. We trust the observation, but
+  do not rely on it: product batches stay at ≤ 90 requests per invocation, which satisfies
+  both readings.
+
+**Extrapolation to 10×** (~60 people, ~520 items, ~1,533 requests):
+
+- Time: 1,533 ÷ 30 req/s ≈ **51 s** at concurrency 8, about 2× the 25 s resolver limit. With
+  a 2× margin a call may use ~12.5 s (≈ 375 requests by time).
+- Egress text: ≤ 100 requests per call → ≥ 16 calls.
+- **A single resolver call does not fit at 10×.** Chunked at ≤ 90 requests per call: ~17 calls of
+  ~3 s plus ~0.5 s round trip each, ≈ 60 s with progress, each call far inside both limits.
+
+**Result. PARTIAL.** Northwind scope: PASS (5.0 s = 20% of the limit, a 5× margin). 10×: FAIL
+for a single call; it needs chunking.
+
+**Decision.** Chunked, user-driven scan (D1 revised). Batch limit = min(90 requests,
+time budget 12.5 s). Per-item queries are the cost driver, so batching and incremental rescans
+are Step 2 features, not later optimisations.
 
 **Fallback if it fails.** Split the scan into user-triggered chunks of one phase (or one batch
 of ~25 work items) per resolver call, cached in storage, with progress shown in the UI; or run
@@ -97,10 +144,33 @@ up to 50 events and 200 KB per push; `delayInSeconds` up to 15 min; consumer def
 to 900 s; the consumer context carries `principal`, `installContext`, `installation`,
 `workspaceId`. The docs do not say whether `asUser()` works in a consumer.
 
-**Evidence.** _pending_: `principalPresent`, `principalIsPusher`, `asUserGraph`, `asAppRest`,
-`queueDelayMs`.
+**Evidence** (pushed 2026-12-03T19:06:16.709Z by a user's resolver call; consumer started
+19:06:18.735Z):
 
-**Result.** _pending_ · **Decision.** _pending_ (D1 revision).
+```json
+{
+  "asAppRest": { "ms": 353, "ok": true, "status": 200 },
+  "asUserGraph": {
+    "error": "PROXY_ERR: Forge platform failed to process runtime HTTP request - 401 - AUTH_TYPE_UNAVAILABLE",
+    "ms": 183,
+    "ok": false,
+    "rows": 0
+  },
+  "principalIsPusher": false,
+  "principalPresent": false,
+  "queueDelayMs": 2026
+}
+```
+
+- **Docs vs observation (3).** The docs list `principal` among the consumer context fields.
+  Observed: no principal in a consumer, even when the event was pushed from a user's resolver
+  call.
+- Queue delay ≈ 2 s.
+
+**Result. FAIL for asUser** (the question asked); asApp REST works.
+
+**Decision.** Teamwork Graph calls never run in consumers. Consumers handle REST (asApp) and
+storage work only (D1 revised).
 
 **Fallback if it fails.** Keep graph calls in resolvers (chunked as in S1); use the consumer
 only for REST and storage work.
@@ -163,9 +233,29 @@ adopted Forge SQL during EAP/Preview until they redeploy
 ([docs](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). We adopt
 it at GA, and `forge eligibility` after this deploy confirms.
 
-Fixture sizes: 1× ≈ _pending_ bytes (the raw fixture file is 57,975 bytes).
+**Evidence** (2026-12-03):
 
-**Evidence.** _pending_. **Result.** _pending_. **Decision.** _pending_ (D5).
+- The test payload is the generated Northwind expected values (2,158 bytes at 1×), not a full
+  engine scan. Sizes: 1× 2,158 · 10× 20,941 · 40× 83,551 bytes.
+- Migration `v001_create_spike_scan`: ok, 980 ms.
+
+| Size | KVS write / read ms | SQL write / read ms |
+| ---- | ------------------- | ------------------- |
+| 1×   | 35 / 44             | 35 / 19             |
+| 10×  | 36 / 35             | 22 / 15             |
+| 40×  | 52 / 40             | 29 / 22             |
+
+- SQL `dbExecutionTime` 5–8 ms. KVS prefix query (`beginsWith('spike:')`): ok, 43 ms, 6 keys.
+  SQL aggregate (`COUNT`, `SUM` with `WHERE`): ok, 29 ms (`n=3`, total 106,650).
+  "Check stored scans" read back 3 records (2,158 / 20,941 / 83,551 chars).
+- Size check for a real cached scan: S1 returned 253 rows for Northwind. At 10× (~2,500 rows)
+  and ~100 bytes per row, one snapshot is ~250 KB, above the 240 KiB KVS value limit. A
+  single-value KVS snapshot does not scale; per-item SQL rows do.
+
+**Result. PASS.** Both stores work; latencies are similar and small. SQL adds filtering and
+aggregation.
+
+**Decision.** D5.
 
 **Fallback if it fails.** KVS only, sharding cached scans across keys under 240 KiB.
 
@@ -195,9 +285,18 @@ count. A button measures 5 `invoke('cuiPing')` round trips.
 
 - Bundle (`npm run build:ui`, 2026-12-03): `build/` 1.2 MB on disk; main chunk 736 kB
   (206 kB gzip). Theme CSS chunks load on demand.
-- Keystroke test, CSP errors, round trips: _pending_.
+- Keystrokes: typed `abcdefghijklmnopqrstuvwxyz0123456789ABCD` quickly → "Characters: 40 ·
+  change events: 40", field text exact. **No dropped keystrokes** (UI Kit dropped some in 1A).
+- Bridge round trips (ms): 1,716 (cold, first call on page load), then 451, 400, 790, 464, 460. **Median 464 ms warm.**
+- Table: PAY 40, NWPLAT 12, matching the ground truth.
+- CSP: no "Content Security Policy" or "Refused to" messages, no errors after a fresh reload.
+  Caveat: the browser assistant read the top-frame console, so messages logged only inside
+  the iframe may not have been captured.
 
-**Result.** _pending_. **Decision.** _pending_ (D6).
+**Result. PASS.**
+
+**Decision.** D6. UI implication: invokes cost ~0.5 s each, so screens load data in one call
+per view, not one call per row.
 
 **Fallback if it fails.** UI Kit with no free-text inputs (selects only), as in the spike.
 
@@ -231,7 +330,42 @@ events (S6)" reads them.
 module, and its payload is documented. Testing it live would need an uninstall/reinstall or a
 second site, so we ask before doing that.
 
-**Evidence.** _pending_. **Result.** _pending_. **Decision.** _pending_ (D7).
+**Evidence** (`avi:forge:upgraded:app`, live, after `forge install --upgrade`):
+
+```json
+{
+  "eventType": "avi:forge:upgraded:app",
+  "at": "2026-12-03T19:05:04.979Z",
+  "eventKeys": [
+    "app",
+    "context",
+    "environment",
+    "eventType",
+    "id",
+    "permissions",
+    "selfGenerated",
+    "upgraderAccountId"
+  ],
+  "contextKeys": ["installContext", "installation", "principal", "workspaceId"],
+  "appKeys": ["id", "name", "ownerAccountId", "version"],
+  "permissionKeys": ["scopes"],
+  "hasInstaller": false,
+  "hasPrincipal": false,
+  "hasUpgrader": true
+}
+```
+
+- Matches the documented payload, plus `context`, `eventType` and `selfGenerated`, which the
+  docs do not list (docs vs observation (4); harmless).
+- `principal` is a context key but has no account id, so there is **no user principal at
+  lifecycle time** (same as S2): no asUser, so no graph calls.
+- `avi:forge:installed:app`: **docs-only**. Testing it needs a fresh install (uninstall or a
+  second site); not done. Its documented payload is `id`, `installerAccountId?`, `app`,
+  `environment?`.
+
+**Result. PARTIAL.** Upgraded event PASS (live); installed event docs-only.
+
+**Decision.** D7.
 
 **Fallback if it fails.** A "Load sample data" button in the app, run by the user.
 
@@ -239,11 +373,11 @@ second site, so we ask before doing that.
 
 ## Summary
 
-| Spike | Verb            | Result    | Decision  |
-| ----- | --------------- | --------- | --------- |
-| S1    | FIND            | _pending_ | _pending_ |
-| S2    | FIND            | _pending_ | _pending_ |
-| S3    | FIND            | _pending_ | _pending_ |
-| S4    | FIND/PICK/DRAFT | _pending_ | _pending_ |
-| S5    | all             | _pending_ | _pending_ |
-| S6    | FIND            | _pending_ | _pending_ |
+| Spike | Verb            | Result                                                                        | Decision                                               |
+| ----- | --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
+| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit | Chunked user-driven scan, ≤ 90 requests per call (D1)  |
+| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok         | No graph calls in consumers (D1)                       |
+| S3    | FIND            | _pending_                                                                     | _pending_                                              |
+| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                     | SQL for records, KVS for settings/pointers (D5)        |
+| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                   | Custom UI for all product screens (D6)                 |
+| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal               | Sample mode via install trigger → queue → storage (D7) |
