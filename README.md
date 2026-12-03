@@ -85,6 +85,11 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] 1.2 Teamwork Graph spike: all 14 curated queries work
         ([results](docs/spike-teamwork-graph.md))
 - [ ] **Step 1B (3–4 Dec)** — seed Northwind, ground truth, reset/verify, indexing lag
+  - [x] `seed/northwind.yaml` → ground truth, fixture, live seed ([story](docs/northwind.md))
+  - [x] Seed, verify and reset on the demo site (verify: 18/18)
+  - [x] Northwind check on the spike page (expected vs found)
+  - [ ] Northwind check passes in PAY and NWPLAT, and the indexing lag is recorded
+  - [x] [Data handling](docs/data-handling.md)
 - [ ] **Step 1C (5 Dec)** — platform spikes, plus sample mode auto-provisioned on install
       (`lifecycle:installed`):
   - Rovo agent + action

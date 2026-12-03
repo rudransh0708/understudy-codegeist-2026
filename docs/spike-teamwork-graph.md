@@ -132,3 +132,35 @@ one of them is declared in `manifest.yml`.
      fallback.
 7. **Treat an empty result as "unknown", not "zero".** Missing scopes fail silently. The engine
    should report "no data / possibly not granted" rather than claim a bus factor of 0.
+
+## Step 1B: Northwind check and indexing lag
+
+**What runs.** The spike page's **Northwind check** button runs the queries the engine will rely
+on against the seeded Northwind data. It compares each answer with the ground truth:
+
+| Queries                                                                   | Input                      |
+| ------------------------------------------------------------------------- | -------------------------- |
+| `jiraSpaceWorkItems`                                                      | The current space          |
+| `atlassianTeamsBySpace` → `atlassianTeamMembers`, `spacesByAtlassianTeam` | Both Northwind teams       |
+| `atlassianUserAssignedJiraWorkItems`                                      | Each of the six seed users |
+| `jiraWorkItemComments` (`since: P3650D`)                                  | PAY-1                      |
+| `confluencePageCreator` / `Contributors` / `Owners`                       | "Retry backoff design"     |
+| `jiraWorkItemGoals`                                                       | PAY-1 and PAY-5            |
+
+**How it compares.**
+
+- The expected values are generated from the fixture and the seed record
+  (`npm run check:build`), and a test keeps them in sync with the YAML.
+- Every input is derived from the page context. There are no text fields.
+- Users and teams are found through the graph itself (space → team → members), so a missing
+  team shows up as FAIL further down, never as a silent pass.
+
+**How lag is measured.**
+
+- Content (Jira and Confluence) was written by seed run 2, which ended
+  **2026-12-03 17:45:20 UTC**.
+- Teams, the goal and the goal links were finished by hand at **2026-12-03 17:57 UTC**.
+- Each check prints the minutes since both. A check where everything passes gives an **upper
+  bound** on the indexing lag. If anything fails, it is re-run later until it passes.
+
+**Results:** pending the first run in PAY and NWPLAT.
