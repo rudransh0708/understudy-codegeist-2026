@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFixture } from '../seed/lib/fixture';
 import { loadSpec } from '../seed/lib/spec';
 import { serialize, type GroundTruth } from '../seed/lib/truth';
-import { offsetToDate, resolveSnapshot, type GraphSnapshot } from '../src/engine/graph';
+import { EDGE_TYPES, offsetToDate, resolveSnapshot, type GraphSnapshot } from '../src/engine/graph';
 
 const committed = readFileSync('tests/fixtures/northwind.graph.json', 'utf8');
 const fixture = JSON.parse(committed) as GraphSnapshot;
@@ -83,6 +83,11 @@ describe('northwind fixture', () => {
       expect(items.has(e.itemId)).toBe(true);
     }
     for (const l of fixture.links) expect(items.has(l.fromId) && items.has(l.toId)).toBe(true);
+  });
+
+  it('uses only knowledge edge types, never roles or permissions (R8)', () => {
+    expect(EDGE_TYPES).not.toContain('role');
+    for (const e of fixture.edges) expect(EDGE_TYPES).toContain(e.type);
   });
 
   it('keeps offsets and resolves them against any reference date', () => {

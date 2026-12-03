@@ -49,10 +49,10 @@ Open Atlassian Home and go to **Goals**.
 
 Link exactly these two Jira epics to the goal as contributing work, and no others.
 
-| Epic                            | Find it with this JQL (Jira → Filters → Search work items) |
-| ------------------------------- | ---------------------------------------------------------- |
-| Billing retries (PAY)           | `labels = nw-billing-retries`                              |
-| 3-D Secure challenge flow (PAY) | `labels = nw-checkout-3ds`                                 |
+| Epic (key on this site, seeded 2026-12-03)                                             | Or find it with this JQL      |
+| -------------------------------------------------------------------------------------- | ----------------------------- |
+| Billing retries — [PAY-1](https://one-atlas-ozgd.atlassian.net/browse/PAY-1)           | `labels = nw-billing-retries` |
+| 3-D Secure challenge flow — [PAY-5](https://one-atlas-ozgd.atlassian.net/browse/PAY-5) | `labels = nw-checkout-3ds`    |
 
 - [ ] Open each epic and add the goal in its **Goals** field (or link the epic from the goal's
       side). Either direction is fine.

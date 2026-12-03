@@ -5,7 +5,12 @@
 export type AccountType = 'atlassian' | 'app' | 'customer';
 export type ItemKind = 'epic' | 'workItem' | 'page' | 'goal';
 export type ItemStatus = 'todo' | 'in_progress' | 'done';
-export type EdgeType = 'created' | 'assigned' | 'edited' | 'commented' | 'owns';
+/**
+ * The only knowledge signals (rule R8). Space roles, permissions and project leadership are
+ * deliberately absent: an admin role grants access, not understanding.
+ */
+export const EDGE_TYPES = ['created', 'assigned', 'edited', 'commented', 'owns'] as const;
+export type EdgeType = (typeof EDGE_TYPES)[number];
 export type LinkType = 'relates' | 'contributesTo' | 'documents';
 
 export interface GraphPerson {

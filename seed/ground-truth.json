@@ -123,6 +123,10 @@
     {
       "id": "R7-classic-truck-factor",
       "text": "Classic greedy truck factor (secondary reference, Avelino et al. 2016): repeatedly remove the member who knows the most importance weight of the team's live items until more than 50% of that weight has no remaining knower. Weight = base + goalLinked + dueSoon (importanceWeights). Reported, not designed for: the data is not shaped to hit any value."
+    },
+    {
+      "id": "R8-no-role-signals",
+      "text": "Space roles, permissions and project leadership are never knowledge signals. Only created, assigned, edited, commented (and goal owner) edges count. Priya holds the Administrator role in PAY and NWPLAT solely so reset can delete seed items; it must not change any score."
     }
   ],
   "items": [

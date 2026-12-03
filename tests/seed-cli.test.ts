@@ -100,6 +100,8 @@ describe('ADF helpers', () => {
   it('builds decision items and reads plain text back', () => {
     const d = doc(paragraph('Hello'), decision('nw-x', 'Cap at 4'));
     expect(JSON.stringify(d)).toContain('"state":"DECIDED"');
+    // Jira rejects a doc node without version 1 ("not valid Atlassian Document Format").
+    expect(d).toMatchObject({ type: 'doc', version: 1 });
     expect(plainText(d)).toBe('HelloCap at 4');
   });
 });

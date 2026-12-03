@@ -15,7 +15,11 @@ export const heading = (t: string, level = 2): AdfNode => ({
   attrs: { level },
   content: [text(t)],
 });
-export const doc = (...content: AdfNode[]): AdfNode => ({ type: 'doc', attrs: undefined, content });
+export const doc = (...content: AdfNode[]): AdfNode & { version: 1 } => ({
+  type: 'doc',
+  version: 1,
+  content,
+});
 
 /** A Confluence decision (ADF decisionList with one DECIDED item). localId must be stable. */
 export const decision = (localId: string, t: string): AdfNode => ({
