@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { adfToText, ariTail, candidatesFrom, type ItemComment } from '../src/spike/item';
+import {
+  adfToText,
+  ariTail,
+  candidatesFrom,
+  graphUser,
+  workItemPeople,
+  type ItemComment,
+} from '../src/spike/item';
 
 const adf = {
   type: 'doc',
@@ -56,8 +63,11 @@ describe('candidatesFrom', () => {
 
   it('merges roles per person with reasons and sources, and counts comments', () => {
     const c = candidatesFrom(
-      { accountId: 'a1', displayName: 'Maya', accountType: 'atlassian' },
-      { accountId: 'a2', displayName: 'Lena', accountType: 'atlassian' },
+      {
+        assignee: { accountId: 'a1', displayName: 'Maya', accountType: 'atlassian' },
+        reporter: { accountId: 'a2', displayName: 'Lena', accountType: 'atlassian' },
+        source: 'rest',
+      },
       [comment('1', 'a1', 'Maya'), comment('2', 'a1', 'Maya'), comment('3', 'a3', 'Omar')],
     );
     expect(c).toEqual([
@@ -74,15 +84,57 @@ describe('candidatesFrom', () => {
 
   it('excludes bot and app accounts', () => {
     const c = candidatesFrom(
-      { accountId: 'bot', displayName: 'Automation', accountType: 'app' },
-      undefined,
+      {
+        assignee: { accountId: 'bot', displayName: 'Automation', accountType: 'app' },
+        source: 'rest',
+      },
       [],
     );
     expect(c).toEqual([]);
   });
 
   it('never returns a score, only reasons', () => {
-    const [first] = candidatesFrom({ accountId: 'a1', displayName: 'Maya' }, undefined, []);
+    const [first] = candidatesFrom(
+      { assignee: { accountId: 'a1', displayName: 'Maya' }, source: 'teamwork-graph' },
+      [],
+    );
     expect(Object.keys(first ?? {}).sort()).toEqual(['accountId', 'name', 'reasons', 'sources']);
+  });
+});
+
+describe('graph people', () => {
+  const user = (id: string, name: string) => ({
+    __typename: 'AtlassianUser',
+    id: `ari:cloud:identity::user/${id}`,
+    name,
+  });
+  it('maps a graph user ARI to an account id', () => {
+    expect(graphUser(user('712020:abc', 'Lena'))).toEqual({
+      accountId: '712020:abc',
+      displayName: 'Lena',
+    });
+    expect(graphUser(null)).toBeUndefined();
+    expect(graphUser({ __typename: 'Unknown' })).toBeUndefined();
+  });
+  it('finds the work item by key and reads assignee and reporter', () => {
+    const edges = [
+      { node: { key: 'PAY-2', assignee: user('x', 'Omar') } },
+      { node: { key: 'PAY-1', assignee: user('a1', 'Priya'), reporter: user('a1', 'Priya') } },
+      { node: null },
+    ];
+    expect(workItemPeople(edges, 'PAY-1')).toEqual({
+      found: true,
+      assignee: { accountId: 'a1', displayName: 'Priya' },
+      reporter: { accountId: 'a1', displayName: 'Priya' },
+    });
+    expect(workItemPeople(edges, 'PAY-9')).toEqual({ found: false });
+    expect(workItemPeople(undefined, 'PAY-1')).toEqual({ found: false });
+  });
+  it('records the graph as the source of assignee and reporter', () => {
+    const [c] = candidatesFrom(
+      { assignee: { accountId: 'a1', displayName: 'Priya' }, source: 'teamwork-graph' },
+      [],
+    );
+    expect(c?.sources).toEqual(['teamwork-graph']);
   });
 });

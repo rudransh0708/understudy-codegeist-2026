@@ -107,8 +107,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part 1C-i (scan time, async + asUser, scheduled trigger, SQL vs KVS, Custom UI, lifecycle):
     done; v4.0.0 and v4.1.0 eligible
     ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
-  - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): built,
-    awaiting deploy
+  - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): v5.0.0
+    eligible; S8 and S10 pass, S7 being retested, S9 blocked (see Limitations)
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges

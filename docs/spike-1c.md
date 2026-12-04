@@ -445,7 +445,56 @@ does it run as?
 - Agent `name` is at most 30 characters
   ([rovo:agent](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/)).
 
-**Evidence.** _pending_. **Result.** _pending_. **Decision.** _pending_.
+**Evidence, run 1 (2026-12-04, v5.0.0).** Asked from the PAY spike page in Rovo chat with the
+Understudy agent, "Who else knows PAY-1?":
+
+> The following people are directly linked to PAY-1 (Billing retries): @Priya Raman: Assignee,
+> reporter, and has commented 2 times. @Lena Novak: Has commented 1 time. This is a Step 1C
+> spike stub.
+
+- The agent called the action and reported its result. It did not guess.
+- Action log `get-20261204103351197`:
+  - REST ok, 283 ms. Total 864 ms.
+  - **Graph failed** in 199 ms: `User is not permitted to query this organization; The field at path '/graphStore/cypherQueryV2' was declared as a non null type…`.
+    This happened for both the author and the no-author query. Commenters therefore came from REST.
+- The PAY-2 lookup before the S8 decline test (`get-20261204103543849`) failed the same way.
+- **Identity:**
+  - asUser `/myself` = the invoking user (…9f221e).
+  - The function's `context` has no `accountId`: its keys are `installContext, installation,
+principal, workspaceId`.
+  - The account id is in **`payload.context.accountId`**, next to `agentId, cloudId, moduleKey,
+userAccess`. The payload also carries `orgId`.
+  - `sameUser: false` was our bug: we compared against `context.accountId`.
+
+**Docs vs observation (6).**
+
+- **Where the account id is.** The action docs say "the `context` contains the user's
+  `accountId`". Observed: it is in `payload.context.accountId`, not in the second argument.
+  Trusting the observation, `invokerAccountId` reads `payload.context.accountId`, then
+  `context.principal`.
+- **The Cypher path in the error.** It does not mean we send raw Cypher (D2):
+  - `grep -ri cypher` finds no use in the code.
+  - The only graph field the action sent was the curated `jiraWorkItemComments`.
+  - The docs describe Teamwork Graph responses as reflecting "the Cypher-backed graph traversal"
+    ([requestTeamworkGraph](https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/requestTeamworkGraph/)),
+    so `graphStore/cypherQueryV2` is the server's internal path for curated fields.
+  - The open question is why the same curated field is "not permitted" inside an action, and
+    only intermittently inside resolvers (S10).
+
+**Fix for run 2.** The action now calls, as the user and in this order:
+
+1. The **exact proven** curated document (`jiraWorkItemComments`, ids only), the one that passed
+   the Northwind check in resolvers. This separates "graph unavailable in actions" from "wrong
+   field selection".
+2. `jiraWorkItemComments` with `content` and `author`, then without `author`.
+3. `jiraSpaceWorkItems` selecting `JiraWorkItem.assignee` / `.reporter`
+   ([JiraWorkItem fields](https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/)),
+   paged until the key is found.
+
+Every request is logged with its full error. Each REST fallback is listed with its reason (D3).
+REST remains only for key → id resolution and as the logged fallback.
+
+**Evidence, run 2.** _pending retest._ **Result.** PARTIAL until then. **Decision.** _pending._
 
 **Fallback if it fails.** If asUser graph fails in actions, the action reads the cached scan from
 SQL (D5), written by a user-triggered resolver scan, and says how old it is.
@@ -474,9 +523,38 @@ stated behaviour is that agents triggered by automation rules don't invoke CREAT
 DELETE or TRIGGER actions. **No page found says which verb makes Rovo ask for confirmation.**
 We use CREATE (the right meaning) and observe.
 
-**Evidence.** _pending_ (confirm prompt shown? one row after two confirms? zero after decline?).
+**Evidence (2026-12-04, v5.0.0).**
 
-**Result.** _pending_. **Decision.** _pending_.
+- **(a) Confirmation.** "Create a handover plan for PAY-1 with Lena Novak as backup" → Rovo showed
+  a **"Please review"** card: "Create handover plan · Backup account id: <Lena's account id> ·
+  Issue key: PAY-1", with **Confirm selected** and **Cancel**.
+  - Confirmed → "A handover plan for PAY-1 with @Lena Novak as the backup has been successfully
+    created."
+  - Log `plan-20261204103442168`: `created`, migration 1,079 ms, total 1,134 ms.
+- **(b) Idempotency.** The same message, confirmed again → "… already exists, and nothing new was
+  written."
+  - Log `plan-20261204103521573`: `already done`, insert error `SQL_EXECUTION_ERROR`, 290 ms.
+  - "Check spike plans" shows **exactly one row**: `PAY-1|…fb4b12|2026-12-04`, created 10:34:42.
+- **(c) Decline.** "… PAY-2 …" → the same card → **Cancel** → "The creation of a handover plan
+  for PAY-2 … was skipped". There is no `plan-` record, so the action never ran.
+
+**Result: PASS.** `actionVerb: CREATE` makes Rovo ask for confirmation before the action runs, and
+a decline never invokes it. Recorded as a docs gap: no page states this.
+
+**Follow-ups, done in the same redeploy as S7 run 2:**
+
+- **"Already done" is now only a duplicate key.** `@forge/sql` has no duplicate-key code, so
+  `isDuplicateKeyError` requires `SQL_EXECUTION_ERROR` **and** MySQL's "Duplicate entry" / 1062
+  text. Any other execution error is surfaced as a failure. The redacted message is logged so
+  the match can be confirmed (retest step below).
+- **Migrations no longer run on every call.** `ensureSpikeSchema` runs them once per schema
+  version: in memory, then a KVS flag `spike:sql:schema`. The lifecycle trigger runs them on
+  install and upgrade (the D7 setup path).
+- **`requested_by`** now records the invoker from `payload.context.accountId`. It was `unknown`,
+  per the S7 identity finding.
+
+**Decision.** The one write in Step 3 is a Rovo action with `actionVerb: CREATE`, plus the same
+idempotency key as its PRIMARY KEY (D5). The Custom UI approve button stays as the non-chat path.
 
 **Fallback if Rovo doesn't confirm.** The write moves out of chat. The action only drafts the
 plan into `spike_plans` as `draft`, and the lead approves it with a button in our Custom UI
@@ -610,10 +688,53 @@ Unit tests: `tests/brief.test.ts`.
 | Moderation   | Same checks as Atlassian first-party AI. High-risk messages are blocked.                                                                                                                                                                                                                                                     |
 | Availability | No site, plan or region restriction found in the docs. `list()` on our site is the check.                                                                                                                                                                                                                                    |
 
-**Evidence.** _pending_ (3 runs: latency, tokens, cost, valid on first try, citations, output
-variance).
+**Evidence (2026-12-04, v5.0.0, `claude-sonnet-5-5`, 3 runs).**
 
-**Result.** _pending_. **Decision.** _pending_ (D8).
+- `list()` showed 10 active models (Haiku 4.5/5.5, Sonnet 4.6/5/5.5, Opus 4.6–5.5). Sonnet 5.5
+  pricing from `list()` is 20 / 20 credits per 1M tokens, which matches the docs table.
+
+| Run (UTC) | Valid on try 1 | ms    | Tokens in / out | Cost (USD) | Comments from       |
+| --------- | -------------- | ----- | --------------- | ---------- | ------------------- |
+| 10:36:35  | yes            | 3,531 | 877 / 434       | 0.006094   | REST (graph failed) |
+| 10:37:04  | yes            | 3,145 | 877 / 436       | 0.006114   | Teamwork Graph      |
+| 10:37:26  | yes            | 3,285 | 877 / 415       | 0.005904   | REST (graph failed) |
+
+- **Variance:**
+  - latency 3.1–3.5 s (mean 3.3 s);
+  - output 415–436 tokens; input constant;
+  - cost $0.0059–0.0061 (mean **$0.0060** per brief).
+- All 3 cited the same single decision, comment **84902** ("soft declines only; hard declines
+  are never retried"), a real PAY-1 comment, so 3/3 citations were valid.
+- All 3 raised the same 3 open questions: the retry cap on the linked "Retry backoff design" page,
+  whether the staging number arrives in time for Finance, and classifier scope and dates.
+- Wording varied slightly; the substance was stable. No retries were needed.
+- The graph comment ids matched REST (`graphIdsMatchRest: true`). Example raw id:
+  `ari:cloud:jira:…:issue-comment/66403/84904`, so `ariTail` gives the Jira comment id.
+- **How $ is derived.** Tokens ÷ 1M × the model's credits per 1M (from `list()`) gives credits.
+  Then $0.10 per input credit and $0.50 per output credit
+  ([Forge LLMs pricing](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/),
+  "Credit billing rates"). For run 1: 877 × 20 / 1M = 0.01754 input credits → $0.001754;
+  434 × 20 / 1M = 0.00868 output credits → $0.00434; total $0.006094. These are computed from the
+  documented rates, not read from a bill.
+- **Schema.** The forced tool call (`tool_choice` → `submit_brief`) gave valid arguments on the
+  first try 3/3. There is no native `response_format`, so validate-and-retry stays as the guard.
+
+**Result: PASS.**
+
+**Follow-ups:**
+
+1. **Comments source flipped between runs.** The graph comments call failed in runs 1 and 3 and
+   the reason wasn't logged; that was a D3 gap. The run output now carries every graph request
+   with its error (`input.graph`) and a `fallbackReason`. It is likely the same intermittent
+   "not permitted to query this organization" error as S7; the retest will show.
+2. Cost derivation and citation are now in the output (`pricing.source`, per-attempt credits).
+3. Run 1's summary said "which I haven't seen". The prompt now requires **neutral third person**
+   and says to state missing material as "not included in the input".
+4. **Briefs only see comments.** The model correctly flagged the linked "Retry backoff design"
+   page as missing. Step 3's retrieval must add linked Confluence pages (curated
+   `confluencePage*` queries plus page text), with their own citation ids.
+
+**Decision.** _D8, with the close-out._
 
 **Fallback if it fails.** The Rovo agent writes the brief in chat from the action's data; the
 app stores it only after the user confirms.
@@ -632,7 +753,7 @@ Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eli
 | S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                    | SQL for records, KVS for settings/pointers (D5)                              |
 | S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                  | Custom UI for all product screens (D6)                                       |
 | S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                              | Sample mode via install trigger → queue → storage (D7)                       |
-| S7    | PICK            | _pending_                                                                                    | _pending_                                                                    |
-| S8    | DRAFT           | _pending_                                                                                    | _pending_                                                                    |
+| S7    | PICK            | PARTIAL: agent calls the action; asUser REST ok; graph "not permitted" (run 1)               | _pending retest_                                                             |
+| S8    | DRAFT           | PASS: CREATE verb → "Please review" card; 2 confirms → 1 row; decline → no call              | One write = Rovo CREATE action + PK idempotency key (D5)                     |
 | S9    | PICK/DRAFT      | BLOCKED: consent screen has no selectable site; Tools toggle hidden while app is Not sharing | Keep `rovo:mcp` (eligible in v5.0.0); external access pending owner decision |
-| S10   | DRAFT           | _pending_                                                                                    | _pending_ (D8)                                                               |
+| S10   | DRAFT           | PASS: 3/3 valid first try, citations valid, 3.3 s, ~$0.006 per brief                         | _pending_ (D8)                                                               |

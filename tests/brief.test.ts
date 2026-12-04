@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BRIEF_TOOL,
   briefMessages,
+  costBreakdown,
   costUsd,
   parseArguments,
   validateBrief,
@@ -69,5 +70,24 @@ describe('briefMessages and schema', () => {
       'decisions',
       'openQuestions',
     ]);
+  });
+});
+
+describe('costBreakdown', () => {
+  it('reproduces S10 run 1: 877 in / 434 out on Sonnet 5.5 = $0.006094', () => {
+    const p = { inputCreditsPerMillionTokens: 20, outputCreditsPerMillionTokens: 20 };
+    expect(costBreakdown({ input_tokens: 877, output_tokens: 434 }, p)).toEqual({
+      inputCredits: 0.01754,
+      outputCredits: 0.00868,
+      usd: 0.006094,
+    });
+  });
+});
+
+describe('brief prompt', () => {
+  it('asks for neutral third person', () => {
+    const [system] = briefMessages({ key: 'PAY-1', summary: 's', description: '' }, []);
+    expect(system?.content).toMatch(/neutral third person/);
+    expect(system?.content).toMatch(/Never refer to yourself/);
   });
 });

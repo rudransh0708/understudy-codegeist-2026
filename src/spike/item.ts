@@ -46,16 +46,45 @@ export const ariTail = (ari: string) => ari.slice(ari.lastIndexOf('/') + 1);
 const isPerson = (u: JiraUser | undefined): u is JiraUser =>
   Boolean(u?.accountId) && (u?.accountType === undefined || u.accountType === 'atlassian');
 
+/** One Teamwork Graph request as recorded in evidence (D3: every fallback has a reason). */
+export interface GraphAttempt {
+  query: string;
+  ok: boolean;
+  ms: number;
+  rows?: number;
+  error?: string;
+}
+
+/** Graph `User` fragment result → JiraUser. The id is an identity ARI ending in the account id. */
+export function graphUser(u: unknown): JiraUser | undefined {
+  const v = u as { id?: unknown; name?: unknown } | null | undefined;
+  if (!v || typeof v.id !== 'string') return undefined;
+  return { accountId: ariTail(v.id), ...(typeof v.name === 'string' && { displayName: v.name }) };
+}
+
+/** Finds one work item by key among `jiraSpaceWorkItems` edges and reads its people. */
+export function workItemPeople(
+  edges: unknown,
+  issueKey: string,
+): { found: boolean; assignee?: JiraUser; reporter?: JiraUser } {
+  const list = Array.isArray(edges) ? (edges as { node?: Record<string, unknown> | null }[]) : [];
+  const node = list.map((e) => e?.node).find((n) => n?.key === issueKey);
+  if (!node) return { found: false };
+  return { found: true, assignee: graphUser(node.assignee), reporter: graphUser(node.reporter) };
+}
+
+export interface People {
+  assignee?: JiraUser;
+  reporter?: JiraUser;
+  source: 'teamwork-graph' | 'rest';
+}
+
 /**
  * Stub candidate list for S7: everyone with a direct link to the item, with the reason.
  * It proves the data path only; Step 3 replaces it with personalized PageRank.
  * It lists people with reasons and never scores them ("score work, never people").
  */
-export function candidatesFrom(
-  assignee: JiraUser | undefined,
-  reporter: JiraUser | undefined,
-  comments: readonly ItemComment[],
-): Candidate[] {
+export function candidatesFrom(people: People, comments: readonly ItemComment[]): Candidate[] {
   const byKey = new Map<string, Candidate>();
   const add = (
     key: string,
@@ -64,17 +93,23 @@ export function candidatesFrom(
     source: Candidate['sources'][number],
     accountId?: string,
   ) => {
-    const c = byKey.get(key) ?? { ...(accountId && { accountId }), name, reasons: [], sources: [] };
+    const c = byKey.get(key) ?? {
+      ...(accountId && { accountId }),
+      name,
+      reasons: [],
+      sources: [],
+    };
     if (!c.reasons.includes(reason)) c.reasons.push(reason);
     if (!c.sources.includes(source)) c.sources.push(source);
     byKey.set(key, c);
   };
+  const { assignee, reporter, source } = people;
   if (isPerson(assignee))
     add(
       assignee.accountId,
       assignee.displayName ?? 'Unknown',
       'assignee',
-      'rest',
+      source,
       assignee.accountId,
     );
   if (isPerson(reporter))
@@ -82,7 +117,7 @@ export function candidatesFrom(
       reporter.accountId,
       reporter.displayName ?? 'Unknown',
       'reporter',
-      'rest',
+      source,
       reporter.accountId,
     );
   const counts = new Map<string, number>();
@@ -93,8 +128,13 @@ export function candidatesFrom(
   for (const c of comments) {
     const key = c.author?.accountId ?? c.author?.name;
     if (!key) continue;
-    const n = counts.get(key) ?? 1;
-    add(key, c.author?.name ?? 'Unknown', `commented ×${n}`, c.source, c.author?.accountId);
+    add(
+      key,
+      c.author?.name ?? 'Unknown',
+      `commented ×${counts.get(key) ?? 1}`,
+      c.source,
+      c.author?.accountId,
+    );
   }
   return [...byKey.values()];
 }

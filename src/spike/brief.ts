@@ -56,6 +56,9 @@ export function briefMessages(
       role: 'system' as const,
       content:
         'You write handover briefs for a teammate who will cover this work. Use only the input. ' +
+        'Write in neutral third person. Never refer to yourself or to what you have or have not ' +
+        'seen; if something the item mentions is missing, say it is not in the input (for ' +
+        'example, "The linked design page is not included."). ' +
         'Every decision must cite the id of the comment it comes from, exactly as written in ' +
         '[comment <id>]. If there are no decisions, return an empty list. Do not invent ids. ' +
         'Respond only by calling submit_brief.',
@@ -104,13 +107,31 @@ export function validateBrief(
   return errors.length ? { ok: false, errors } : { ok: true, brief: v as Brief };
 }
 
-/** Credits per 1M tokens from `list()`, priced at $0.10 per input and $0.50 per output credit. */
-export function costUsd(
+/** USD per credit. https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ */
+export const USD_PER_INPUT_CREDIT = 0.1;
+export const USD_PER_OUTPUT_CREDIT = 0.5;
+export const PRICING_SOURCE =
+  'https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/';
+
+/**
+ * tokens → credits (the model's rate from `list()`, per 1M tokens) → USD (credit billing rates).
+ * Returns every step so the evidence shows how the dollar figure was derived.
+ */
+export function costBreakdown(
   usage: { input_tokens?: number; output_tokens?: number } | undefined,
   pricing: { inputCreditsPerMillionTokens: number; outputCreditsPerMillionTokens: number },
-): number {
-  // https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/
-  const input = ((usage?.input_tokens ?? 0) / 1e6) * pricing.inputCreditsPerMillionTokens * 0.1;
-  const output = ((usage?.output_tokens ?? 0) / 1e6) * pricing.outputCreditsPerMillionTokens * 0.5;
-  return Math.round((input + output) * 1e6) / 1e6;
+) {
+  const round = (n: number) => Math.round(n * 1e6) / 1e6;
+  const inputCredits = ((usage?.input_tokens ?? 0) / 1e6) * pricing.inputCreditsPerMillionTokens;
+  const outputCredits = ((usage?.output_tokens ?? 0) / 1e6) * pricing.outputCreditsPerMillionTokens;
+  return {
+    inputCredits: round(inputCredits),
+    outputCredits: round(outputCredits),
+    usd: round(inputCredits * USD_PER_INPUT_CREDIT + outputCredits * USD_PER_OUTPUT_CREDIT),
+  };
 }
+
+export const costUsd = (
+  usage: Parameters<typeof costBreakdown>[0],
+  pricing: Parameters<typeof costBreakdown>[1],
+) => costBreakdown(usage, pricing).usd;

@@ -3,7 +3,17 @@
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
 import { chat, list } from '@forge/llm';
 import { kvs } from '@forge/kvs';
-import { BRIEF_TOOL, briefMessages, costUsd, parseArguments, validateBrief } from './brief';
+import {
+  BRIEF_TOOL,
+  briefMessages,
+  costBreakdown,
+  parseArguments,
+  PRICING_SOURCE,
+  USD_PER_INPUT_CREDIT,
+  USD_PER_OUTPUT_CREDIT,
+  validateBrief,
+} from './brief';
+import type { GraphAttempt } from './item';
 import { fetchGraphComments, fetchIssue } from './item-fetch';
 import { elapsed, spikeKey } from './spike-keys';
 
@@ -26,16 +36,28 @@ export async function llmTest(cloudId: string, issueKey = 'PAY-1') {
       ms: elapsed(listStart),
       active: models.filter((m) => m.status === 'active').map((m) => m.model),
     };
-    const pricing = models.find((m) => m.model === LLM_MODEL)?.pricing ?? DOC_PRICING;
-    out.pricing = pricing;
+    const listed = models.find((m) => m.model === LLM_MODEL)?.pricing;
+    const pricing = listed ?? DOC_PRICING;
+    // tokens × credits-per-1M (from list()) → credits × USD-per-credit (pricing page).
+    out.pricing = {
+      ...pricing,
+      creditsFrom: listed ? 'list()' : 'docs table (list() had no pricing)',
+      usdPerInputCredit: USD_PER_INPUT_CREDIT,
+      usdPerOutputCredit: USD_PER_OUTPUT_CREDIT,
+      source: PRICING_SOURCE,
+    };
 
     const issue = await fetchIssue(issueKey);
-    const graph = await fetchGraphComments(cloudId, issue.id);
+    const graphLog: GraphAttempt[] = [];
+    const graph = await fetchGraphComments(cloudId, issue.id, graphLog);
+    // Comment text and ids are what the brief needs; authors are not.
     const comments = graph.ok ? graph.comments : issue.restComments;
     const ids = new Set(comments.map((c) => c.id));
     const restIds = issue.restComments.map((c) => c.id).sort();
     out.input = {
       commentsSource: graph.ok ? 'teamwork-graph' : 'rest',
+      ...(!graph.ok && { fallbackReason: graph.fallbackReason }),
+      graph: graphLog,
       commentIds: [...ids].sort(),
       graphIdsMatchRest: JSON.stringify([...ids].sort()) === JSON.stringify(restIds),
       graphRawIdExample: graph.rawIds[0] ?? null,
@@ -61,7 +83,7 @@ export async function llmTest(cloudId: string, issueKey = 'PAY-1') {
         finishReason: choice?.finish_reason ?? null,
         toolCalled: call?.function.name ?? null,
         usage: res.usage ?? null,
-        costUsd: costUsd(res.usage, pricing),
+        cost: costBreakdown(res.usage, pricing),
         valid: result.ok,
         ...(result.ok ? { brief: result.brief } : { errors: result.errors }),
       });
@@ -73,7 +95,7 @@ export async function llmTest(cloudId: string, issueKey = 'PAY-1') {
     }
     out.attempts = attempts;
     out.valid = attempts.some((a) => a.valid);
-    out.totalCostUsd = attempts.reduce((s, a) => s + (a.costUsd as number), 0);
+    out.totalCostUsd = attempts.reduce((s, a) => s + (a.cost as { usd: number }).usd, 0);
   } catch (err) {
     out.error = message(err);
   }

@@ -1,21 +1,33 @@
 // S7/S8/S9: the Rovo actions (also exposed through rovo:mcp). Each invocation records evidence
-// under `spike:rovo:*`: which identity it ran as, whether asUser() graph and REST worked, and ms.
+// under `spike:rovo:*`: which identity it ran as, every graph request with its error, which
+// source each signal came from (D3), and ms.
 // Action payload/context: https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
 import { kvs } from '@forge/kvs';
 import { sql } from '@forge/sql';
-import { candidatesFrom, type ItemComment } from './item';
-import { fetchGraphComments, fetchIssue, myAccountId } from './item-fetch';
-import { idTail, isIssueKey, planKey } from './handover';
-import { runSpikeMigrations } from './migrations';
+import { candidatesFrom, type GraphAttempt, type ItemComment, type People } from './item';
+import { fetchGraphComments, fetchGraphPeople, fetchIssue, myAccountId } from './item-fetch';
+import {
+  idTail,
+  invokerAccountId,
+  isDuplicateKeyError,
+  isIssueKey,
+  planKey,
+  redact,
+} from './handover';
+import { ensureSpikeSchema } from './migrations';
 import { cloudIdFromInstallContext, elapsed, spikeKey } from './spike-keys';
 
 interface ActionPayload {
   issueKey?: unknown;
   backupAccountId?: unknown;
-  context?: { cloudId?: string; jira?: { issueKey?: unknown } } & Record<string, unknown>;
+  context?: { cloudId?: string; accountId?: unknown; jira?: { issueKey?: unknown } } & Record<
+    string,
+    unknown
+  >;
 }
 interface ActionContext {
-  accountId?: string;
+  accountId?: unknown;
+  principal?: unknown;
   installContext?: string;
 }
 
@@ -31,49 +43,61 @@ function issueKeyFrom(payload: ActionPayload): string | undefined {
   return isIssueKey(fromContext) ? fromContext : undefined;
 }
 
-/** Who invoked us, without storing a full account id. */
-async function identity(context: ActionContext) {
+/** Who invoked us vs who asUser() runs as, without storing a full account id. */
+async function identity(payload: ActionPayload, context: ActionContext) {
+  const invoker = invokerAccountId(payload.context, context);
   const me = await myAccountId().catch(() => undefined);
   return {
-    contextAccountId: idTail(context.accountId),
+    invokerAccountId: idTail(invoker.accountId),
+    invokerFrom: invoker.from,
+    principalType: context.principal === undefined ? 'absent' : typeof context.principal,
     asUserAccountId: idTail(me),
-    sameUser: Boolean(me) && me === context.accountId,
+    sameUser: Boolean(me) && me === invoker.accountId,
   };
 }
 
 export async function getBackupForItem(payload: ActionPayload, context: ActionContext) {
   const start = Date.now();
-  const at = new Date().toISOString();
   const issueKey = issueKeyFrom(payload);
+  const graph: GraphAttempt[] = [];
+  const fallbacks: string[] = [];
   const evidence: Record<string, unknown> = {
     action: 'get_backup_for_item',
-    at,
+    at: new Date().toISOString(),
     issueKey: issueKey ?? null,
     payloadKeys: keysOf(payload),
     payloadContextKeys: keysOf(payload.context),
     contextKeys: keysOf(context),
+    graph,
+    fallbacks,
   };
   try {
     if (!issueKey) return { error: 'Give a Jira issue key such as PAY-1.' };
-    evidence.identity = await identity(context);
+    evidence.identity = await identity(payload, context);
     const issue = await fetchIssue(issueKey);
-    evidence.rest = { ok: true, ms: issue.ms };
+    evidence.rest = { ok: true, ms: issue.ms, use: 'key → issue/project ids, summary' };
     const cloudId = payload.context?.cloudId ?? cloudIdFromInstallContext(context.installContext);
-    const graph = cloudId
-      ? await fetchGraphComments(cloudId, issue.id)
-      : { ok: false, ms: 0, comments: [], authorField: 'not tried', error: 'no cloudId' };
-    evidence.graph = {
-      ok: graph.ok,
-      ms: graph.ms,
-      rows: graph.comments.length,
-      authorField: graph.authorField,
-      ...(graph.error && { error: graph.error }),
-    };
-    // D3: commenters from the graph when it names authors, else from REST (counted).
-    const graphHasAuthors = graph.ok && graph.comments.some((c) => c.author);
-    const comments: ItemComment[] = graphHasAuthors ? graph.comments : issue.restComments;
-    evidence.commentersSource = graphHasAuthors ? 'teamwork-graph' : 'rest';
-    const candidates = candidatesFrom(issue.assignee, issue.reporter, comments);
+    if (!cloudId) throw new Error('no cloudId in payload or context');
+
+    const gComments = await fetchGraphComments(cloudId, issue.id, graph);
+    const gPeople = issue.projectId
+      ? await fetchGraphPeople(cloudId, issue.projectId, issueKey, graph)
+      : { ok: false, fallbackReason: 'REST returned no project id' };
+
+    // D3: graph first; each REST fallback is recorded with its reason.
+    const people: People = gPeople.ok
+      ? { assignee: gPeople.assignee, reporter: gPeople.reporter, source: 'teamwork-graph' }
+      : { assignee: issue.assignee, reporter: issue.reporter, source: 'rest' };
+    if (!gPeople.ok) fallbacks.push(`people → REST: ${gPeople.fallbackReason}`);
+    let comments: ItemComment[] = issue.restComments;
+    if (gComments.ok && gComments.withAuthors) comments = gComments.comments;
+    else
+      fallbacks.push(
+        `commenters → REST: ${gComments.fallbackReason ?? 'graph comments carry no author'}`,
+      );
+    evidence.sources = { people: people.source, commenters: comments[0]?.source ?? 'none' };
+
+    const candidates = candidatesFrom(people, comments);
     evidence.candidates = candidates.length;
     return {
       issueKey,
@@ -82,10 +106,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
       note:
         'Spike stub (Step 1C): everyone directly linked to the item, with reasons. Not yet the ' +
         'Understudy ranking.',
-      dataPath: {
-        teamworkGraph: graph.ok ? 'ok' : `failed: ${graph.error}`,
-        commenters: evidence.commentersSource,
-      },
+      dataPath: { ...(evidence.sources as object), fallbacks },
     };
   } catch (err) {
     evidence.error = message(err);
@@ -99,49 +120,56 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
 export async function createHandoverPlan(payload: ActionPayload, context: ActionContext) {
   const start = Date.now();
   const now = new Date();
+  const invoker = invokerAccountId(payload.context, context);
+  const backup = typeof payload.backupAccountId === 'string' ? payload.backupAccountId : undefined;
   const evidence: Record<string, unknown> = {
     action: 'create_handover_plan',
     at: now.toISOString(),
-    contextAccountId: idTail(context.accountId),
-    backupAccountId: idTail(
-      typeof payload.backupAccountId === 'string' ? payload.backupAccountId : null,
-    ),
+    invokerAccountId: idTail(invoker.accountId),
+    invokerFrom: invoker.from,
+    backupAccountId: idTail(backup),
   };
   try {
     const id = planKey(issueKeyFrom(payload), payload.backupAccountId, now);
-    evidence.issueKey = id.split('|')[0];
-    const migration = Date.now();
-    await runSpikeMigrations();
-    evidence.migrationMs = elapsed(migration);
+    const issueKey = id.split('|')[0] as string;
+    evidence.issueKey = issueKey;
+    const schema = Date.now();
+    await ensureSpikeSchema();
+    evidence.schemaMs = elapsed(schema);
     try {
       await sql
         .prepare(
           'INSERT INTO spike_plans (id, issue_key, backup_account_id, requested_by, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)',
         )
-        .bindParams(id, id.split('|')[0], payload.backupAccountId, context.accountId ?? 'unknown')
+        .bindParams(id, issueKey, backup, invoker.accountId ?? 'unknown')
         .execute();
       evidence.status = 'created';
       return { status: 'created', planId: id };
     } catch (insertError) {
-      // A duplicate key has no dedicated error code, so "already done" means the row is there.
+      const e = insertError as { code?: string; message?: string };
+      evidence.insertError = {
+        code: e.code ?? null,
+        message: redact(e.message ?? message(insertError), id, backup),
+      };
+      evidence.duplicateKey = isDuplicateKeyError(insertError);
+      // Only a primary-key collision means "already done"; anything else is a real failure.
+      if (!evidence.duplicateKey) throw insertError;
       const existing = await sql
         .prepare<{ created_at: string }>('SELECT created_at FROM spike_plans WHERE id = ?')
         .bindParams(id)
         .execute();
-      evidence.insertError = (insertError as { code?: string }).code ?? message(insertError);
-      if (!existing.rows[0]) throw insertError;
       evidence.status = 'already done';
       return {
         status: 'already done',
         planId: id,
-        createdAt: existing.rows[0].created_at,
+        createdAt: existing.rows[0]?.created_at ?? null,
         note: 'A plan for this item, backup and date already exists. Nothing new was written.',
       };
     }
   } catch (err) {
     evidence.status = 'error';
-    evidence.error = message(err);
-    return { status: 'error', error: message(err) };
+    evidence.error = redact(message(err), backup);
+    return { status: 'error', error: redact(message(err), backup) };
   } finally {
     evidence.ms = elapsed(start);
     await kvs.set(spikeKey('rovo', `plan-${stamp()}`), evidence).catch(() => undefined);
@@ -150,7 +178,7 @@ export async function createHandoverPlan(payload: ActionPayload, context: Action
 
 /** For the "Check spike plans" button. */
 export async function listSpikePlans() {
-  await runSpikeMigrations();
+  await ensureSpikeSchema();
   const r = await sql
     .prepare<{ id: string; issue_key: string; created_at: string }>(
       'SELECT id, issue_key, created_at FROM spike_plans ORDER BY created_at DESC LIMIT 20',
