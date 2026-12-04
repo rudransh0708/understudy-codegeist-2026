@@ -3,7 +3,9 @@ import { makeResolver } from '@forge/resolver';
 import { pushSpikeEvent } from './async';
 import type { Defs } from './contract';
 import { findCuratedQuery } from './curated';
+import { llmTest } from './llm-test';
 import { NORTHWIND_EXPECTED, NORTHWIND_SITE } from './northwind-expected';
+import { listSpikePlans } from './rovo-actions';
 import { readSpikeKeys, storageTest } from './storage';
 import { timedScan } from './timed-scan';
 import {
@@ -71,4 +73,7 @@ export const handler = makeResolver<Defs>({
     })),
   }),
   cuiPing: () => ({ at: Date.now() }),
+
+  spikePlans: () => listSpikePlans(),
+  llmTest: ({ context }) => llmTest(String(context.cloudId)),
 });

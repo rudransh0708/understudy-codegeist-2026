@@ -53,6 +53,13 @@ checked against the Forge docs when they are built.
   values) and one Forge SQL table, `spike_scan`. The lifecycle record holds event and context
   **key names only**, never values. No user content beyond those Northwind test values is
   stored.
+- **Step 1C-ii** adds the read-only Jira scopes `read:jira-work` (one work item's fields and
+  comments) and `read:jira-user` (the current user's own account id, to prove which identity an
+  action runs as). It adds a Rovo agent with two actions, a `rovo:mcp` tool (read-only), and
+  Forge LLMs. The LLM test sends PAY-1's fictional seed text to Atlassian-hosted Claude through
+  `@forge/llm`. That is not external egress: it is the documented Runs on Atlassian path. The
+  brief it returns is stored under `spike:llm:*`. The plan action writes one row per
+  item/backup/day to the `spike_plans` table.
 - Step 1C adds `storage:app` (KVS), the `sql` module, a queue consumer, a `fiveMinute`
   scheduled trigger (reduced to weekly after the test), a lifecycle `trigger`, a
   `jira:globalPage` (Custom UI), and the CSP entry `content.styles: unsafe-inline`. None is

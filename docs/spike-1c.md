@@ -399,6 +399,175 @@ second site, so we ask before doing that.
 
 ---
 
+## Part 1C-ii deploy
+
+- One major version for S7–S10. It adds `rovo:agent`, two `action`s, `rovo:mcp`, the `llm`
+  module, `app.rovo` metadata, and the scopes `read:jira-work` and `read:jira-user`. So it needs
+  `--approve MAJOR_VERSION_RULE` and `forge install --upgrade`.
+- `forge lint` (2026-12-04): 0 errors, 1 approval (major version, scope change). `app.rovo` is
+  accepted. It is required for apps with `rovo:mcp` from 5 January 2027
+  ([manifest reference](https://developer.atlassian.com/platform/forge/manifest-reference/#rovo-metadata)),
+  which falls inside judging.
+- New SQL migration `v002_create_spike_plans`, on the same single runner as v001
+  (`src/spike/migrations.ts`).
+
+---
+
+## S7. Rovo agent + read action
+
+**Question.** Can a Forge Rovo agent answer "who else knows PAY-1?" only through our action?
+Does `asUser()` work inside the action for both the Teamwork Graph and REST, and which account
+does it run as?
+
+**Why it matters.** PICK in chat, where leads already ask questions.
+
+**What was built.**
+
+- `rovo:agent` "Understudy": its prompt says to always call the action and never guess.
+- `action` `get_backup_for_item` (GET, input `issueKey`) → `spike/rovo-actions.getBackupForItem`:
+  - REST `GET /rest/api/3/issue/{key}` (assignee, reporter, comments) as the user;
+  - one graph call, `jiraWorkItemComments` (`since: P3650D`) with `content`, `createdAt` and an
+    `author` fragment, falling back to ids and content if `author` fails validation;
+  - REST `GET /rest/api/3/myself`, compared with the action context's `accountId`.
+- Returns a stub: people linked to the item, with reasons and no scores.
+- Evidence goes to `spike:rovo:get-*`: account id tails only, ms, graph ok/rows/author field,
+  payload and context key names. Shown by "Check Rovo action log (S7–S9)".
+- Unit tests: `tests/item.test.ts`.
+
+**Docs facts.**
+
+- Action context carries "the user's `accountId`". Inputs are LLM-extracted and may be wrong,
+  so never use them for authorization
+  ([action](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/)).
+- Action runtime is 55 s
+  ([invocation limits](https://developer.atlassian.com/platform/forge/limits-invocation/)).
+- Action data is limited to 5 MB.
+- Agent `name` is at most 30 characters
+  ([rovo:agent](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/)).
+
+**Evidence.** _pending_. **Result.** _pending_. **Decision.** _pending_.
+
+**Fallback if it fails.** If asUser graph fails in actions, the action reads the cached scan from
+SQL (D5), written by a user-triggered resolver scan, and says how old it is.
+
+---
+
+## S8. Approval-gated write
+
+**Question.** Does Rovo ask the user to confirm before running a write action? Does a repeat
+write the plan only once? Does declining write nothing?
+
+**Why it matters.** DRAFT: "AI drafts, humans approve" with exactly one confirmed write.
+
+**What was built.**
+
+- `action` `create_handover_plan`, `actionVerb: CREATE`, inputs `issueKey` and `backupAccountId`.
+- It validates both inputs (`planKey`) and builds the key `issueKey|backupAccountId|UTC date`.
+  It runs the migrations, then `INSERT`s into `spike_plans`, whose PRIMARY KEY is that key.
+- On an insert error it reads the row back. If the row exists, it returns
+  `status: "already done"` and records the insert error code.
+- Evidence goes to `spike:rovo:plan-*`. "Check spike plans (S8)" lists rows with account ids
+  shortened. Unit tests: `tests/handover.test.ts`.
+
+**Docs facts.** The action docs list the verbs GET, CREATE, UPDATE, DELETE and TRIGGER. The only
+stated behaviour is that agents triggered by automation rules don't invoke CREATE, UPDATE,
+DELETE or TRIGGER actions. **No page found says which verb makes Rovo ask for confirmation.**
+We use CREATE (the right meaning) and observe.
+
+**Evidence.** _pending_ (confirm prompt shown? one row after two confirms? zero after decline?).
+
+**Result.** _pending_. **Decision.** _pending_.
+
+**Fallback if Rovo doesn't confirm.** The write moves out of chat. The action only drafts the
+plan into `spike_plans` as `draft`, and the lead approves it with a button in our Custom UI
+(the single write, D6). The chat replies with a link.
+
+---
+
+## S9. rovo:mcp
+
+**Question.** Can an external MCP client (Claude) call `get_backup_for_item`? Does `asUser()`
+work there, and does it keep the app eligible?
+
+**Why it matters.** PICK and DRAFT from wherever people work, and it resolves the "Unclear" row in
+the data-handling module table.
+
+**What was built.** `rovo:mcp` `understudy-mcp`, "Understudy MCP", with one tool,
+`get_backup_for_item`. Read-only; the write action is not exposed.
+
+**Docs facts** ([rovo:mcp](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/),
+[hello world tutorial](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/)):
+
+- Preview. At most one `rovo:mcp` per app, and at most 50 tools.
+- Tools work in Rovo Studio custom agents, and in third-party MCP clients (Preview).
+- **Endpoint:** `https://mcp.atlassian.com/forge/<appId>`, where `<appId>` is the UUID after
+  `ari:cloud:ecosystem::app/`. Ours is
+  `https://mcp.atlassian.com/forge/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0`.
+- **Admin toggle:** external exposure is off by default. A site or org admin enables it in
+  Atlassian Administration → **Apps → Sites → _site_ → Connected apps** → the app → app details →
+  **Tools**, by turning on the tools to expose. It is set per installation (per site).
+- **Auth:** OAuth 2.1. The client opens a consent screen where the user picks the site, reviews
+  the scopes and tools, and approves. Calls run with the invoking user's permissions.
+- **Clients:** "any third-party, MCP-compatible AI client". The tutorial's example is Claude Code
+  (`claude mcp add --transport http <name> <url>`, then `/mcp` to connect).
+- **Known issue (docs):** "For reliable `asUser()` execution from a third-party client, the tool's
+  user must have an app consent entry for this app in their Connected apps. Without this consent
+  entry, `asUser()` calls can fail when invoked remotely"
+  ([read Jira issues tutorial](https://developer.atlassian.com/platform/forge/read-jira-issues-with-a-rovo-mcp-tool/)).
+
+**Evidence.** _pending_ (client output, the `spike:rovo:get-*` record from the MCP call,
+`forge eligibility`).
+
+**Result.** _pending_. **Decision.** _pending_.
+
+**Fallback if it fails or breaks eligibility.** Ship `rovo:mcp` only for Rovo Studio (no
+external toggle), or move it to a separate version or environment, after asking.
+
+---
+
+## S10. Forge LLM
+
+**Question.** Can Forge LLMs turn PAY-1 and its comments into a strict JSON brief whose
+citations are real comment ids? At what latency, cost and consistency?
+
+**Why it matters.** DRAFT: the "Decisions & why" brief.
+
+**What was built.** "Run LLM test (S10)" → resolver `llmTest` → `src/spike/llm-test.ts`:
+
+1. `list()` (models, status and pricing on our site).
+2. REST issue fields, and comments from the Teamwork Graph (REST comments if the graph fails).
+3. One `chat()` with `claude-sonnet-5-5` and the brief schema as a **forced tool call**
+   (`tools` + `tool_choice`). The request schema has no `response_format`, so a forced tool call
+   is the nearest thing to native schema support.
+4. `validateBrief`: shape, no extra fields, and every `commentId` among PAY-1's comment ids.
+   **One retry** with the errors, only if under 12 s (resolver limit 25 s).
+5. It records ms, `usage`, `finish_reason` and cost from the live `pricing`, under `spike:llm:*`.
+
+Unit tests: `tests/brief.test.ts`.
+
+**Docs facts:**
+
+| Topic        | What the docs say                                                                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manifest     | `modules.llm: - key, model: [claude]`. Adding it (or a new model family) is a **major version upgrade** needing admin approval. "The app retains its Runs on Atlassian eligibility after the module is added" ([SDK reference](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/)). |
+| Models       | Claude Haiku 4.5 / 5.5, Sonnet 4.6 / 5 / 5.5 (4.5 deprecated), Opus 4.6–5.5 ([models](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-models/)). Text only. The 5.x models reject `temperature`/`top_p`.                                                                                         |
+| Pricing      | **No free allowance**; billed to the app developer. Sonnet 5.5: 20 credits per 1M tokens in and out = **$2 / $10 per 1M**. Haiku 5.5: **$0.50 / $2.50**. Opus 5.5: $4 / $20. Input credit $0.10, output credit $0.50 ([pricing](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/)).  |
+| Limits       | Per install: **100 requests/min**, **500,000 tokens/min**, inference up to 5 min only from async events ([LLM limits](https://developer.atlassian.com/platform/forge/limits-llm/)). Context window: Sonnet 1M in / 128K out.                                                                                                 |
+| Schema       | No `response_format`. Tools with `tool_choice` (`auto`, `none`, `required`, or a named function).                                                                                                                                                                                                                            |
+| Usage        | `usage.input_tokens`, `output_tokens`, `total_tokens` per response.                                                                                                                                                                                                                                                          |
+| Moderation   | Same checks as Atlassian first-party AI. High-risk messages are blocked.                                                                                                                                                                                                                                                     |
+| Availability | No site, plan or region restriction found in the docs. `list()` on our site is the check.                                                                                                                                                                                                                                    |
+
+**Evidence.** _pending_ (3 runs: latency, tokens, cost, valid on first try, citations, output
+variance).
+
+**Result.** _pending_. **Decision.** _pending_ (D8).
+
+**Fallback if it fails.** The Rovo agent writes the brief in chat from the action's data; the
+app stores it only after the user confirms.
+
+---
+
 ## Summary
 
 Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
@@ -411,3 +580,7 @@ Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eli
 | S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                     | SQL for records, KVS for settings/pointers (D5)        |
 | S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                   | Custom UI for all product screens (D6)                 |
 | S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal               | Sample mode via install trigger → queue → storage (D7) |
+| S7    | PICK            | _pending_                                                                     | _pending_                                              |
+| S8    | DRAFT           | _pending_                                                                     | _pending_                                              |
+| S9    | PICK/DRAFT      | _pending_                                                                     | _pending_                                              |
+| S10   | DRAFT           | _pending_                                                                     | _pending_ (D8)                                         |

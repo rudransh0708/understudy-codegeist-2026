@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { idTail, isAccountId, isIssueKey, planKey, utcDate } from '../src/spike/handover';
+
+const modern = '557058:0f6b6c3e-1f2a-4d5b-9c8d-123456789abc';
+const legacy = '5b10ac8d82e05b22cc7d4ef5';
+
+describe('planKey', () => {
+  it('is stable for the same item, backup and UTC day', () => {
+    const a = planKey('PAY-1', modern, new Date('2026-12-04T00:00:01Z'));
+    const b = planKey('PAY-1', modern, new Date('2026-12-04T23:59:59Z'));
+    expect(a).toBe(b);
+    expect(a).toBe(`PAY-1|${modern}|2026-12-04`);
+  });
+  it('changes with the day, the backup or the item', () => {
+    const d = new Date('2026-12-04T10:00:00Z');
+    const base = planKey('PAY-1', modern, d);
+    expect(planKey('PAY-1', modern, new Date('2026-12-05T10:00:00Z'))).not.toBe(base);
+    expect(planKey('PAY-1', legacy, d)).not.toBe(base);
+    expect(planKey('PAY-2', modern, d)).not.toBe(base);
+  });
+  it('rejects inputs the agent may have invented', () => {
+    const d = new Date();
+    expect(() => planKey('pay-1', modern, d)).toThrow(/issue key/);
+    expect(() => planKey('PAY-1', 'Maya Chen', d)).toThrow(/account id/);
+    expect(() => planKey(undefined, modern, d)).toThrow();
+  });
+});
+
+describe('validators and helpers', () => {
+  it('accepts both Jira account id formats', () => {
+    expect(isAccountId(modern)).toBe(true);
+    expect(isAccountId(legacy)).toBe(true);
+    expect(isAccountId('123')).toBe(false);
+  });
+  it('checks issue keys', () => {
+    expect(isIssueKey('NWPLAT-12')).toBe(true);
+    expect(isIssueKey('PAY 1')).toBe(false);
+  });
+  it('formats UTC dates and shortens ids', () => {
+    expect(utcDate(new Date('2026-12-04T23:30:00-05:00'))).toBe('2026-12-05');
+    expect(idTail(modern)).toBe('…789abc');
+    expect(idTail(undefined)).toBeNull();
+  });
+});

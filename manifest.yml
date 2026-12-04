@@ -3,6 +3,15 @@ app:
   id: ari:cloud:ecosystem::app/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0
   runtime:
     name: nodejs24.x
+  # Required for apps with rovo:mcp from 5 Jan 2027 (tag ≤ 8, description ≤ 100, keywords ≤ 50 chars).
+  # https://developer.atlassian.com/platform/forge/manifest-reference/#rovo-metadata
+  rovo:
+    tag: undrstdy
+    description: Finds work only one person understands and who could back them up
+    keywords:
+      - backup
+      - handover
+      - bus-factor
 
 modules:
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
@@ -45,6 +54,80 @@ modules:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
 
+  # S7/S8: Rovo agent + actions. https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
+  rovo:agent:
+    - key: understudy-agent
+      name: Understudy
+      description: Answers "who else knows this work item?" from the Teamwork Graph (spike).
+      prompt: >
+        You are Understudy. You answer one question: who else knows a Jira work item, for
+        example "Who else knows PAY-1?".
+
+        Always call the get_backup_for_item action with the issue key. Never guess, and never
+        use other knowledge about people. Report the people and reasons the action returns,
+        exactly, and say that this is a Step 1C spike stub. If the action returns an error,
+        show it.
+
+        If the user asks you to create a handover plan for a person, call create_handover_plan
+        with the issue key and that person's accountId from the get_backup_for_item result.
+        Never invent an accountId. If it returns "already done", tell the user that a plan
+        already exists and nothing new was written.
+      conversationStarters:
+        - Who else knows PAY-1?
+      actions:
+        - get_backup_for_item
+        - create_handover_plan
+
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
+  action:
+    - key: get_backup_for_item
+      name: Get backup for work item
+      function: spike-rovo-get
+      actionVerb: GET
+      description: >
+        Returns the people directly linked to a Jira work item (assignee, reporter, commenters)
+        with the reason for each, read live as the current user. Use it to answer who else knows
+        a work item.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira work item key, for example PAY-1.
+    - key: create_handover_plan
+      name: Create handover plan
+      function: spike-rovo-plan
+      # CREATE writes data. The docs don't say which verb makes Rovo confirm; S8 observes it.
+      actionVerb: CREATE
+      description: >
+        Records a handover plan naming a backup person for a Jira work item. Only call it when
+        the user explicitly asks to create a handover plan.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira work item key, for example PAY-1.
+        backupAccountId:
+          title: Backup account id
+          type: string
+          required: true
+          description: The accountId of the backup person, from get_backup_for_item.
+
+  # S9: read-only tool for Rovo Studio and external MCP clients (one rovo:mcp per app).
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
+  rovo:mcp:
+    - key: understudy-mcp
+      name: Understudy MCP
+      tools:
+        - get_backup_for_item
+
+  # S10: Forge LLMs (major version). https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
+  llm:
+    - key: understudy-llm
+      model:
+        - claude
+
   # S4: Forge SQL. https://developer.atlassian.com/platform/forge/manifest-reference/modules/sql/
   sql:
     - key: main
@@ -62,6 +145,10 @@ modules:
       timeoutSeconds: 60
     - key: spike-lifecycle-fn
       handler: spike/lifecycle.handler
+    - key: spike-rovo-get
+      handler: spike/rovo-actions.getBackupForItem
+    - key: spike-rovo-plan
+      handler: spike/rovo-actions.createHandoverPlan
 
 resources:
   - key: spike-ui
@@ -86,6 +173,10 @@ permissions:
     - read:graph:space:confluence
     # KVS (S2/S3/S4/S6 spike records). https://developer.atlassian.com/platform/forge/storage-reference/kvs/
     - storage:app
+    # S7/S10: GET issue (fields, comments) and GET myself, as the user. Classic scopes, as the
+    # forge MCP get-api-required-scopes tool recommends over the Beta granular ones.
+    - read:jira-work
+    - read:jira-user
   # Atlaskit (Emotion) injects <style> tags; Custom UI's CSP blocks them without this. Not egress,
   # so it keeps Runs on Atlassian eligibility. https://developer.atlassian.com/platform/forge/manifest-reference/permissions/
   content:

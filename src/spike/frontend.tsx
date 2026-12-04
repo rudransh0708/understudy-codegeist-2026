@@ -74,7 +74,17 @@ const App = () => {
 };
 
 type SpikeAction =
-  'timedScan' | 'pushAsync' | 'async' | 'heartbeat' | 'storageTest' | 'scan' | 'lifecycle';
+  | 'timedScan'
+  | 'pushAsync'
+  | 'async'
+  | 'heartbeat'
+  | 'storageTest'
+  | 'scan'
+  | 'lifecycle'
+  | 'rovo'
+  | 'spikePlans'
+  | 'llmTest'
+  | 'llm';
 
 const STEP_1C: { action: SpikeAction; label: string }[] = [
   { action: 'timedScan', label: 'Timed scan (S1)' },
@@ -84,12 +94,18 @@ const STEP_1C: { action: SpikeAction; label: string }[] = [
   { action: 'storageTest', label: 'Storage test: KVS vs SQL (S4)' },
   { action: 'scan', label: 'Check stored scans (S4)' },
   { action: 'lifecycle', label: 'Check lifecycle events (S6)' },
+  { action: 'rovo', label: 'Check Rovo action log (S7–S9)' },
+  { action: 'spikePlans', label: 'Check spike plans (S8)' },
+  { action: 'llmTest', label: 'Run LLM test (S10)' },
+  { action: 'llm', label: 'Check LLM runs (S10)' },
 ];
 
 const callSpike = (action: SpikeAction): Promise<unknown> => {
   if (action === 'timedScan') return invoke('timedScan');
   if (action === 'pushAsync') return invoke('pushAsync');
   if (action === 'storageTest') return invoke('storageTest');
+  if (action === 'spikePlans') return invoke('spikePlans');
+  if (action === 'llmTest') return invoke('llmTest');
   return invoke('readSpike', { prefix: action });
 };
 

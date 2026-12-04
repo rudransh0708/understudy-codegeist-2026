@@ -3,18 +3,10 @@
 // SQL limits: https://developer.atlassian.com/platform/forge/limits-sql/
 // SQL API:    https://developer.atlassian.com/platform/forge/storage-reference/sql-api/
 import { kvs, WhereConditions } from '@forge/kvs';
-import { migrationRunner, sql } from '@forge/sql';
+import { sql } from '@forge/sql';
+import { runSpikeMigrations } from './migrations';
 import { NORTHWIND_EXPECTED } from './northwind-expected';
 import { elapsed, spikeKey, SPIKE_PREFIX } from './spike-keys';
-
-// Idempotent DDL, as the schema docs recommend. Production runs migrations from a consumer.
-const CREATE_SPIKE_SCAN = `CREATE TABLE IF NOT EXISTS spike_scan (
-  id VARCHAR(64) PRIMARY KEY,
-  created_at TIMESTAMP NOT NULL,
-  bytes INT NOT NULL,
-  body MEDIUMTEXT NOT NULL
-)`;
-const migrations = migrationRunner.enqueue('v001_create_spike_scan', CREATE_SPIKE_SCAN);
 
 const message = (err: unknown) =>
   err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -44,7 +36,7 @@ export async function storageTest() {
     bytes: Object.fromEntries(sizes.map((s) => [`x${s.times}`, s.body.length])),
   };
 
-  out.migration = await timed(() => migrations.run());
+  out.migration = await timed(() => runSpikeMigrations());
 
   for (const { times, body } of sizes) {
     const key = spikeKey('scan', `northwind-x${times}`);
@@ -94,6 +86,7 @@ export async function storageTest() {
 
 /** Everything the spike stored under `spike:` (for the "Check async/heartbeat/lifecycle" buttons). */
 export async function readSpikeKeys(prefix: string) {
+  // Newest records are the most useful; KVS returns keys in order, so read up to 50.
   const r = await kvs
     .query()
     .where('key', WhereConditions.beginsWith(spikeKey(prefix)))
