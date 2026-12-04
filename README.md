@@ -150,10 +150,10 @@ Every step is held to the [quality bar](docs/quality-bar.md).
 Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.md).
 
 - **External MCP clients (Claude, etc.) are not proven.** The `rovo:mcp` tool deploys and is
-  eligible. But on our development install, Atlassian's consent screen offers no site, because
-  the admin toggle that exposes tools is hidden while the app's distribution status is "Not
-  sharing". This is planned for Step 5, with the production deploy and an organization-only
-  sharing link (S9, deferred). Rovo agents inside Atlassian don't depend on this.
+  eligible. But the client test needs an admin to turn on **Enable tools** for the app (Connected
+  apps → Details → Tools); until then, Atlassian's consent screen offers no site. The test is
+  planned for Step 5, with the production deploy and an organization-only sharing link (S9,
+  deferred). Rovo agents inside Atlassian don't depend on this.
 - **The Teamwork Graph can't be called from background jobs** (queue consumers or scheduled
   triggers: 401 `AUTH_TYPE_UNAVAILABLE`). Graph scans run only when a user triggers them, and
   scheduled refreshes use REST (S2, S3, D1).

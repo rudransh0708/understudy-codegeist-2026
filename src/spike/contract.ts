@@ -32,4 +32,6 @@ export type Defs = {
   spikePlans: () => { id: string; issueKey: string; createdAt: string }[];
   /** S10: one validated handover brief for PAY-1 with Forge LLMs. */
   llmTest: () => Record<string, unknown>;
+  /** Blocker probe: the same graph query with the SDK's and an explicit query context. */
+  twgProbe: () => Record<string, unknown>;
 };

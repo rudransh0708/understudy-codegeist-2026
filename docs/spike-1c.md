@@ -630,9 +630,12 @@ the data-handling module table.
   requesting access to understudy" (client Claude Code, callback on localhost).
 - The **"Site (For Jira, Confluence and other tools)"** dropdown showed "Select" and could not be
   opened, including after a refresh and in Chrome, so **Accept stayed disabled**. Cancelled.
-- Atlassian Administration → Connected apps → understudy: **no Tools section**. The page shows
-  "Some details are hidden because sharing is disabled … enable sharing in the developer
-  console". No admin setting was changed.
+- Atlassian Administration → Connected apps → understudy shows the banner "Some details are
+  hidden because sharing is disabled … enable sharing in the developer console". The first check
+  reported no Tools section. **Corrected on recheck (2026-12-04):** at the bottom of **Details**
+  the page has **TOOLS: "Expose tools to MCP-compatible apps: Disabled · [Enable tools]"**, and
+  **AI MODELS: "Access to Atlassian-hosted AI models: Enabled (Anthropic Claude)"**. The first
+  check missed it. No admin setting was changed.
 - No `spike:rovo:get-*` record came from MCP: the tool was never invoked.
 
 **Docs vs observation (5).**
@@ -640,16 +643,12 @@ the data-handling module table.
 - The docs say the consent dropdown is "limited to sites where the app is installed and exposure
   is enabled", and exposure is the admin **Tools** toggle. The empty dropdown matches that:
   exposure was never enabled.
-- But the toggle wasn't there to enable. The docs name no distribution, sharing or environment
-  prerequisite. The hello-world tutorial uses a plain `forge deploy` / `forge install`, the
-  development environment, and no sharing step
+- The toggle **is** reachable on a development install that is **Not sharing**, which matches the
+  docs: they name no distribution, sharing or environment prerequisite, and the hello-world
+  tutorial uses a plain `forge deploy` / `forge install` with no sharing step
   ([tutorial](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/)).
-- Observed: with distribution status **Not sharing**, admin hides the app details that hold the
-  Tools toggle.
-- So the hypothesis "a dev-environment app with sharing disabled exposes no site" is **not
-  documented, but consistent with what we saw**. The banner points at sharing, not at the
-  environment. Trusting the observation: **sharing status gates the Tools toggle**. Whether the
-  development environment also blocks it is unknown.
+  The earlier "sharing gates the toggle" conclusion was wrong. It came from a missed control,
+  not from the platform. So docs and observation agree here.
 
 **Sharing, per the docs**
 ([Distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/)):
@@ -668,9 +667,10 @@ the data-handling module table.
   triggers, storage). Distribution status is not one of them
   ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)).
 
-**Result. DEFERRED to Step 5** (not blocked). The consent screen offers no site, because
-external exposure can't be enabled while the app is **Not sharing**. Judging needs a production
-deploy and a sharing link anyway. `rovo:mcp` itself deploys and stays eligible (v5.0.0, v5.1.0).
+**Result. DEFERRED to Step 5** (not blocked). The consent screen offered no site because the
+**Enable tools** toggle (Connected apps → Details → Tools) was off. Sharing is not required to
+reach it. Judging needs a production deploy and a sharing link anyway, so the client test is
+done there. `rovo:mcp` itself deploys and stays eligible (v5.0.0, v5.1.0).
 
 **Decision.**
 
@@ -805,8 +805,40 @@ app stores it only after the user confirms.
 - No page documents this error message, or any interaction with `rovo:mcp`, `app.rovo` or Jira
   platform scopes.
 
-**Diagnosis.** _In progress._ The candidate causes and the experiments are in the session notes,
-and the outcome will be recorded here.
+**Read-only checks (2026-12-04).**
+
+- **Same query as the user, no app involved** (same-origin fetch to `/gateway/api/graphql/twg`):
+  - **works** with header `X-Query-Context: ari:cloud:jira::site/<cloudId>` and a named
+    operation: PAY-1 comments 84904, 84903, 84902;
+  - **without** that header, it fails with "Query context must not be null…" plus the same
+    `cypherQueryV2` null error the app gets.
+  - So the user's access (C) and a platform incident (D) are ruled out. status.atlassian.com
+    reports all systems operational.
+- **Connected apps → understudy:**
+  - v5.1.0, "Up to date", Development.
+  - All 10 "Read … via Teamwork Graph" switches **on**, with no pending or review banner.
+  - id.atlassian.com → Connected apps has no per-user entry for understudy. One "Atlassian
+    third-party account access" entry was connected at 10:35Z, about when failures began;
+    possibly the S9 Claude Code OAuth attempt.
+- **The client.** `@forge/api` 8.5.1 (unchanged since v4; the lockfile diff only adds
+  `@forge/llm`) sets `X-Query-Context` from the runtime's `contextAri`, and **only if it has
+  one** (`wrapRequestTeamworkGraph`). It sends no `operationName` unless one is passed.
+  `contextAri` comes from the platform per invocation, not from our code.
+
+**Leading hypothesis.** Since v5.0.0 the runtime `contextAri` is missing or is not a Jira site
+ARI, so the graph receives no usable query context. That would explain why the app's error
+matches the browser's no-context error. v5 added the Rovo modules, and the action context now
+carries `workspaceId` and `installation`.
+
+**Test and candidate fix (v5.2.0, code only).** Every graph call now goes through
+`twgRequest`, which sends `X-Query-Context: ari:cloud:jira::site/<cloudId>` and the
+`operationName` explicitly. The new "Graph query-context probe (blocker)" button records the
+runtime `contextAri` and runs the proven PAY-1 query three ways in one invocation: SDK default,
+SDK default plus `operationName`, and explicit.
+
+- If only the explicit mode works, the hypothesis holds and the fix stands.
+- If all three fail, the cause is the app's grant (A) or the Rovo modules (B), and the next
+  steps are an admin toggle off/on, then the `diag/no-rovo-mcp` branch.
 
 ## Summary
 

@@ -84,7 +84,8 @@ type SpikeAction =
   | 'rovo'
   | 'spikePlans'
   | 'llmTest'
-  | 'llm';
+  | 'llm'
+  | 'twgProbe';
 
 const STEP_1C: { action: SpikeAction; label: string }[] = [
   { action: 'timedScan', label: 'Timed scan (S1)' },
@@ -98,6 +99,7 @@ const STEP_1C: { action: SpikeAction; label: string }[] = [
   { action: 'spikePlans', label: 'Check spike plans (S8)' },
   { action: 'llmTest', label: 'Run LLM test (S10)' },
   { action: 'llm', label: 'Check LLM runs (S10)' },
+  { action: 'twgProbe', label: 'Graph query-context probe (blocker)' },
 ];
 
 const callSpike = (action: SpikeAction): Promise<unknown> => {
@@ -106,6 +108,7 @@ const callSpike = (action: SpikeAction): Promise<unknown> => {
   if (action === 'storageTest') return invoke('storageTest');
   if (action === 'spikePlans') return invoke('spikePlans');
   if (action === 'llmTest') return invoke('llmTest');
+  if (action === 'twgProbe') return invoke('twgProbe');
   return invoke('readSpike', { prefix: action });
 };
 

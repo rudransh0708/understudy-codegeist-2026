@@ -1,8 +1,9 @@
 // "Which identity can this invocation use?" probes for the S2 consumer and the S3 scheduled
 // trigger. Each probe returns ok/status/ms only, never a body.
 import api, { route } from '@forge/api';
+import { twgTransport } from './twg-request';
 import { findCuratedQuery } from './curated';
-import { runCuratedQuery, type GraphQLResponse } from './twg';
+import { runCuratedQuery } from './twg';
 import { elapsed, type Probe } from './spike-keys';
 import { NORTHWIND_SITE } from './northwind-expected';
 
@@ -20,13 +21,7 @@ export async function probeGraphAsUser(cloudId: string | undefined): Promise<Pro
   if (!cloudId || !q) return { ok: false, ms: 0, error: 'no cloudId in context' };
   try {
     const r = await runCuratedQuery(
-      async (query, variables) => {
-        const res = await api.asUser().requestTeamworkGraph(query, variables);
-        const body = (await res.json().catch(() => ({}))) as GraphQLResponse;
-        return res.ok
-          ? body
-          : { errors: [{ message: `HTTP ${res.status}` }, ...(body.errors ?? [])] };
-      },
+      twgTransport(cloudId),
       q,
       `ari:cloud:jira:${cloudId}:project/${NORTHWIND_SITE.projects.PAY}`,
       { maxPages: 1 },

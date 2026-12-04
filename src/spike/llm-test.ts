@@ -16,6 +16,7 @@ import {
 import type { GraphAttempt } from './item';
 import { fetchGraphComments, fetchIssue } from './item-fetch';
 import { elapsed, spikeKey } from './spike-keys';
+import { runtimeContextAri } from './twg-request';
 
 export const LLM_MODEL = 'claude-sonnet-5-5';
 /** Doc rates, used only if list() fails: https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ */
@@ -28,7 +29,12 @@ const message = (err: unknown) =>
 
 export async function llmTest(cloudId: string, issueKey = 'PAY-1') {
   const start = Date.now();
-  const out: Record<string, unknown> = { at: new Date().toISOString(), model: LLM_MODEL, issueKey };
+  const out: Record<string, unknown> = {
+    at: new Date().toISOString(),
+    model: LLM_MODEL,
+    issueKey,
+    runtimeContextAri: runtimeContextAri(),
+  };
   try {
     const listStart = Date.now();
     const { models } = await list();

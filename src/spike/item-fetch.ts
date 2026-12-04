@@ -7,6 +7,7 @@
 // Fields: https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/
 //         https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItemComment/
 import api, { route } from '@forge/api';
+import { twgRequest } from './twg-request';
 import { buildQueryDocument, findCuratedQuery } from './curated';
 import {
   adfToText,
@@ -18,7 +19,6 @@ import {
   type JiraUser,
 } from './item';
 import { elapsed } from './spike-keys';
-import type { GraphQLResponse } from './twg';
 
 const message = (err: unknown) =>
   err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -94,6 +94,7 @@ export async function myAccountId(): Promise<string | undefined> {
 
 /** One graph request, recorded in `log` with its full error text (truncated). */
 async function twg(
+  cloudId: string,
   log: GraphAttempt[],
   name: string,
   query: string,
@@ -102,9 +103,10 @@ async function twg(
 ) {
   const start = Date.now();
   try {
-    const res = await api.asUser().requestTeamworkGraph(query, variables);
-    const body = (await res.json().catch(() => ({}))) as GraphQLResponse;
-    const error = !res.ok
+    const res = await twgRequest(query, variables, cloudId);
+    const body = res.body;
+    const ok = res.status >= 200 && res.status < 300;
+    const error = !ok
       ? `HTTP ${res.status}${body.errors?.length ? `: ${body.errors.map((e) => e.message).join('; ')}` : ''}`
       : body.errors?.length
         ? body.errors.map((e) => e.message).join('; ')
@@ -168,6 +170,7 @@ export async function fetchGraphComments(
   //    separates "the graph is unavailable here" from "a field selection is wrong".
   if (COMMENTS_PROVEN)
     await twg(
+      cloudId,
       log,
       'jiraWorkItemComments (ids, proven)',
       buildQueryDocument(COMMENTS_PROVEN),
@@ -177,6 +180,7 @@ export async function fetchGraphComments(
   // 2. Text and author, then text only if the author fragment is rejected.
   let withAuthors = true;
   let r = await twg(
+    cloudId,
     log,
     'jiraWorkItemComments (content, author)',
     commentDetailsQuery(true),
@@ -186,6 +190,7 @@ export async function fetchGraphComments(
   if (r.error) {
     withAuthors = false;
     r = await twg(
+      cloudId,
       log,
       'jiraWorkItemComments (content)',
       commentDetailsQuery(false),
@@ -242,6 +247,7 @@ export async function fetchGraphPeople(
   let after: string | undefined;
   for (let page = 1; page <= 4; page++) {
     const r = await twg(
+      cloudId,
       log,
       `jiraSpaceWorkItems (assignee, reporter) p${page}`,
       spaceItemsQuery,

@@ -1,4 +1,3 @@
-import api from '@forge/api';
 import { makeResolver } from '@forge/resolver';
 import { pushSpikeEvent } from './async';
 import type { Defs } from './contract';
@@ -8,23 +7,9 @@ import { NORTHWIND_EXPECTED, NORTHWIND_SITE } from './northwind-expected';
 import { listSpikePlans } from './rovo-actions';
 import { readSpikeKeys, storageTest } from './storage';
 import { timedScan } from './timed-scan';
-import {
-  runCuratedQuery,
-  type CuratedRunResult,
-  type GraphQLResponse,
-  type Transport,
-} from './twg';
-
-// The Teamwork Graph API only runs as the current user; apps cannot call it as the app.
-// https://developer.atlassian.com/platform/forge/call-the-teamwork-graph-api/
-const asUserTransport: Transport = async (query, variables) => {
-  const res = await api.asUser().requestTeamworkGraph(query, variables);
-  const body = (await res.json().catch(() => ({}))) as GraphQLResponse;
-  if (!res.ok) {
-    return { errors: [{ message: `HTTP ${res.status}` }, ...(body.errors ?? [])] };
-  }
-  return body;
-};
+import { runCuratedQuery, type CuratedRunResult } from './twg';
+import { twgContextProbe } from './twg-probe';
+import { twgTransport } from './twg-request';
 
 const empty = (query: string, error: string): CuratedRunResult => ({
   query,
@@ -40,22 +25,25 @@ const empty = (query: string, error: string): CuratedRunResult => ({
   error,
 });
 
-const runByKey = (key: string, inputAri: string, timeBudgetMs?: number) => {
+// The Teamwork Graph API only runs as the current user; apps cannot call it as the app.
+// https://developer.atlassian.com/platform/forge/call-the-teamwork-graph-api/
+const runByKey = (cloudId: string) => (key: string, inputAri: string, timeBudgetMs?: number) => {
   const q = findCuratedQuery(key);
   if (!q || !inputAri)
     return Promise.resolve(empty(key, q ? 'No input ARI' : `Unknown query key "${key}"`));
-  return runCuratedQuery(asUserTransport, q, inputAri, timeBudgetMs ? { timeBudgetMs } : {});
+  return runCuratedQuery(twgTransport(cloudId), q, inputAri, timeBudgetMs ? { timeBudgetMs } : {});
 };
 
 // Resolver context carries cloudId and accountId:
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/
 export const handler = makeResolver<Defs>({
   // One invocation runs one query against one input (Step 1A/1B pages).
-  runQuery: ({ payload }) => runByKey(payload.key, payload.inputAri),
+  runQuery: ({ payload, context }) =>
+    runByKey(String(context.cloudId))(payload.key, payload.inputAri),
 
   // S1: everything in ONE invocation, against the 25 s resolver limit.
   timedScan: ({ context }) =>
-    timedScan(runByKey, {
+    timedScan(runByKey(String(context.cloudId)), {
       cloudId: String(context.cloudId),
       projectIds: Object.values(NORTHWIND_SITE.projects),
       pageIds: Object.values(NORTHWIND_SITE.pages).map((p) => p.id),
@@ -76,4 +64,6 @@ export const handler = makeResolver<Defs>({
 
   spikePlans: () => listSpikePlans(),
   llmTest: ({ context }) => llmTest(String(context.cloudId)),
+  twgProbe: ({ context }) =>
+    twgContextProbe(String(context.cloudId), context.installContext as string | undefined),
 });

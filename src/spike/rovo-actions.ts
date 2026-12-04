@@ -9,6 +9,7 @@ import { fetchGraphComments, fetchGraphPeople, fetchIssue, myAccountId } from '.
 import { idTail, invokerAccountId, isIssueKey, planStatus, planKey, redact } from './handover';
 import { ensureSpikeSchema } from './migrations';
 import { cloudIdFromInstallContext, elapsed, spikeKey } from './spike-keys';
+import { runtimeContextAri } from './twg-request';
 
 interface ActionPayload {
   issueKey?: unknown;
@@ -61,6 +62,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
     payloadKeys: keysOf(payload),
     payloadContextKeys: keysOf(payload.context),
     contextKeys: keysOf(context),
+    runtimeContextAri: runtimeContextAri(),
     graph,
     fallbacks,
   };
