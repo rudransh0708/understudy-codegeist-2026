@@ -75,7 +75,7 @@ flowchart LR
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v5.0.0, with `forge eligibility` on
+**Runs on Atlassian:** eligible. The latest check was app v5.1.0, with `forge eligibility` on
 2026-12-04 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 
@@ -108,7 +108,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     done; v4.0.0 and v4.1.0 eligible
     ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
   - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): v5.0.0
-    eligible; S8 and S10 pass, S7 being retested, S9 blocked (see Limitations)
+    and v5.1.0 eligible; S8 and S10 pass; S9 deferred to Step 5; the Teamwork Graph has failed
+    app-wide since v5.0.0 (being diagnosed), so S7 is inconclusive
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges
@@ -137,6 +138,9 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - two golden test matrices on a fresh site
   - evaluation table
   - hardening, video, Devpost submission
+  - MCP end check (S9, deferred from Step 1C): production deploy, distribution "Sharing within
+    organization", only `get_backup_for_item` turned on under Connected apps → Tools, then the
+    Claude Code test on PAY-1 with the asUser identity recorded
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 
 Every step is held to the [quality bar](docs/quality-bar.md).
@@ -148,7 +152,8 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
 - **External MCP clients (Claude, etc.) are not proven.** The `rovo:mcp` tool deploys and is
   eligible. But on our development install, Atlassian's consent screen offers no site, because
   the admin toggle that exposes tools is hidden while the app's distribution status is "Not
-  sharing" (S9, blocked). Rovo agents inside Atlassian don't depend on this.
+  sharing". This is planned for Step 5, with the production deploy and an organization-only
+  sharing link (S9, deferred). Rovo agents inside Atlassian don't depend on this.
 - **The Teamwork Graph can't be called from background jobs** (queue consumers or scheduled
   triggers: 401 `AUTH_TYPE_UNAVAILABLE`). Graph scans run only when a user triggers them, and
   scheduled refreshes use REST (S2, S3, D1).

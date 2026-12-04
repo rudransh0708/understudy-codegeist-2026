@@ -87,7 +87,7 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** App version **5.0.0** (earlier 3.1.0, 3.2.0, 4.0.0 and 4.1.0), **development**
+**Result: eligible.** App version **5.1.0** (earlier 3.1.0, 3.2.0, 4.0.0, 4.1.0 and 5.0.0), **development**
 environment, checked **2026-12-04** with `forge eligibility`. 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
@@ -115,6 +115,7 @@ is stored and processed on Atlassian's platform.
 | 2026-12-03 | 4.0.0   | development | Eligible                   |
 | 2026-12-03 | 4.1.0   | development | Eligible                   |
 | 2026-12-04 | 5.0.0   | development | Eligible                   |
+| 2026-12-04 | 5.1.0   | development | Eligible                   |
 
 ### Planned modules (Step 1C onward): what the docs say
 

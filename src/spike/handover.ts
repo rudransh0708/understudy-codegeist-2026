@@ -22,16 +22,20 @@ export function planKey(issueKey: unknown, backupAccountId: unknown, on: Date): 
 export const idTail = (id: string | undefined | null) => (id ? `…${id.slice(-6)}` : null);
 
 /**
- * True only for a primary-key collision. @forge/sql has no duplicate-key error code (only
- * SQL_EXECUTION_ERROR and others), so the MySQL text ("Duplicate entry … for key", error 1062)
- * is matched in the message and context. Anything else is a real failure.
- * https://developer.atlassian.com/platform/forge/storage-reference/sql-api/
+ * Outcome of the idempotent write, decided by whether the row exists, never by error text.
+ * Observed (S8 retest): a duplicate insert fails with SQL_EXECUTION_ERROR and the message
+ * "Unknown SQL execution error", and @forge/sql has no duplicate-key code. So the action reads the
+ * row first and inserts only if it is absent. An insert error counts as "already done" only if
+ * the row exists afterwards (a concurrent insert won); otherwise it is a real failure.
  */
-export function isDuplicateKeyError(err: unknown): boolean {
-  const e = err as { code?: unknown; message?: unknown; context?: unknown } | null;
-  if (!e || e.code !== 'SQL_EXECUTION_ERROR') return false;
-  const text = `${String(e.message ?? '')} ${JSON.stringify(e.context ?? {})}`;
-  return /duplicate entry|\b1062\b/i.test(text);
+export function planStatus(
+  rowBefore: boolean,
+  insert?: { ok: boolean; rowAfter?: boolean },
+): 'already done' | 'created' | 'error' {
+  if (rowBefore) return 'already done';
+  if (!insert) return 'error';
+  if (insert.ok) return 'created';
+  return insert.rowAfter ? 'already done' : 'error';
 }
 
 /** Error text safe for evidence: account ids and the plan key are replaced. */

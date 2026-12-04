@@ -494,7 +494,20 @@ userAccess`. The payload also carries `orgId`.
 Every request is logged with its full error. Each REST fallback is listed with its reason (D3).
 REST remains only for key → id resolution and as the logged fallback.
 
-**Evidence, run 2.** _pending retest._ **Result.** PARTIAL until then. **Decision.** _pending._
+**Evidence, run 2 (11:50:36Z, v5.1.0).**
+
+- All 4 curated requests failed with the same error, `User is not permitted to query this
+organization; …/graphStore/cypherQueryV2…`: comments ids-only (the proven query), comments
+  with content and author, comments with content, and `jiraSpaceWorkItems` p1.
+- The reply was unchanged: Priya is assignee, reporter and 2 comments; Lena has 1 comment. It came
+  through the logged REST fallbacks.
+- **Identity, now correct:** `invokerAccountId` …9f221e (from `payload.context.accountId`) equals
+  asUser `/myself` …9f221e, so `sameUser: true`. The action runs as the invoking user.
+
+**Result. INCONCLUSIVE for the graph.** Since v5.0.0 the graph fails **app-wide**: the Northwind
+check in a resolver scores 0/17, with the same error. See "Blocker: Teamwork Graph after v5.0.0"
+below. Settled: the agent always calls the action, asUser REST works in actions, and the identity
+is the invoker's. **Decision.** _After the blocker is fixed and S7 is retested._
 
 **Fallback if it fails.** If asUser graph fails in actions, the action reads the cached scan from
 SQL (D5), written by a user-triggered resolver scan, and says how old it is.
@@ -540,6 +553,22 @@ We use CREATE (the right meaning) and observe.
 
 **Result: PASS.** `actionVerb: CREATE` makes Rovo ask for confirmation before the action runs, and
 a decline never invokes it. Recorded as a docs gap: no page states this.
+
+**Retest (11:51:20Z, v5.1.0): PASS.** The same request reported "already exists, and nothing new
+was written". Log `plan-20261204115120677`: `status: already done`, schema check 417 ms, invoker
+…9f221e from `payload.context.accountId`.
+
+- The duplicate insert's error was `SQL_EXECUTION_ERROR` with the message **"Unknown SQL
+  execution error"**, not "Duplicate entry" / 1062.
+- So `isDuplicateKeyError` matched on the unlogged error `context`. That was either real
+  duplicate-entry text or a stray `1062`, and we can't tell which. Error text is not a reliable
+  signal.
+- **Fix:** the action now **reads the row first** and inserts only if it is absent.
+  - An insert error counts as "already done" only if the row exists afterwards (a concurrent
+    insert won).
+  - Otherwise it is a failure.
+  - No error text is interpreted. `planStatus` is unit-tested.
+  - The error code, redacted message and context keys are still logged.
 
 **Follow-ups, done in the same redeploy as S7 run 2:**
 
@@ -639,16 +668,14 @@ the data-handling module table.
   triggers, storage). Distribution status is not one of them
   ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)).
 
-**Result.** **BLOCKED** at the OAuth consent screen: no site is selectable, because external
-exposure cannot be enabled while the app is **Not sharing**. `rovo:mcp` itself deploys and stays
-eligible (v5.0.0).
+**Result. DEFERRED to Step 5** (not blocked). The consent screen offers no site, because
+external exposure can't be enabled while the app is **Not sharing**. Judging needs a production
+deploy and a sharing link anyway. `rovo:mcp` itself deploys and stays eligible (v5.0.0, v5.1.0).
 
 **Decision.**
 
-- Keep `rovo:mcp` in the manifest: it is eligible, and Rovo Studio custom agents can use it
-  without external exposure.
-- External-client access is unproven. Unblocking it needs a distribution change ("Sharing within
-  organization"), which is the project owner's call.
+- Keep `rovo:mcp` in the manifest, unless the graph blocker below turns out to be caused by it.
+- At Step 5: deploy to **production**, set distribution to **Sharing within organization**, turn on only `get_backup_for_item` in admin → Connected apps → Tools, then run the Claude Code MCP test. End check: the tool is callable on PAY-1 and the asUser identity is recorded.
 
 **Fallback if it fails or breaks eligibility.** Ship `rovo:mcp` only for Rovo Studio (no
 external toggle), or move it to a separate version or environment, after asking.
@@ -721,6 +748,15 @@ Unit tests: `tests/brief.test.ts`.
 
 **Result: PASS.**
 
+**Retest (11:51:46Z, v5.1.0): PASS.**
+
+- 3,250 ms; 938 tokens in, 460 out.
+- 0.01876 input credits + 0.0092 output credits = **$0.006476**, with the pricing source cited.
+- Neutral third person. It cited 1 decision (84902) and raised 4 open questions.
+- It now says the design page "is not in the input".
+- All 3 graph comment requests failed ("not permitted to query this organization"), so the
+  comments came from REST. The fallback reason is now logged (see the blocker below).
+
 **Follow-ups:**
 
 1. **Comments source flipped between runs.** The graph comments call failed in runs 1 and 3 and
@@ -741,19 +777,50 @@ app stores it only after the user confirms.
 
 ---
 
+## Blocker: Teamwork Graph after v5.0.0
+
+**Observed.**
+
+- **Before:** on v3.2.0 / v4.x (3 Dec), the Northwind check scored 17/17 and the S1 scan made
+  151 requests with 0 errors.
+- **After the v5.0.0 major upgrade** (new scopes `read:jira-work`, `read:jira-user`; Rovo agent,
+  actions, `rovo:mcp`, `app.rovo`, `llm`), every `requestTeamworkGraph` call fails with
+  `User is not permitted to query this organization`:
+  - from resolvers: the Northwind check at 11:52:21Z scored 0/17, and the S10 retest failed;
+  - from Rovo actions: S7 run 2.
+- **Timeline:** at 10:36–10:37Z it was intermittent (S10 run 2 read comments from the graph; runs
+  1 and 3 didn't). From 11:50Z it fails on every call.
+- **What still works:** asUser REST works with the new scopes, so the user's consent to v5 is in
+  place. Admin → Connected apps → understudy → Authorization still lists all 10 "Read … via
+  Teamwork Graph" permissions.
+
+**What the docs say.**
+
+- A missing or disabled Teamwork Graph scope gives **empty results, not an error**
+  ([troubleshooting](https://developer.atlassian.com/platform/forge/call-the-teamwork-graph-api/)).
+- Admins can toggle each graph scope per installation in Connected apps, and toggled-off scopes
+  are "blocked server-side" ([scopes](https://developer.atlassian.com/platform/teamwork-graph/scopes/#admin-scope-restrictions)).
+- Installing apps with Teamwork Graph scopes needs **organization admin** permissions, because
+  of the org-wide access ([limitations](https://developer.atlassian.com/platform/teamwork-graph/limitations-and-considerations/)).
+- No page documents this error message, or any interaction with `rovo:mcp`, `app.rovo` or Jira
+  platform scopes.
+
+**Diagnosis.** _In progress._ The candidate causes and the experiments are in the session notes,
+and the outcome will be recorded here.
+
 ## Summary
 
 Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
 
-| Spike | Verb            | Result                                                                                       | Decision                                                                     |
-| ----- | --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit                | Chunked user-driven scan, ≤ 90 requests per call (D1)                        |
-| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok                        | No graph calls in consumers (D1)                                             |
-| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE                          | Weekly REST-only refresh (D1); interval now `week`                           |
-| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                    | SQL for records, KVS for settings/pointers (D5)                              |
-| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                  | Custom UI for all product screens (D6)                                       |
-| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                              | Sample mode via install trigger → queue → storage (D7)                       |
-| S7    | PICK            | PARTIAL: agent calls the action; asUser REST ok; graph "not permitted" (run 1)               | _pending retest_                                                             |
-| S8    | DRAFT           | PASS: CREATE verb → "Please review" card; 2 confirms → 1 row; decline → no call              | One write = Rovo CREATE action + PK idempotency key (D5)                     |
-| S9    | PICK/DRAFT      | BLOCKED: consent screen has no selectable site; Tools toggle hidden while app is Not sharing | Keep `rovo:mcp` (eligible in v5.0.0); external access pending owner decision |
-| S10   | DRAFT           | PASS: 3/3 valid first try, citations valid, 3.3 s, ~$0.006 per brief                         | _pending_ (D8)                                                               |
+| Spike | Verb            | Result                                                                                                               | Decision                                                                             |
+| ----- | --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit                                        | Chunked user-driven scan, ≤ 90 requests per call (D1)                                |
+| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok                                                | No graph calls in consumers (D1)                                                     |
+| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE                                                  | Weekly REST-only refresh (D1); interval now `week`                                   |
+| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                                            | SQL for records, KVS for settings/pointers (D5)                                      |
+| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                                          | Custom UI for all product screens (D6)                                               |
+| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                                                      | Sample mode via install trigger → queue → storage (D7)                               |
+| S7    | PICK            | INCONCLUSIVE: agent always calls the action; asUser REST ok; identity = invoker; graph blocked app-wide since v5.0.0 | _after the graph blocker is fixed_                                                   |
+| S8    | DRAFT           | PASS: CREATE verb → "Please review" card; 2 confirms → 1 row; decline → no call                                      | One write = Rovo CREATE action + PK idempotency key (D5)                             |
+| S9    | PICK/DRAFT      | DEFERRED to Step 5: no site at consent while app is Not sharing; `rovo:mcp` eligible                                 | Step 5: production + "Sharing within organization" + Tools toggle + Claude Code test |
+| S10   | DRAFT           | PASS: 3/3 valid first try, citations valid, 3.3 s, ~$0.006 per brief                                                 | _pending_ (D8)                                                                       |

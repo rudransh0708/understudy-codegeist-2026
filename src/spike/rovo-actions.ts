@@ -6,14 +6,7 @@ import { kvs } from '@forge/kvs';
 import { sql } from '@forge/sql';
 import { candidatesFrom, type GraphAttempt, type ItemComment, type People } from './item';
 import { fetchGraphComments, fetchGraphPeople, fetchIssue, myAccountId } from './item-fetch';
-import {
-  idTail,
-  invokerAccountId,
-  isDuplicateKeyError,
-  isIssueKey,
-  planKey,
-  redact,
-} from './handover';
+import { idTail, invokerAccountId, isIssueKey, planStatus, planKey, redact } from './handover';
 import { ensureSpikeSchema } from './migrations';
 import { cloudIdFromInstallContext, elapsed, spikeKey } from './spike-keys';
 
@@ -136,6 +129,25 @@ export async function createHandoverPlan(payload: ActionPayload, context: Action
     const schema = Date.now();
     await ensureSpikeSchema();
     evidence.schemaMs = elapsed(schema);
+    const findPlan = async () =>
+      (
+        await sql
+          .prepare<{ created_at: string }>('SELECT created_at FROM spike_plans WHERE id = ?')
+          .bindParams(id)
+          .execute()
+      ).rows[0];
+    const before = await findPlan();
+    if (before) {
+      evidence.status = planStatus(true);
+      evidence.insertAttempted = false;
+      return {
+        status: 'already done',
+        planId: id,
+        createdAt: before.created_at,
+        note: 'A plan for this item, backup and date already exists. Nothing new was written.',
+      };
+    }
+    evidence.insertAttempted = true;
     try {
       await sql
         .prepare(
@@ -143,27 +155,23 @@ export async function createHandoverPlan(payload: ActionPayload, context: Action
         )
         .bindParams(id, issueKey, backup, invoker.accountId ?? 'unknown')
         .execute();
-      evidence.status = 'created';
+      evidence.status = planStatus(false, { ok: true });
       return { status: 'created', planId: id };
     } catch (insertError) {
-      const e = insertError as { code?: string; message?: string };
+      const e = insertError as { code?: string; message?: string; context?: unknown };
       evidence.insertError = {
         code: e.code ?? null,
         message: redact(e.message ?? message(insertError), id, backup),
+        contextKeys: keysOf(e.context),
       };
-      evidence.duplicateKey = isDuplicateKeyError(insertError);
-      // Only a primary-key collision means "already done"; anything else is a real failure.
-      if (!evidence.duplicateKey) throw insertError;
-      const existing = await sql
-        .prepare<{ created_at: string }>('SELECT created_at FROM spike_plans WHERE id = ?')
-        .bindParams(id)
-        .execute();
-      evidence.status = 'already done';
+      const after = await findPlan();
+      evidence.status = planStatus(false, { ok: false, rowAfter: Boolean(after) });
+      if (!after) throw insertError;
       return {
         status: 'already done',
         planId: id,
-        createdAt: existing.rows[0]?.created_at ?? null,
-        note: 'A plan for this item, backup and date already exists. Nothing new was written.',
+        createdAt: after.created_at,
+        note: 'Another request created this plan at the same moment. Nothing new was written.',
       };
     }
   } catch (err) {

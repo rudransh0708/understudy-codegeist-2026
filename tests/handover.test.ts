@@ -3,9 +3,9 @@ import {
   idTail,
   invokerAccountId,
   isAccountId,
-  isDuplicateKeyError,
   isIssueKey,
   planKey,
+  planStatus,
   redact,
   utcDate,
 } from '../src/spike/handover';
@@ -52,36 +52,20 @@ describe('validators and helpers', () => {
   });
 });
 
-describe('isDuplicateKeyError', () => {
-  it('is true only for a primary-key collision', () => {
-    expect(
-      isDuplicateKeyError({
-        code: 'SQL_EXECUTION_ERROR',
-        message: "Duplicate entry 'x' for key 'spike_plans.PRIMARY'",
-      }),
-    ).toBe(true);
-    expect(
-      isDuplicateKeyError({
-        code: 'SQL_EXECUTION_ERROR',
-        message: 'failed',
-        context: { errno: 1062 },
-      }),
-    ).toBe(true);
+describe('planStatus', () => {
+  it('reports "already done" when the row exists, without inserting', () => {
+    expect(planStatus(true)).toBe('already done');
   });
-  it('treats every other execution error as a real failure', () => {
-    expect(
-      isDuplicateKeyError({
-        code: 'SQL_EXECUTION_ERROR',
-        message: "Table 'spike_plans' doesn't exist",
-      }),
-    ).toBe(false);
-    expect(
-      isDuplicateKeyError({ code: 'SQL_EXECUTION_ERROR', message: 'Data too long for column' }),
-    ).toBe(false);
-    expect(isDuplicateKeyError({ code: 'QUERY_TIMED_OUT', message: 'Duplicate entry' })).toBe(
-      false,
-    );
-    expect(isDuplicateKeyError(new Error('boom'))).toBe(false);
+  it('reports "created" for a successful insert', () => {
+    expect(planStatus(false, { ok: true })).toBe('created');
+  });
+  it('treats an insert error as "already done" only if the row exists afterwards', () => {
+    expect(planStatus(false, { ok: false, rowAfter: true })).toBe('already done');
+  });
+  it('never reports a failed insert with no row as done', () => {
+    expect(planStatus(false, { ok: false, rowAfter: false })).toBe('error');
+    expect(planStatus(false, { ok: false })).toBe('error');
+    expect(planStatus(false)).toBe('error');
   });
 });
 
