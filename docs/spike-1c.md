@@ -515,10 +515,62 @@ the data-handling module table.
   entry, `asUser()` calls can fail when invoked remotely"
   ([read Jira issues tutorial](https://developer.atlassian.com/platform/forge/read-jira-issues-with-a-rovo-mcp-tool/)).
 
-**Evidence.** _pending_ (client output, the `spike:rovo:get-*` record from the MCP call,
-`forge eligibility`).
+**Evidence (2026-12-04, v5.0.0, development).**
 
-**Result.** _pending_. **Decision.** _pending_.
+- `forge eligibility`: v5.0.0 (with `rovo:mcp`, agent, actions and `llm`) **eligible**.
+- Claude Code: `claude mcp add --transport http understudy-mcp https://mcp.atlassian.com/forge/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0`,
+  then `/mcp` → Authenticate. The browser opened Atlassian's consent page, "Claude Code is
+  requesting access to understudy" (client Claude Code, callback on localhost).
+- The **"Site (For Jira, Confluence and other tools)"** dropdown showed "Select" and could not be
+  opened, including after a refresh and in Chrome, so **Accept stayed disabled**. Cancelled.
+- Atlassian Administration → Connected apps → understudy: **no Tools section**. The page shows
+  "Some details are hidden because sharing is disabled … enable sharing in the developer
+  console". No admin setting was changed.
+- No `spike:rovo:get-*` record came from MCP: the tool was never invoked.
+
+**Docs vs observation (5).**
+
+- The docs say the consent dropdown is "limited to sites where the app is installed and exposure
+  is enabled", and exposure is the admin **Tools** toggle. The empty dropdown matches that:
+  exposure was never enabled.
+- But the toggle wasn't there to enable. The docs name no distribution, sharing or environment
+  prerequisite. The hello-world tutorial uses a plain `forge deploy` / `forge install`, the
+  development environment, and no sharing step
+  ([tutorial](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/)).
+- Observed: with distribution status **Not sharing**, admin hides the app details that hold the
+  Tools toggle.
+- So the hypothesis "a dev-environment app with sharing disabled exposes no site" is **not
+  documented, but consistent with what we saw**. The banner points at sharing, not at the
+  environment. Trusting the observation: **sharing status gates the Tools toggle**. Whether the
+  development environment also blocks it is unknown.
+
+**Sharing, per the docs**
+([Distribute your apps](https://developer.atlassian.com/platform/forge/distribute-your-apps/)):
+
+- Three distribution statuses:
+  - **Not sharing**: contributors only, via the CLI.
+  - **Sharing within organization**: anyone with the installation link who belongs to an
+    organization of the app owner.
+  - **Sharing**: anyone with the link.
+- Enabling sharing generates an install link. It is a way "to test your apps before listing them
+  on the Atlassian Marketplace", so it is **not** a Marketplace listing.
+- Reversible: "You can stop sharing your app at any time". Only "Generate new link" can't be
+  undone.
+- The documented steps start with "deploy your app to the production environment".
+- Runs on Atlassian criteria are manifest-only (egress, remotes, Connect, providers, dynamic web
+  triggers, storage). Distribution status is not one of them
+  ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)).
+
+**Result.** **BLOCKED** at the OAuth consent screen: no site is selectable, because external
+exposure cannot be enabled while the app is **Not sharing**. `rovo:mcp` itself deploys and stays
+eligible (v5.0.0).
+
+**Decision.**
+
+- Keep `rovo:mcp` in the manifest: it is eligible, and Rovo Studio custom agents can use it
+  without external exposure.
+- External-client access is unproven. Unblocking it needs a distribution change ("Sharing within
+  organization"), which is the project owner's call.
 
 **Fallback if it fails or breaks eligibility.** Ship `rovo:mcp` only for Rovo Studio (no
 external toggle), or move it to a separate version or environment, after asking.
@@ -572,15 +624,15 @@ app stores it only after the user confirms.
 
 Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
 
-| Spike | Verb            | Result                                                                        | Decision                                               |
-| ----- | --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
-| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit | Chunked user-driven scan, ≤ 90 requests per call (D1)  |
-| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok         | No graph calls in consumers (D1)                       |
-| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE           | Weekly REST-only refresh (D1); interval now `week`     |
-| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                     | SQL for records, KVS for settings/pointers (D5)        |
-| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                   | Custom UI for all product screens (D6)                 |
-| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal               | Sample mode via install trigger → queue → storage (D7) |
-| S7    | PICK            | _pending_                                                                     | _pending_                                              |
-| S8    | DRAFT           | _pending_                                                                     | _pending_                                              |
-| S9    | PICK/DRAFT      | _pending_                                                                     | _pending_                                              |
-| S10   | DRAFT           | _pending_                                                                     | _pending_ (D8)                                         |
+| Spike | Verb            | Result                                                                                       | Decision                                                                     |
+| ----- | --------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit                | Chunked user-driven scan, ≤ 90 requests per call (D1)                        |
+| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok                        | No graph calls in consumers (D1)                                             |
+| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE                          | Weekly REST-only refresh (D1); interval now `week`                           |
+| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                    | SQL for records, KVS for settings/pointers (D5)                              |
+| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                  | Custom UI for all product screens (D6)                                       |
+| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                              | Sample mode via install trigger → queue → storage (D7)                       |
+| S7    | PICK            | _pending_                                                                                    | _pending_                                                                    |
+| S8    | DRAFT           | _pending_                                                                                    | _pending_                                                                    |
+| S9    | PICK/DRAFT      | BLOCKED: consent screen has no selectable site; Tools toggle hidden while app is Not sharing | Keep `rovo:mcp` (eligible in v5.0.0); external access pending owner decision |
+| S10   | DRAFT           | _pending_                                                                                    | _pending_ (D8)                                                               |
