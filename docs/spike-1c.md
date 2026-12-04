@@ -840,6 +840,20 @@ SDK default plus `operationName`, and explicit.
 - If all three fail, the cause is the app's grant (A) or the Rovo modules (B), and the next
   steps are an admin toggle off/on, then the `diag/no-rovo-mcp` branch.
 
+**Probe result (v5.2.0, 12:05:37Z): hypothesis refuted.**
+
+- The runtime `contextAri`, the install context and the explicit value are all the same:
+  `ari:cloud:jira::site/<cloudId>`.
+- All three modes returned HTTP 200 with 0 rows and "User is not permitted to query this
+  organization" (316 ms, 140 ms, 120 ms).
+- So the query context is correct. The cause is the app's grant (A) or the Rovo modules (B).
+- The explicit-context helper stays: it is harmless and makes each request explicit.
+
+**Next:**
+
+- ⑤: an admin toggles "Read work item comments via Teamwork Graph" off and on.
+- ⑥ if that fails: deploy `diag/no-rovo-mcp` (without `rovo:mcp` and `app.rovo`; minor version).
+
 ## Summary
 
 Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
