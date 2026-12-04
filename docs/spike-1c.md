@@ -507,7 +507,13 @@ organization; …/graphStore/cypherQueryV2…`: comments ids-only (the proven qu
 **Result. INCONCLUSIVE for the graph.** Since v5.0.0 the graph fails **app-wide**: the Northwind
 check in a resolver scores 0/17, with the same error. See "Blocker: Teamwork Graph after v5.0.0"
 below. Settled: the agent always calls the action, asUser REST works in actions, and the identity
-is the invoker's. **Decision.** _After the blocker is fixed and S7 is retested._
+is the invoker's. **Decision.**
+
+- The Rovo agent is the chat surface for PICK. It only answers through `get_backup_for_item`,
+  which runs as the invoker. Read `payload.context.accountId` for identity, never the inputs.
+- Whether a Rovo action can read the graph is **not yet proven**: the graph was failing
+  app-wide during both runs. It is rechecked with the open issue below. Until then the action's
+  logged REST fallback (D3) answers.
 
 **Fallback if it fails.** If asUser graph fails in actions, the action reads the cached scan from
 SQL (D5), written by a user-triggered resolver scan, and says how old it is.
@@ -777,7 +783,7 @@ app stores it only after the user confirms.
 
 ---
 
-## Blocker: Teamwork Graph after v5.0.0
+## Blocker diagnosis log: Teamwork Graph after v5.0.0
 
 **Observed.**
 
@@ -868,19 +874,59 @@ SDK default plus `operationName`, and explicit.
 - From v5.3.0, every failed graph call logs its support ids (id-like `extensions` fields and
   gateway trace headers) in the error text and the probe output, for an Atlassian report.
 
+**⑥ result (v5.3.0 = `diag/no-rovo-mcp`, without `rovo:mcp` and `app.rovo`; eligible).**
+Still intermittent, so B is ruled out:
+
+- Probes: 12:22:09Z 3/3 ok; 12:22:21Z 2/3; 12:22:30Z 1/3.
+- Northwind check PAY at 12:22:52Z: 3/17.
+- Failing request: `request_id` 5b73cc09-0c81-43f7-a7a4-76d886fc4d4c, `atl-traceid`
+  6f992ceae29641a08ca01694e56a8665 (v5.3.0, 2026-12-04 ~12:22Z).
+- Succeeding request, same query, same minute: `request_id` 864c10a9-e044-4016-971d-2738913262e0.
+- `main` (with `rovo:mcp`) was redeployed afterwards. The diagnostic branch was deleted.
+
+## Open issue: intermittent "not permitted to query this organization"
+
+**Status: reported to Atlassian ([draft post](atlassian-report-twg.md)); recheck before Step 2**
+with the probe and the Northwind check in PAY and NWPLAT. The plan, the decisions and the Step 2
+scope are unchanged: graph first, with the logged REST fallback (D3) while the issue is open.
+
+- **Symptom.** Since the v5.0.0 major upgrade (2026-12-04 ~10:35Z), most of the app's
+  `requestTeamworkGraph` calls (as the user) fail with `User is not permitted to query this
+organization; The field at path '/graphStore/cypherQueryV2' was declared as a non null type…`.
+  It happens at random per request, about 70–95% of the time, in resolvers and Rovo actions
+  alike. The Northwind check, which scored 17/17 on v3.2.0 / v4.x, now scores 0–3/17.
+- **Ruled out:**
+  - **Query shape:** the same curated query sometimes succeeds, seconds apart.
+  - **Query context:** the runtime `contextAri`, the install context and the explicit header
+    are the same Jira site ARI, and all three modes fail alike.
+  - **The user's access:** the same query works every time as the user in the browser.
+  - **A platform incident:** the status page reports all systems operational.
+  - **Admin grants:** all 10 graph permissions are on and nothing is pending; toggling one off
+    and on did not help.
+  - **`rovo:mcp` / `app.rovo`:** removing both (v5.3.0) did not help.
+  - **The client:** `@forge/api` is unchanged (8.5.1).
+- **Not yet ruled out:** the `llm` module, the `read:jira-work` / `read:jira-user` scopes, or
+  how the v5 major upgrade recorded the installation's org-level grant.
+- **Support ids:**
+  - Failing request: `request_id` 5b73cc09-0c81-43f7-a7a4-76d886fc4d4c, `atl-traceid`
+    6f992ceae29641a08ca01694e56a8665 (v5.3.0, 2026-12-04 ~12:22Z).
+  - Succeeding request, same query, same minute: `request_id` 864c10a9-e044-4016-971d-2738913262e0.
+
 ## Summary
 
-Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.
+Runs on Atlassian: **every deployed version eligible**: v4.0.0 and v4.1.0 (2026-12-03), and
+v5.0.0, v5.1.0, v5.2.0 and v5.3.0 (2026-12-04). v5.0.0 is the first with the Rovo agent,
+actions, `rovo:mcp` and the `llm` module.
 
-| Spike | Verb            | Result                                                                                                               | Decision                                                                             |
-| ----- | --------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit                                        | Chunked user-driven scan, ≤ 90 requests per call (D1)                                |
-| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok                                                | No graph calls in consumers (D1)                                                     |
-| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE                                                  | Weekly REST-only refresh (D1); interval now `week`                                   |
-| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                                            | SQL for records, KVS for settings/pointers (D5)                                      |
-| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                                          | Custom UI for all product screens (D6)                                               |
-| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                                                      | Sample mode via install trigger → queue → storage (D7)                               |
-| S7    | PICK            | INCONCLUSIVE: agent always calls the action; asUser REST ok; identity = invoker; graph blocked app-wide since v5.0.0 | _after the graph blocker is fixed_                                                   |
-| S8    | DRAFT           | PASS: CREATE verb → "Please review" card; 2 confirms → 1 row; decline → no call                                      | One write = Rovo CREATE action + PK idempotency key (D5)                             |
-| S9    | PICK/DRAFT      | DEFERRED to Step 5: no site at consent while app is Not sharing; `rovo:mcp` eligible                                 | Step 5: production + "Sharing within organization" + Tools toggle + Claude Code test |
-| S10   | DRAFT           | PASS: 3/3 valid first try, citations valid, 3.3 s, ~$0.006 per brief                                                 | _pending_ (D8)                                                                       |
+| Spike | Verb            | Result                                                                                                                                                                                       | Decision                                                                              |
+| ----- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| S1    | FIND            | PARTIAL: Northwind 5.0 s / 151 requests in one call; 10× ≈ 51 s, does not fit                                                                                                                | Chunked user-driven scan, ≤ 90 requests per call (D1)                                 |
+| S2    | FIND            | FAIL (asUser: 401 AUTH_TYPE_UNAVAILABLE, no principal); asApp REST ok                                                                                                                        | No graph calls in consumers (D1)                                                      |
+| S3    | FIND            | PASS: fired every 5 min; asApp ok; asUser 401 AUTH_TYPE_UNAVAILABLE                                                                                                                          | Weekly REST-only refresh (D1); interval now `week`                                    |
+| S4    | FIND/PICK/DRAFT | PASS: KVS and SQL 15–52 ms at up to 83 KB                                                                                                                                                    | SQL for records, KVS for settings/pointers (D5)                                       |
+| S5    | all             | PASS: 40/40 keystrokes, median 464 ms invoke, no CSP errors                                                                                                                                  | Custom UI for all product screens (D6)                                                |
+| S6    | FIND            | PARTIAL: upgraded event live; installed docs-only; no principal                                                                                                                              | Sample mode via install trigger → queue → storage (D7)                                |
+| S7    | PICK            | **Identity PASS** (the action runs as the invoker; asUser REST ok; the agent always calls the action). **Graph access INCONCLUSIVE**: the graph failed app-wide during the test (open issue) | Rovo agent = chat PICK surface; recheck graph in actions with the open issue (D1, D8) |
+| S8    | DRAFT           | PASS: CREATE verb → "Please review" card; 2 confirms → 1 row; decline → no call                                                                                                              | One write = Rovo CREATE action + PK idempotency key (D5)                              |
+| S9    | PICK/DRAFT      | DEFERRED to Step 5. The consent screen needs the admin toggle (Connected apps → understudy → Details → Tools); `rovo:mcp` is eligible                                                        | Step 5: production deploy, "Sharing within organization", Tools on, Claude Code test  |
+| S10   | DRAFT           | PASS: 4/4 valid on the first try, citations valid, 3.1–3.5 s, $0.0059–0.0065 per brief                                                                                                       | Forge LLM writes in-app briefs (D8)                                                   |

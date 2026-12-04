@@ -71,6 +71,15 @@ read the graph.
   request limit) to be cached. Step 2 compares it with resolver batches on the same scan.
 - Offline user impersonation stays rejected (see the options above).
 
+**Revision 2 (2026-12-04, Step 1C-ii; [spike-1c.md](spike-1c.md) S7).**
+
+- **Rovo actions count as user invocations.** The action runs as the invoking user: asUser
+  `/myself` equals `payload.context.accountId`. The function's second argument has no
+  `accountId`, despite the docs. asUser REST works in actions.
+- Graph reads from actions are **not yet proven**. An app-wide, intermittent graph failure began
+  with v5.0.0 (open issue in spike-1c.md). The decision stands: graph first, logged REST
+  fallback. We recheck before Step 2.
+
 ## D2 — Curated Teamwork Graph queries only
 
 **Date:** 2026-12-02 · **Status:** accepted
@@ -126,8 +135,12 @@ value would not scale.
 | Settings, sample-mode flag             | KVS   | Small, read by key                                                                                   |
 | Current-scan pointer, scan progress    | KVS   | Small, read by key, updated per batch                                                                |
 
-- Idempotency uses `INSERT` and treats a duplicate-key error as "already done". Never
-  `REPLACE`, which would overwrite. We use `PRIMARY KEY` rather than a secondary `UNIQUE`
+- **Idempotency (revised after S8): decided by row existence, never by error text.** A
+  duplicate insert fails with `SQL_EXECUTION_ERROR` and "Unknown SQL execution error", and
+  there is no duplicate-key code. So: `SELECT` by key → if present, "already done" → else
+  `INSERT`. An insert error counts as done only if the row exists afterwards (a concurrent
+  insert won). Otherwise it is a failure (`planStatus`, unit-tested). Never `REPLACE`, which
+  would overwrite. We use `PRIMARY KEY` rather than a secondary `UNIQUE`
   index because S4 exercised `PRIMARY KEY` and the docs don't mention `UNIQUE` either way
   ([SQL](https://developer.atlassian.com/platform/forge/storage-reference/sql/)).
 - Limits we design for
@@ -136,8 +149,10 @@ value would not scale.
   - Per query: 1 MiB request, 4 MiB response.
   - Timeouts: SELECT 5 s, DML 10 s. Throughput: 150 DML RPS.
   - Schema: no foreign keys; one statement per query.
-- Migrations run from an async consumer with retries, as the docs recommend, not from a
-  resolver as in the spike.
+- Migrations run from an async consumer with retries, as the docs recommend: the D7 setup
+  consumer. **Once per schema version** (S8: 1,079 ms cold, 246 ms warm when run on every call),
+  guarded by a KVS schema-version flag. Code paths call a cheap `ensureSchema()` check (memory,
+  then one KVS read) only as a fallback.
 - Eligibility caveat: Runs on Atlassian checks may be inaccurate for apps that adopted Forge
   SQL during EAP/Preview until they redeploy. We adopted it at GA; the `forge eligibility` row
   for this deploy confirms.
@@ -163,6 +178,9 @@ all need free-text input.
 - A warm `invoke` costs ~0.5 s (median 464 ms; 1.7 s cold), so each view loads its data in one
   call.
 - Bundle: 206 kB gzip main chunk. Acceptable; revisit with code-splitting in Step 4.
+- **Revision (2026-12-04, S7/S8):** the Custom UI is the main surface. The Rovo agent is the
+  chat surface (D8). Lead approval works in both: the Custom UI button, or the Rovo
+  `actionVerb: CREATE` action, which Rovo makes the user confirm first.
 
 ## D7 — Sample mode: install trigger → queue → storage, no graph calls
 
@@ -191,3 +209,63 @@ fires only on major upgrades
    available for demos.
 
 No step uses `asApp`: storage writes need no identity, and sample mode reads no Jira REST.
+
+**Revision (2026-12-04, Step 1C-ii).** The spike's lifecycle trigger now also brings the SQL
+schema up to date on install and upgrade, and records `schema.ok`/`ms`. That confirms the setup
+path can own migrations. `avi:forge:upgraded:app` fires on major upgrades only, so minor
+deploys rely on the lazy schema-version check (D5).
+
+## D8 — Briefs with Forge LLM in the app; Rovo agent for chat
+
+**Date:** 2026-12-04 · **Status:** accepted · **Evidence:** [spike-1c.md](spike-1c.md) S7,
+S8, S10
+
+**Context.** S10 ran the handover brief 4 times with `claude-sonnet-5-5` through Forge LLMs:
+
+- Valid JSON on the first try every time, enforced by a forced tool call. There is no
+  `response_format` in the API.
+- Every citation was a real PAY-1 comment id.
+- 3.1–3.5 s per brief; 877–938 tokens in, 415–460 out.
+- **$0.0059–0.0065 per brief**: tokens × credits per 1M from `list()` (20 / 20), × $0.10 per
+  input credit and $0.50 per output credit
+  ([pricing](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/)).
+  There is no free allowance, and the app developer pays.
+
+S7/S8 showed the Rovo agent only answers through our actions, and that Rovo asks the user to
+confirm a CREATE action before running it.
+
+**Decision.**
+
+- **Handover briefs (DRAFT) are generated in the app with Forge LLM.** The model is told to use
+  only the retrieved material and must return a strict schema via a forced tool call. Then we
+  validate the citations, retry once with the errors, store the brief, and show "Decisions &
+  why" with links.
+  - Default model: `claude-sonnet-5-5`. `claude-haiku-5-5` is a quarter of the price, to be
+    evaluated in Step 3.
+  - Pick models from `list()` with status `active`, never hard-coded alone.
+- **The Rovo agent is the chat surface for PICK and DRAFT.** "Who else knows X?" calls
+  `get_backup_for_item`. "Create a handover plan" calls the CREATE action, which Rovo confirms
+  first. The agent never writes the brief itself, so briefs stay validated and cited.
+- **`rovo:mcp`** exposes the read-only tool to external clients. Tested in Step 5 (S9).
+
+**Cost estimate (6-person team, ~10 briefs a week).**
+
+| Assumption                                                 | Per brief | Per month (~43 briefs) |
+| ---------------------------------------------------------- | --------- | ---------------------- |
+| Measured: one item and its comments (~0.9K in / 0.45K out) | $0.006    | **$0.26**              |
+| Step 3 estimate: plus linked pages (~10K in / 0.6K out)    | ~$0.026   | **~$1.10**             |
+| Same with `claude-haiku-5-5` (5 / 5 credits per 1M)        | ~$0.007   | ~$0.28                 |
+
+Limits are far away: 100 requests and 500,000 tokens per minute per installation
+([LLM limits](https://developer.atlassian.com/platform/forge/limits-llm/)). The cost of Rovo
+agent conversations is not covered by the Forge LLM pricing pages, and Step 1 did not
+measure it.
+
+**Consequences.**
+
+- Retrieval must add linked Confluence pages. S10's model correctly flagged the linked design
+  page as missing. Each page chunk gets its own citation id.
+- The prompt requires neutral third person and states missing material as "not included in
+  the input".
+- Each brief records its model, tokens, credits, cost and validation result, for the
+  evaluation table (quality bar item 3).

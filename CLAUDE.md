@@ -20,9 +20,11 @@ queries.
   counted, so we can state honestly what share of signals came from the graph
   ([D3](docs/decisions.md)).
 
-**Current step:** Step 1C — platform spikes
+**Current step:** Step 2 — knowledge engine
 
-Steps 1A and 1B are done (tags `step-1a-done`, `step-1b-done`). Every step from here on must meet
+Step 1 is done (tags `step-1a-done`, `step-1b-done`, `step-1c-done`, `step-1-done`).
+**Before Step 2:** recheck the open Teamwork Graph issue (spike probe + Northwind check in PAY
+and NWPLAT; [spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)). Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
 ## Project
@@ -106,6 +108,19 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 | 3    | 10–13 Dec                 | Understudy pick (personalized PageRank + same-team + workload), consent loop, learn-by-doing plan, grounded brief with "Decisions & why", one approval-gated write with an idempotency key. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                         |
 | 4    | 14–17 Dec (freeze 17 Dec) | Custom UI Resilience page + absence simulator, issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools, resilience trend. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                                     |
 | 5    | 18–21 Dec (submit 21 Dec) | Two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost. MCP end check (S9): production deploy, "Sharing within organization", only `get_backup_for_item` on under Connected apps → Tools, Claude Code test on PAY-1 with asUser identity recorded. **End:** deploy, then paste `forge eligibility` output; must still be eligible.   |
+
+## Key findings and decisions (Step 1C)
+
+- Graph calls only in user invocations (resolvers, Rovo actions). Never in consumers or
+  scheduled triggers (401 `AUTH_TYPE_UNAVAILABLE`). The scan is chunked at ≤ 90 requests and
+  ≤ 12.5 s per call (D1).
+- In Rovo actions, the invoker is `payload.context.accountId`, not `context.accountId`.
+  `actionVerb: CREATE` makes Rovo confirm before running.
+- SQL for records; idempotency by row existence; migrations once per schema version (D5).
+  Custom UI + Atlaskit (D6). Sample mode via install trigger → queue (D7). Briefs via Forge LLM
+  (~$0.006 each), Rovo agent for chat (D8).
+- All graph calls go through `src/spike/twg-request.ts`: explicit site query context, and
+  request ids logged on failure.
 
 ## Seed data rules
 

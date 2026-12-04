@@ -20,8 +20,8 @@ Graph.
 
 ## What Understudy does
 
-Status: **none of these capabilities are built yet.** Step 1A covered repo foundations and a
-Teamwork Graph spike.
+Status: **none of these capabilities are built yet.** Step 1 (foundations, Northwind demo data,
+platform spikes) is done; the engine starts in Step 2.
 
 | Capability                                                                                                            | Status  |
 | --------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -95,7 +95,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] Northwind check: 17/17 in PAY and NWPLAT; every signal queryable ≤ 30 min after
         the seed ([results](docs/spike-teamwork-graph.md#step-1b-northwind-check-and-indexing-lag))
   - [x] [Data handling](docs/data-handling.md)
-- [ ] **Step 1C (5 Dec)** — platform spikes, plus sample mode auto-provisioned on install
+- [x] **Step 1C (4 Dec)** — platform spikes, plus sample mode auto-provisioned on install
       (`lifecycle:installed`):
   - Rovo agent + action
   - `rovo:mcp` from Claude
@@ -107,9 +107,9 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part 1C-i (scan time, async + asUser, scheduled trigger, SQL vs KVS, Custom UI, lifecycle):
     done; v4.0.0 and v4.1.0 eligible
     ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
-  - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): v5.0.0
-    and v5.1.0 eligible; S8 and S10 pass; S9 deferred to Step 5; the Teamwork Graph has failed
-    app-wide since v5.0.0 (being diagnosed), so S7 is inconclusive
+  - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): done;
+    v5.0.0–v5.3.0 eligible. S8 and S10 pass. S7 identity passes, and its graph part is
+    inconclusive (open issue). S9 is deferred to Step 5. Decision D8
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
   - recency-weighted knowledge edges
@@ -154,6 +154,11 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
   apps → Details → Tools); until then, Atlassian's consent screen offers no site. The test is
   planned for Step 5, with the production deploy and an organization-only sharing link (S9,
   deferred). Rovo agents inside Atlassian don't depend on this.
+- **Open platform issue: intermittent Teamwork Graph errors.** Since our v5.0.0 upgrade
+  (4 Dec), most of the app's graph calls fail at random with "not permitted to query this
+  organization". The same queries work as the user directly. It has been reported to Atlassian,
+  and we recheck it before Step 2. Meanwhile, every fallback to REST is logged (D3)
+  ([details](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
 - **The Teamwork Graph can't be called from background jobs** (queue consumers or scheduled
   triggers: 401 `AUTH_TYPE_UNAVAILABLE`). Graph scans run only when a user triggers them, and
   scheduled refreshes use REST (S2, S3, D1).

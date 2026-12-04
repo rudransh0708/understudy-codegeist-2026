@@ -87,7 +87,7 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** App version **5.1.0** (earlier 3.1.0, 3.2.0, 4.0.0, 4.1.0 and 5.0.0), **development**
+**Result: eligible.** Every deployed version, 3.1.0 through **5.3.0**,, **development**
 environment, checked **2026-12-04** with `forge eligibility`. 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
@@ -108,14 +108,16 @@ is stored and processed on Atlassian's platform.
   its effect on eligibility. Anything that would break eligibility needs the project owner's
   approval and a decision in [decisions.md](decisions.md) first.
 
-| Date       | Version | Environment | `forge eligibility` result |
-| ---------- | ------- | ----------- | -------------------------- |
-| 2026-12-03 | 3.1.0   | development | Eligible                   |
-| 2026-12-03 | 3.2.0   | development | Eligible                   |
-| 2026-12-03 | 4.0.0   | development | Eligible                   |
-| 2026-12-03 | 4.1.0   | development | Eligible                   |
-| 2026-12-04 | 5.0.0   | development | Eligible                   |
-| 2026-12-04 | 5.1.0   | development | Eligible                   |
+| Date       | Version | Environment | `forge eligibility` result                                  |
+| ---------- | ------- | ----------- | ----------------------------------------------------------- |
+| 2026-12-03 | 3.1.0   | development | Eligible                                                    |
+| 2026-12-03 | 3.2.0   | development | Eligible                                                    |
+| 2026-12-03 | 4.0.0   | development | Eligible                                                    |
+| 2026-12-03 | 4.1.0   | development | Eligible                                                    |
+| 2026-12-04 | 5.0.0   | development | Eligible                                                    |
+| 2026-12-04 | 5.1.0   | development | Eligible                                                    |
+| 2026-12-04 | 5.2.0   | development | Eligible                                                    |
+| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`) |
 
 ### Planned modules (Step 1C onward): what the docs say
 
