@@ -11,7 +11,8 @@ const MAX_NODES = 250;
 /** Shape of a GraphQL response body from the Teamwork Graph endpoint. */
 export interface GraphQLResponse {
   data?: Record<string, unknown> | null;
-  errors?: { message?: string }[];
+  errors?: { message?: string; extensions?: Record<string, unknown> }[];
+  extensions?: Record<string, unknown>;
 }
 
 /** Sends one GraphQL request. Injected so the paging logic can be unit-tested. */

@@ -5,7 +5,8 @@ vi.mock('@forge/api', () => ({
   __getRuntime: () => ({ contextAri: 'ari:cloud:jira::site/abc' }),
 }));
 
-const { operationNameOf, runtimeContextAri, siteAri } = await import('../src/spike/twg-request');
+const { idsSuffix, operationNameOf, requestIdsOf, runtimeContextAri, siteAri } =
+  await import('../src/spike/twg-request');
 const { buildQueryDocument, CURATED_QUERIES } = await import('../src/spike/curated');
 
 describe('twg request helpers', () => {
@@ -22,5 +23,33 @@ describe('twg request helpers', () => {
   });
   it('reads the runtime context ARI the SDK would send', () => {
     expect(runtimeContextAri()).toBe('ari:cloud:jira::site/abc');
+  });
+});
+
+describe('requestIdsOf', () => {
+  it('collects id-like extension fields and gateway headers', () => {
+    const headers = new Headers({ 'atl-traceid': 't-1', 'content-type': 'application/json' });
+    const r = requestIdsOf(
+      {
+        errors: [{ message: 'x', extensions: { classification: 'Forbidden', requestId: 'r-9' } }],
+        extensions: { gateway: { request_id: 'g-1', crossRegion: false }, cost: 3 },
+      },
+      headers,
+    );
+    expect(r.ids).toEqual({
+      'errors[0].extensions.requestId': 'r-9',
+      'extensions.gateway.request_id': 'g-1',
+      'atl-traceid': 't-1',
+    });
+    expect(r.extensionKeys).toEqual([
+      'errors[0].extensions.classification',
+      'errors[0].extensions.requestId',
+      'extensions.cost',
+      'extensions.gateway',
+    ]);
+    expect(idsSuffix(r.ids)).toBe(
+      ' [request ids: extensions.gateway.request_id=g-1, errors[0].extensions.requestId=r-9, atl-traceid=t-1]',
+    );
+    expect(idsSuffix({})).toBe('');
   });
 });

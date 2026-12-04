@@ -26,13 +26,20 @@ export async function twgContextProbe(cloudId: string, installContext: string | 
   for (const mode of modes) {
     const start = Date.now();
     try {
-      const { status, body } = await twgRequest(buildQueryDocument(q), variables, cloudId, mode);
+      const { status, body, ids, extensionKeys } = await twgRequest(
+        buildQueryDocument(q),
+        variables,
+        cloudId,
+        mode,
+      );
       const edges = (body.data?.jiraWorkItemComments as { edges?: unknown[] } | undefined)?.edges;
       (out.modes as unknown[]).push({
         mode,
         status,
         ms: elapsed(start),
         rows: edges?.length ?? 0,
+        ids,
+        extensionKeys,
         ok: status === 200 && !body.errors?.length,
         ...(body.errors?.length && {
           error: body.errors

@@ -854,6 +854,20 @@ SDK default plus `operationName`, and explicit.
 - ⑤: an admin toggles "Read work item comments via Teamwork Graph" off and on.
 - ⑥ if that fails: deploy `diag/no-rovo-mcp` (without `rovo:mcp` and `app.rovo`; minor version).
 
+**⑤ result (12:07–12:12Z): not fixed; the failure is intermittent.**
+
+- "Read work item comments via Teamwork Graph" was turned off at 12:07Z, and on 60 s later.
+- Probe at 12:10:01Z: all 3 modes ok, 3 rows each (780 / 406 / 275 ms).
+- Northwind check PAY at 12:10:22Z: **2/17**. Only `confluencePageOwners` and PAY-1's goals
+  passed. "Comments on PAY-1" got 0 rows and "not permitted", seconds after the probe read 3 rows
+  with the same query.
+- Northwind check PAY at 12:12:44Z: **1/17**.
+- So since v5.0.0, the app's graph permission check fails on 90%+ of requests, at random per
+  request. Grants are on and the query context is correct; the user's own queries always work.
+- Remaining suspect: B (`rovo:mcp` / `app.rovo`). Test ⑥ next.
+- From v5.3.0, every failed graph call logs its support ids (id-like `extensions` fields and
+  gateway trace headers) in the error text and the probe output, for an Atlassian report.
+
 ## Summary
 
 Runs on Atlassian: v4.0.0 (all 1C-i modules) and v4.1.0 (weekly heartbeat) **eligible**, 2026-12-03.

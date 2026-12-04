@@ -7,7 +7,7 @@
 // Fields: https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/
 //         https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItemComment/
 import api, { route } from '@forge/api';
-import { twgRequest } from './twg-request';
+import { idsSuffix, twgRequest } from './twg-request';
 import { buildQueryDocument, findCuratedQuery } from './curated';
 import {
   adfToText,
@@ -118,7 +118,7 @@ async function twg(
       ok: !error,
       ms: elapsed(start),
       rows: conn?.edges?.length ?? 0,
-      ...(error && { error: error.slice(0, 300) }),
+      ...(error && { error: `${error.slice(0, 300)}${idsSuffix(res.ids)}` }),
     });
     return { error, conn };
   } catch (err) {
