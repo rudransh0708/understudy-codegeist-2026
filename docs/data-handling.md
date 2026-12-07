@@ -67,8 +67,22 @@ checked against the Forge docs when they are built.
 
 **Planned (to be verified against the docs at each step)**
 
-- **Step 2/3, cached scan.** Scores and their reasons will be cached in Forge storage, with a
-  documented retention period.
+- **Step 2, cached scan (built).** No new scope, egress or module type. The `jira:projectPage`
+  becomes the Custom UI "Understudy" page. The UI Kit spike page moves to the one allowed
+  `jira:globalPage`, replacing the finished S5 Custom UI spike. Stored, all in Forge storage:
+  - Forge SQL: per scan, the phase-1 discovery (team, members' account ids and display
+    names, item titles) and one row per scanned item (edges and comment text). Per viewer and
+    project: the latest report and one row per ranked item.
+  - KVS: the scan state per viewer and project, the overload-cap setting per project, and the
+    sample-mode flag.
+  - Retention: a finished scan deletes the previous scan's rows, and an abandoned scan's rows
+    go when the next one starts. The latest report is kept until the next scan, or until
+    uninstall removes the app's storage.
+  - Scans are keyed by viewer, so no one sees a cache built from another person's permissions
+    (D1).
+  - Confluence page comments and REST page discovery need `read:page:confluence` and
+    `read:comment:confluence`, which are not declared. Without them those calls fail, and the
+    scan logs the failure as a fallback reason.
 - **Step 3, one write.** The app's only write is a Jira task created after a lead approves
   (idempotency key; principle "AI drafts, humans approve").
 - **Step 3, handover drafts.** These will use the Forge LLM API, which the docs say is badged

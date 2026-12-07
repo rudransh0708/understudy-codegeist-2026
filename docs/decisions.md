@@ -269,3 +269,78 @@ measure it.
   the input".
 - Each brief records its model, tokens, credits, cost and validation result, for the
   evaluation table (quality bar item 3).
+
+## D9 — FIND: engine definitions, scan storage and adapters (Step 2)
+
+**Date:** 2026-12-07 · **Status:** proposed (awaiting review) · **Evidence:**
+[evaluation.md](evaluation.md), `tests/adapters-contract.test.ts`, `tests/scan-job.test.ts`
+
+Step 2 had to pin down choices that the plan left open. None of them changes D1–D8. Each one is
+listed so it can be reviewed.
+
+**Engine** (`src/engine/settings.ts` holds every number):
+
+| Choice          | Definition                                                                                                                                                                                   | Why                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Ranked units    | Epics (children folded in) and pages. Standalone work items count as workload but are not ranked (`rankStandaloneItems: false`).                                                             | docs/northwind.md defines R6/R7 on epics and pages; ranking the m-\* tasks made R7 = 2, not 3. |
+| Goals           | Context for importance, not ranked                                                                                                                                                           | A goal is owned, not "known"; its epics carry the risk                                         |
+| Broadcaster     | Comments on ≥ 50% of the team's live units and ≥ 80% of their edges there are comments → comment weight × 0.5                                                                                | Lena in Northwind; deterministic and explainable                                               |
+| Knower          | `s ≥ 0.2`, at least one non-comment edge, not a broadcaster (R2)                                                                                                                             | Comment-only people never count as knowers                                                     |
+| Reporter        | Its own edge type (0.2), from the graph's `reporter`                                                                                                                                         | The plan lists it; Jira sets it to the creator, so it adds little weight                       |
+| Importance      | `0.35·goal + 0.30·due + 0.10·priority + 0.15·scope + 0.10·blocking`. Due is 1 within 14 days or overdue, falling to 0 at 42; priority unknown = 0.5; scope = open children / 5 (capped at 1) | Goal and due date decide whether a release slips (northwind.md)                                |
+| Pages           | Inherit 0.9 × the I of the item they document, when that is higher                                                                                                                           | A design doc matters as much as its epic                                                       |
+| Critical (R6)   | Live, and goal-linked or due ≤ 14 days or overdue. Exact search over groups of 1–4 people; every minimal group listed                                                                        | northwind.md's definition                                                                      |
+| Classic (R7)    | Greedy. Unit weight is 1 + goal + dueSoon; stop when more than 50% of the weight is orphaned                                                                                                 | northwind.md's definition                                                                      |
+| People in scope | Pool: members of every team linked to the team's spaces. Removed for R6/R7: the team's own members only                                                                                      | Neighbouring teams' knowledge counts, but we only simulate our own absences                    |
+| Labels          | high when F ≥ 0.25, medium when F ≥ 0.06                                                                                                                                                     | Matches the ground-truth labels (19/19)                                                        |
+| Ties            | F, then I, then K, then title, then id                                                                                                                                                       | Deterministic                                                                                  |
+| Stale           | 7 days after the scan                                                                                                                                                                        | The D1 REST refresh that marks staleness on change is not built yet                            |
+
+**Known gap (R2 vs the ground truth).** For fraud-rules, the ground truth lists Ali and Sam
+as knowers, and the engine lists Sam only. Ali only commented, and R2 says comments never make
+a knower. Knower match is 0.947 for this reason. The label (medium) and both bus factors are
+unaffected.
+
+**Adapters (D2, D3).**
+
+- `JiraWorkItem` has no parent, priority, links, `updated` or creator field, so Jira REST
+  search supplies them. That is logged as one fallback per space, with its count.
+- No curated query lists a space's pages, so pages come from `atlassianUserWorkQuery` for each
+  team member, filtered to the team's Confluence spaces. Their Jira links are parsed from the
+  ADF body.
+- No curated query returns Confluence comments, so page comments come from REST, which needs
+  scopes we haven't declared (see "Open").
+- Every failed graph call keeps its support ids and falls back as follows:
+  - comments: Jira REST;
+  - goals: none (no REST API); the item counts as not goal-linked and the log says so;
+  - team lookup: a REST-only scan, whose team is approximated by the people creating or
+    assigned live work, and is labelled "(approximated team)".
+
+**Storage (D5).**
+
+- KVS holds the scan state per viewer and project (pending ids, merged log, progress).
+- SQL holds:
+  - `scan_discovery`: phase 1;
+  - `scan_rows`: one row per item, so an incremental rescan copies the unchanged ones;
+  - `scan_reports`: the summary per viewer and project;
+  - `scan_items`: one row per ranked item.
+- All migrations go through one runner, `src/storage/migrations.ts`, shared with the spike.
+
+**Incremental rescan (D1).** The scan refetches new ids and ids whose Jira `updated` (or page
+`lastUpdatedAt`) is at or after the last scan, and reuses the rest. A new comment updates the
+work item. A goal link or a page comment does not, so **Full rescan** is how to pick those up.
+
+**Manifest.** The docs allow one `jira:globalPage` per app, and forge lint allows one
+`jira:projectPage`. So the product page is the `jira:projectPage` (Custom UI, D6), and the UI Kit
+spike moved to the `jira:globalPage`, replacing the S5 Custom UI spike. D6 had already marked
+that spike for removal. No scope, egress or new module type was added.
+
+**Not measured yet.** The comparison of `requestTeamworkGraph` from `@forge/bridge` with resolver
+batches (D1) needs a working graph, so it waits for the recheck. We stay on resolver batches
+until it is measured. Switching needs approval.
+
+**Open.**
+
+- Adding `read:page:confluence` and `read:comment:confluence` would give page comments and a
+  REST page fallback. It is a major version that needs admin consent, so it waits for approval.
+- The R3 overload cap is stored (default 15) and used in Step 3.

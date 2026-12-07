@@ -20,13 +20,15 @@ Graph.
 
 ## What Understudy does
 
-Status: **none of these capabilities are built yet.** Step 1 (foundations, Northwind demo data,
-platform spikes) is done; the engine starts in Step 2.
+Status: **FIND is built** (Step 2): the knowledge map and the fragility score with reasons, on the
+Jira project page "Understudy". It has been tested on the Northwind fixture and on a simulated
+site. The live parity check waits for the open graph issue ([parity](docs/parity.md)). PICK
+and DRAFT come in Step 3.
 
 | Capability                                                                                                            | Status  |
 | --------------------------------------------------------------------------------------------------------------------- | ------- |
-| **Knowledge map**: who has touched which live work items, pages and goals                                             | Planned |
-| **Fragility score with reasons**: per item of work, never per person, and every number explains itself                | Planned |
+| **Knowledge map**: who has touched which live work items, pages and goals                                             | Built   |
+| **Fragility score with reasons**: per item of work, never per person, and every number explains itself                | Built   |
 | **Absence simulator**: "if X is out next week, which work is uncovered?"                                              | Planned |
 | **Understudy pick + consent**: suggest a backup from the Teamwork Graph; the backup accepts or declines               | Planned |
 | **A handover that teaches**: a draft brief with cited "Decisions & why"; tasks are created only after a lead approves | Planned |
@@ -64,7 +66,32 @@ flowchart LR
 - The **graph scan runs as the user who triggers it**, and the result is cached. This is
   because the Teamwork Graph can't be called as the app (see
   [decision D1](docs/decisions.md)).
-- A scheduled job refreshes REST data only. It marks graph scores "stale since <date>".
+- Scores are labelled "stale since <date>" a week after the scan. A scheduled REST refresh that
+  marks them stale as soon as Jira changes is planned (D1), not built.
+
+### How FIND works
+
+A scan reads the team, its spaces, their work items and pages, and who created, owns, is assigned,
+edited, commented on or reported each one. It reads them from the Teamwork Graph as you, and
+uses Jira REST only for the fields the graph lacks or as a logged fallback. Each contribution
+weighs `b · e^(−age/45 days)`. The base weight `b` runs from owner 1.0 down to reporter 0.2.
+Comments count at most three per person per item, and halve for people who comment on most of
+the team's work. A person's share of an item is `s = w / Σw`. The **effective number of
+knowers** is `K = 1 / Σ s²`, and a knower is anyone with `s ≥ 0.2` who did more than comment.
+**Importance** `I ∈ [0, 1]` adds up the goal link, due date, priority, open children and
+blocking links. The **fragility** is
+
+```
+F = I · min(1, max(0, 2 − K))
+```
+
+so an important item that one person knows scores near `I`, and one that two or more people
+know scores 0. Every row says why in plain words. The page also shows the **critical bus factor**
+(R6: the fewest absences that stall critical work, naming the people and the items) next to the
+classic **truck factor** (R7). The exact definitions and the eval are in
+[docs/evaluation.md](docs/evaluation.md) and [decision D9](docs/decisions.md).
+
+![Fragile work page (screenshot placeholder: added after the live scan)](docs/img/fragile-work.png)
 
 ## Privacy & guardrails
 
@@ -112,13 +139,17 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     inconclusive (open issue). S9 is deferred to Step 5. Decision D8
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 2 (6–9 Dec)** — knowledge engine:
-  - recency-weighted knowledge edges
-  - effective number of knowers K = 1/Σs²
-  - importance, and fragility F = I·min(1, max(0, 2−K))
-  - plain-language reasons
-  - greedy truck-factor team bus factor
-  - user-triggered cached scan with progress
-  - End check: deploy, then paste `forge eligibility` output; must still be eligible
+  - [x] recency-weighted knowledge edges
+  - [x] effective number of knowers K = 1/Σs²
+  - [x] importance, and fragility F = I·min(1, max(0, 2−K))
+  - [x] plain-language reasons
+  - [x] critical bus factor (R6) and greedy truck factor (R7)
+  - [x] eval against the ground truth, in CI ([evaluation](docs/evaluation.md))
+  - [x] Teamwork Graph / REST / fixture adapters, one contract test suite
+  - [x] user-triggered, cached, chunked scan with progress, resume and incremental rescan
+  - [x] "Fragile work" Custom UI page
+  - [ ] live parity in PAY (after the graph recheck) ([parity](docs/parity.md))
+  - [ ] End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 3 (10–13 Dec)** — understudy and handover:
   - understudy pick (personalized PageRank + same-team + workload)
   - consent loop (pledged / trained / declined)
@@ -190,10 +221,15 @@ forge deploy -e development --approve MAJOR_VERSION_RULE
 forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
 ```
 
-Today the app adds one Jira project page, **Understudy (spike)**. Its **Northwind check** button
-compares Teamwork Graph answers with the ground truth (expected vs found, PASS/FAIL, copyable
-Markdown). Below it is the curated-query spike. Every input is derived from the page context and
-the seed record, so there are no text fields.
+The app adds a Jira project page, **Understudy** (in a space's sidebar under Apps). It shows the
+Northwind sample team until you press **Scan**. The scan then reads that space's team as you,
+in batches with a progress bar, and caches the result for you alone. **Rescan changes**
+refetches only what changed.
+
+The Step 1 spike is the Jira global page **Understudy (spike)** (Apps in the top bar). Its
+**Northwind check** button compares Teamwork Graph answers with the ground truth (expected vs
+found, PASS/FAIL, copyable Markdown); on the global page it checks both PAY and NWPLAT. Below it
+is the curated-query spike.
 
 ## Development
 
@@ -201,8 +237,10 @@ the seed record, so there are no text fields.
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | `npm run build`                      | Type-check `src/` (what Forge bundles at deploy)                            |
 | `npm run typecheck`                  | Type-check `src/` and `tests/`                                              |
-| `npm run build:ui`                   | Build the Custom UI spike into `static/spike-ui/build` (run before deploy)  |
-| `npm run typecheck:ui`               | Type-check the Custom UI spike                                              |
+| `npm run build:ui`                   | Build the Understudy page into `static/ui/build` (run before every deploy)  |
+| `npm run typecheck:ui`               | Type-check the Understudy page                                              |
+| `npm run test:coverage`              | vitest with coverage; fails below 80% on `src/engine`                       |
+| `npm run eval [-- --check]`          | Score the engine against the ground truth; writes `docs/evaluation.md`      |
 | `npm run lint`                       | ESLint                                                                      |
 | `npm run format`                     | Prettier (write)                                                            |
 | `npm test`                           | vitest                                                                      |
@@ -223,7 +261,12 @@ src/engine/       graph snapshot types (graph.ts); scoring, bus factor, PageRank
 src/actions/      Rovo / MCP action handlers (empty)
 src/scan/         scheduled scan + async consumers (empty)
 src/llm/          retrieval, brief generation, citation check (empty)
-src/spike/        Step 1 spike: curated-query client + test page
+src/adapters/     GraphSource adapters: Teamwork Graph, REST, fixture
+src/app/          Understudy page backend (resolvers, sample mode)
+src/scan/         chunked scan job
+src/storage/      SQL migrations, scan store (SQL + KVS)
+src/spike/        Step 1 spike page
+static/ui/        Understudy page (Custom UI)
 static/ui/        Custom UI (later)
 seed/             Northwind spec, ground truth, seed/verify/reset CLI, MANUAL_STEPS.md
 tests/            vitest tests
