@@ -11,6 +11,9 @@ import type { ScanKey, ScanState, ScanStore, StoredReport } from '../scan/job';
 import type { DetailRow } from '../scan/split';
 import { ensureSchema } from './migrations';
 
+/** Rows cached before docs were attached to their items (7 Dec) have no `docs` or `ownF`. */
+const withDocs = (s: ItemScore): ItemScore => ({ ...s, docs: s.docs ?? [], ownF: s.ownF ?? s.F });
+
 const stateKey = (k: ScanKey) => `scan:${k.viewer}:${k.projectId}`;
 /** Rows per multi-row INSERT: far below the 1 MiB request limit for Northwind-sized rows. */
 const CHUNK = 40;
@@ -148,7 +151,7 @@ export class ForgeScanStore implements ScanStore {
       reused: Number(row.reused),
       report: {
         ...(JSON.parse(row.body) as Omit<StoredReport['report'], 'ranked'>),
-        ranked: items.rows.map((x) => JSON.parse(x.body) as ItemScore),
+        ranked: items.rows.map((x) => withDocs(JSON.parse(x.body) as ItemScore)),
       },
     };
   }

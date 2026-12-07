@@ -2,7 +2,8 @@
 // sole knower, and R6/R7 match docs/northwind.md and seed/ground-truth.json.
 import { describe, expect, it } from 'vitest';
 import truth from '../seed/ground-truth.json';
-import { analyzeTeam } from '../src/engine/analyze';
+import { allScores, analyzeTeam } from '../src/engine/analyze';
+import { liveConditions } from '../eval/live';
 import { northwind } from './helpers/build';
 
 const nw = (k: string) => `nw:item:${k}`;
@@ -24,7 +25,7 @@ describe('Northwind, against the ground truth', async () => {
   });
 
   it('labels every live tracked item as the ground truth does', () => {
-    const scored = new Map([...payments.ranked, ...platform.ranked].map((s) => [s.id, s]));
+    const scored = new Map([...allScores(payments), ...allScores(platform)].map((s) => [s.id, s]));
     for (const t of truth.items.filter((i) => i.live))
       expect({ id: t.id, label: scored.get(nw(t.id))?.label }).toEqual({
         id: t.id,
@@ -43,7 +44,7 @@ describe('Northwind, against the ground truth', async () => {
   });
 
   it('finds exactly the knowers of the ground truth (both follow R2)', () => {
-    const scored = new Map([...payments.ranked, ...platform.ranked].map((s) => [s.id, s]));
+    const scored = new Map([...allScores(payments), ...allScores(platform)].map((s) => [s.id, s]));
     const mismatches = truth.items
       .filter((t) => t.live)
       .filter((t) => {
@@ -90,8 +91,8 @@ describe('Northwind, against the ground truth', async () => {
 
   it('dampens Lena as a broadcaster and never counts her as a knower (R1, R2)', () => {
     expect(payments.broadcasters.map((b) => b.name)).toEqual(['Lena']);
-    for (const s of payments.ranked) expect(s.knowers.map((k) => k.name)).not.toContain('Lena');
-    const design = payments.ranked.find((s) => s.id === nw('retry-backoff-design'));
+    for (const s of allScores(payments)) expect(s.knowers.map((k) => k.name)).not.toContain('Lena');
+    const design = allScores(payments).find((s) => s.id === nw('retry-backoff-design'));
     expect(design?.knowers.map((k) => k.name)).toEqual(['Priya']);
     expect(design?.reason).toContain("documents 'Billing retries'");
   });
@@ -107,5 +108,30 @@ describe('Northwind, against the ground truth', async () => {
     );
     expect(later.ranked[0]?.id).toBe(nw('billing-retries'));
     expect(later.ranked[0]?.reason).toContain('due in 9 days');
+  });
+});
+
+describe('under live conditions (first live scan, 7 Dec)', () => {
+  it('keeps PAY-1 first with its design doc attached, 4 days later and without page comments', async () => {
+    const snap = liveConditions(await northwind('nw:team:payments'));
+    const r = analyzeTeam(snap);
+    const [top] = r.ranked;
+    expect(top?.id).toBe(nw('billing-retries'));
+    expect(top?.reason).toContain('due in 5 days');
+    expect(top?.docs.map((d) => d.title)).toEqual(['Retry backoff design']);
+    // The doc alone would outrank the epic here; the row carries the doc's F and says why.
+    expect(top?.docs[0]?.F).toBeGreaterThan(top?.ownF ?? 1);
+    expect(top?.F).toBe(top?.docs[0]?.F);
+    expect(top?.reason).toMatch(
+      /linked doc 'Retry backoff design': known only by Priya \(the doc is the riskier part/,
+    );
+    expect(r.ranked.some((s) => s.kind === 'page' && s.title === 'Retry backoff design')).toBe(
+      false,
+    );
+  });
+
+  it('keeps a page that documents nothing ranked as its own row', async () => {
+    const r = analyzeTeam(await northwind('nw:team:payments'));
+    expect(r.ranked.find((s) => s.title === 'Payments team onboarding')?.kind).toBe('page');
   });
 });

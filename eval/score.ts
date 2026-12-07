@@ -1,5 +1,5 @@
 // Scores engine reports against seed/ground-truth.json (quality bar 3). Pure: no IO.
-import type { ItemScore, TeamReport } from '../src/engine/analyze';
+import { allScores, type ItemScore, type TeamReport } from '../src/engine/analyze';
 
 export interface TruthItem {
   id: string;
@@ -36,6 +36,7 @@ export interface Thresholds {
   knowerMatch: number;
   reasonChecks: number;
   standaloneRanked: number;
+  liveTop1: number;
 }
 
 /** Proposed in docs/evaluation.md. The bus factors must match exactly. */
@@ -49,6 +50,7 @@ export const THRESHOLDS: Thresholds = {
   knowerMatch: 1,
   reasonChecks: 1,
   standaloneRanked: 1,
+  liveTop1: 1,
 };
 
 export interface Check {
@@ -121,10 +123,13 @@ export function evaluate(
   reports: Record<string, TeamReport>,
   truth: Truth,
   standalone: readonly StandaloneItem[] = [],
+  /** The same teams under live conditions (see eval/run.ts); top-1 must hold there too. */
+  liveLike: Record<string, TeamReport> = {},
   th = THRESHOLDS,
 ): Evaluation {
+  // Pages attached to an item are scored on their own, so the truth's page rows still check.
   const all: ItemScore[] = Object.values(reports)
-    .flatMap((r) => r.ranked)
+    .flatMap((r) => allScores(r))
     .sort((a, b) => b.F - a.F || a.title.localeCompare(b.title));
   const byKey = new Map(all.map((s) => [keyOf(s.id), s]));
   const live = truth.items.filter((i) => i.live);
@@ -137,16 +142,19 @@ export function evaluate(
   const pf = precisionRecall(ranked, fragile, fragile.size);
 
   // Top-1 per team.
-  const top1 = Object.entries(reports).map(([team, r]) => {
-    const want = live
-      .filter((i) => i.team === team && i.fragility === 'high')
-      .sort(
-        (a, b) =>
-          Number(b.goalLinked) - Number(a.goalLinked) ||
-          (a.dueOffsetDays ?? 99) - (b.dueOffsetDays ?? 99),
-      )[0]?.id;
-    return { team, want, got: r.ranked[0] ? keyOf(r.ranked[0].id) : undefined };
-  });
+  const top1Of = (rs: Record<string, TeamReport>) =>
+    Object.entries(rs).map(([team, r]) => {
+      const want = live
+        .filter((i) => i.team === team && i.fragility === 'high')
+        .sort(
+          (a, b) =>
+            Number(b.goalLinked) - Number(a.goalLinked) ||
+            (a.dueOffsetDays ?? 99) - (b.dueOffsetDays ?? 99),
+        )[0]?.id;
+      return { team, want, got: r.ranked[0] ? keyOf(r.ranked[0].id) : undefined };
+    });
+  const top1 = top1Of(reports);
+  const liveTop1 = top1Of(liveLike);
 
   const labelHits = live.filter((i) => byKey.get(i.id)?.label === i.fragility).length;
   const knowerMismatches = live
@@ -257,6 +265,12 @@ export function evaluate(
       standalone.length ? standaloneOk.length / standalone.length : 1,
       th.standaloneRanked,
       `${standaloneOk.length}/${standalone.length} live items without an epic`,
+    ),
+    check(
+      'Top-1 under live conditions',
+      liveTop1.length ? liveTop1.filter((t) => t.want === t.got).length / liveTop1.length : 0,
+      th.liveTop1,
+      liveTop1.map((t) => `${t.team}: ${t.got} (expected ${t.want})`).join('; '),
     ),
   ];
   return {

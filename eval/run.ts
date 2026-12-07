@@ -10,6 +10,7 @@ import type { GraphSnapshot } from '../src/engine/graph';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { collectSnapshot } from '../src/scan/collect';
 import { evaluate, keyOf, type StandaloneItem, type Truth } from './score';
+import { liveConditions } from './live';
 import { toMarkdown } from './report';
 
 /** The seed date: offsets make any date work; a fixed one keeps the report byte-stable. */
@@ -19,6 +20,7 @@ const OUT = 'docs/evaluation.md';
 async function main(): Promise<boolean> {
   const truth = truthJson as unknown as Truth & { teams: { key: string }[] };
   const reports: Record<string, TeamReport> = {};
+  const liveLike: Record<string, TeamReport> = {};
   const standalone: StandaloneItem[] = [];
   for (const t of truth.teams) {
     const src = new FixtureGraphSource(fixture as GraphSnapshot, REFERENCE);
@@ -28,12 +30,13 @@ async function main(): Promise<boolean> {
       { fetchedAt: REFERENCE.toISOString(), referenceDate: src.referenceDate },
     );
     reports[t.key] = analyzeTeam(snap, DEFAULT_SETTINGS);
+    liveLike[t.key] = analyzeTeam(liveConditions(snap), DEFAULT_SETTINGS);
     const teamSpaces = new Set(snap.teams.find((x) => x.id === snap.scope.teamId)?.spaceIds);
     for (const w of snap.workItems)
       if (w.kind === 'workItem' && !w.parentId && w.status !== 'done' && teamSpaces.has(w.spaceId))
         standalone.push({ key: keyOf(w.id), team: t.key });
   }
-  const result = evaluate(reports, truth, standalone);
+  const result = evaluate(reports, truth, standalone, liveLike);
   const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS);
 
   for (const c of result.checks)

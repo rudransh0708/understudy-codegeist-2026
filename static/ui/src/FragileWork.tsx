@@ -23,7 +23,17 @@ const panel = xcss({
   flex: '1 1 0',
 });
 
+// Keeps the label chip and the number on one line, whatever the column width.
+const noWrap = xcss({ whiteSpace: 'nowrap', minWidth: '7.5rem' });
+
 const LABEL = { high: 'removed', medium: 'moved', low: 'default' } as const;
+
+const docLine = (d: ItemScore) =>
+  `+ linked doc · ${d.title} · ${
+    d.knowers.length === 1
+      ? `only ${d.knowers[0]?.name}`
+      : d.knowers.map((k) => k.name).join(', ') || 'no knower'
+  } · F ${d.F.toFixed(2)}`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -81,11 +91,11 @@ function Sources({ report, reused }: { report: TeamReport; reused: number }) {
 const head = {
   cells: [
     { key: 'item', content: 'Item', width: 22 },
-    { key: 'f', content: 'Fragility F', width: 10 },
+    { key: 'f', content: 'Fragility F', width: 12 },
     { key: 'k', content: 'K', width: 5 },
     { key: 'knowers', content: 'Knowers', width: 10 },
     { key: 'i', content: 'Importance', width: 8 },
-    { key: 'reason', content: 'Why', width: 45 },
+    { key: 'reason', content: 'Why', width: 43 },
   ],
 };
 
@@ -94,15 +104,28 @@ const row = (s: ItemScore) => ({
   cells: [
     {
       key: 'item',
-      content: <Text weight="medium">{s.key ? `${s.key} · ${s.title}` : s.title}</Text>,
+      content: (
+        <Stack space="space.050">
+          <Text weight="medium">{s.key ? `${s.key} · ${s.title}` : s.title}</Text>
+          {s.docs.map((d) => (
+            <Text key={d.id} size="small" color="color.text.subtle">
+              {docLine(d)}
+            </Text>
+          ))}
+        </Stack>
+      ),
     },
     {
       key: 'f',
       content: (
-        <Inline space="space.075" alignBlock="center">
-          <Lozenge appearance={LABEL[s.label]}>{s.label}</Lozenge>
-          <Text>{s.F.toFixed(2)}</Text>
-        </Inline>
+        <Box xcss={noWrap}>
+          <Inline space="space.075" alignBlock="center">
+            <Lozenge appearance={LABEL[s.label]} maxWidth="none">
+              {s.label}
+            </Lozenge>
+            <Text>{s.F.toFixed(2)}</Text>
+          </Inline>
+        </Box>
       ),
     },
     { key: 'k', content: s.K.toFixed(2) },

@@ -4,6 +4,11 @@
 //
 // One sole knower (K ≈ 1) keeps all of I; two equal knowers (K = 2) bring F to 0. Ties break on
 // I, then K, then title, then id, so the same snapshot always gives the same list.
+//
+// A page that documents a ranked item is not a row of its own: it is attached to that item
+// (`docs`), and the row ranks by the riskier of the two. A design doc and its epic are one piece
+// of work; ranking the doc above the epic it explains would mislead. Pages that document nothing
+// live in this team's list keep their own rows.
 import {
   classicTruckFactor,
   criticalBusFactor,
@@ -13,7 +18,7 @@ import {
 } from './busfactor';
 import { importanceOf, round, type Importance, type ImportanceFactor } from './importance';
 import { findBroadcasters, knowledgeOf, type Knowledge } from './knowledge';
-import { buildReasons, displayNames } from './reasons';
+import { buildReasons, displayNames, list } from './reasons';
 import { buildScope, type Unit } from './scope';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
 import type { Snapshot, SnapshotMeta } from './types';
@@ -26,7 +31,10 @@ export interface ItemScore {
   title: string;
   kind: Unit['kind'];
   rank: number;
+  /** The row's fragility: the higher of its own and its attached docs'. */
   F: number;
+  /** The item's own fragility, before its docs. */
+  ownF: number;
   label: FragilityLabel;
   I: number;
   K: number;
@@ -36,6 +44,8 @@ export interface ItemScore {
   factors: ImportanceFactor[];
   reasons: string[];
   reason: string;
+  /** Pages that document this item, scored on their own (rank = this row's rank). */
+  docs: ItemScore[];
 }
 
 export interface TeamReport {
@@ -53,6 +63,10 @@ export interface TeamReport {
   excludedEdges: number;
   meta: SnapshotMeta;
 }
+
+/** Every scored unit, rows and their attached docs, in rank order. */
+export const allScores = (r: Pick<TeamReport, 'ranked'>): ItemScore[] =>
+  r.ranked.flatMap((s) => [s, ...s.docs]);
 
 export const fragility = (I: number, K: number) => I * Math.min(1, Math.max(0, 2 - K));
 
@@ -124,6 +138,7 @@ export function analyzeTeam(
       kind: u.kind,
       rank: 0,
       F: round(F),
+      ownF: round(F),
       label: labelOf(F, settings),
       I: imp.I,
       K: round(k.K, 2),
@@ -140,9 +155,11 @@ export function analyzeTeam(
       factors: imp.factors,
       reasons: reasons.parts,
       reason: reasons.text,
-    } satisfies ItemScore;
+      docs: [],
+    } satisfies ItemScore as ItemScore;
   });
-  scored.sort(
+  const rows = attachDocs(scored, scope.units, settings);
+  rows.sort(
     (a, b) =>
       b.F - a.F ||
       b.I - a.I ||
@@ -150,7 +167,10 @@ export function analyzeTeam(
       a.title.localeCompare(b.title) ||
       a.id.localeCompare(b.id),
   );
-  scored.forEach((s, i) => (s.rank = i + 1));
+  rows.forEach((s, i) => {
+    s.rank = i + 1;
+    for (const d of s.docs) d.rank = i + 1;
+  });
 
   const members = scope.members.map((m) => ({ id: m.id, name: nameOf(m.id) }));
   const busUnits: BusUnit[] = live
@@ -169,6 +189,7 @@ export function analyzeTeam(
   const critical = criticalBusFactor(members, busUnits);
   const classic = classicTruckFactor(members, busUnits);
   const byId = new Map(scored.map((s) => [s.id, s]));
+
   return {
     team: { id: scope.team.id, name: scope.team.name },
     referenceDate,
@@ -178,7 +199,7 @@ export function analyzeTeam(
       criticalDueDays: settings.criticalDueDays,
       overloadCap: settings.overloadCap,
     },
-    ranked: scored,
+    ranked: rows,
     critical: { ...critical, sentence: criticalSentence(scope.team.name, critical, byId) },
     classic,
     contrast: contrastSentence(scope.team.name, critical, classic, byId),
@@ -186,6 +207,50 @@ export function analyzeTeam(
     excludedEdges: scope.excludedEdges,
     meta: snapshot.meta,
   };
+}
+
+/** Folds each page that documents a ranked item into that item's row (the most important one). */
+function attachDocs(
+  scored: ItemScore[],
+  units: readonly Unit[],
+  settings: EngineSettings,
+): ItemScore[] {
+  const byId = new Map(scored.map((s) => [s.id, s]));
+  const unitById = new Map(units.map((u) => [u.id, u]));
+  const attached = new Set<string>();
+  for (const s of scored) {
+    if (s.kind !== 'page') continue;
+    const host = (unitById.get(s.id)?.documents ?? [])
+      .map((id) => byId.get(id))
+      .filter((h): h is ItemScore => !!h && h.kind !== 'page')
+      .sort((a, b) => b.I - a.I || a.id.localeCompare(b.id))[0];
+    if (!host) continue;
+    host.docs.push(s);
+    attached.add(s.id);
+  }
+  const rows = scored.filter((s) => !attached.has(s.id));
+  for (const row of rows) {
+    if (!row.docs.length) continue;
+    row.docs.sort((a, b) => b.F - a.F || a.id.localeCompare(b.id));
+    const parts = row.docs.map((d) => {
+      const names = list(d.knowers.map((k) => k.name));
+      const who = !d.knowers.length
+        ? 'nobody holds a knower’s share'
+        : d.knowers.length === 1
+          ? `known only by ${names}`
+          : `known by ${names}`;
+      return `linked doc '${d.title}': ${who}`;
+    });
+    const top = row.docs[0] as ItemScore;
+    if (top.F > row.ownF) {
+      row.F = top.F;
+      row.label = labelOf(top.F, settings);
+      parts[0] += ` (the doc is the riskier part: F ${top.F.toFixed(2)} vs ${row.ownF.toFixed(2)} for the item)`;
+    }
+    row.reasons = [...row.reasons, ...parts];
+    row.reason = row.reasons.join(' · ');
+  }
+  return rows;
 }
 
 /** "billing retries, linked to goal …, due in 9 days": the stalled unit and why it matters. */

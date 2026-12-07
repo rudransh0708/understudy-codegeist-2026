@@ -169,7 +169,9 @@ describe('Teamwork Graph adapter on a simulated Northwind site', () => {
     expect(snap.meta.fallbacks.find((f) => f.signal === 'page comments')?.reason).toMatch(
       /unavailable: Confluence comments: HTTP 403/,
     );
-    expect(r.ranked.slice(0, 4).map((s) => s.title)).toContain('Retry backoff design');
+    const pay1 = r.ranked.find((s) => s.key === 'PAY-1');
+    expect(r.ranked[0]).toBe(pay1);
+    expect(pay1?.docs.map((d) => d.title)).toEqual(['Retry backoff design']);
   });
 
   it('survives the intermittent failure seen live (70% of graph calls failing)', async () => {
