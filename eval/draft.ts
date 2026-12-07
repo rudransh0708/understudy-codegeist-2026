@@ -1,0 +1,217 @@
+// Scores DRAFT on recorded model outputs (never the live LLM) and the one write's idempotency,
+// through the same code the app runs: briefInputFrom → generateBrief, and HandoverService.
+import { readdirSync, readFileSync } from 'node:fs';
+import { HandoverService } from '../src/app/handover';
+import { allScores, type TeamReport } from '../src/engine/analyze';
+import { picksForReport } from '../src/engine/pick';
+import type { EngineSettings } from '../src/engine/settings';
+import type { Snapshot } from '../src/engine/types';
+import { generateBrief, MIN_OVERLAP, overlap } from '../src/llm/brief';
+import { recordedModel, type Recording } from '../src/llm/recorded-model';
+import { briefInputFrom } from '../src/llm/retrieve';
+import { MemoryBriefs, MemoryConsents, MemoryPlans } from '../tests/helpers/memory-handover';
+import { MemoryStore } from '../tests/helpers/memory-store';
+import type { Check } from './score';
+
+export const DRAFT_THRESHOLDS = { citations: 1, missingNoted: 1, briefs: 1, idempotency: 1 };
+const DIR = 'tests/fixtures/briefs';
+
+export interface BriefCase {
+  unit: string;
+  provenance: string;
+  attempts: number;
+  proposed: number;
+  shown: number;
+  shownVerified: number;
+  dropped: string[];
+  /** The shown brief states every missing source (null: nothing was missing). */
+  missingNoted: boolean | null;
+  /** Whether the model also said so in its own text (informational). */
+  modelNoted: boolean | null;
+  costUsd: number;
+}
+
+export interface WriteCase {
+  name: string;
+  pass: boolean;
+  detail: string;
+}
+
+export interface DraftEvaluation {
+  checks: Check[];
+  briefs: BriefCase[];
+  writes: WriteCase[];
+  pass: boolean;
+}
+
+const check = (name: string, hit: number, of: number, threshold: number, detail: string): Check => {
+  const value = of ? Math.round((hit / of) * 100) / 100 : 1;
+  return { name, value, threshold, pass: value >= threshold, detail: `${hit}/${of}. ${detail}` };
+};
+
+async function briefCases(teams: Record<string, { snap: Snapshot }>): Promise<BriefCase[]> {
+  const out: BriefCase[] = [];
+  for (const f of readdirSync(DIR)
+    .filter((x) => x.endsWith('.json'))
+    .sort()) {
+    const rec = JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as Recording;
+    const snap = Object.values(teams).find((t) =>
+      t.snap.workItems.some((w) => w.id === rec.unit),
+    )?.snap;
+    if (!snap) throw new Error(`${f}: ${rec.unit} is not in the fixture`);
+    const { input } = briefInputFrom(snap, rec.unit, '');
+    const r = await generateBrief(recordedModel(rec), input);
+    const comments = new Map(input.comments.map((c) => [c.id, c.text]));
+    const shown = r.brief?.decisions ?? [];
+    // Re-verified here, independently of the verifier that chose them.
+    const verified = shown.filter((d) => {
+      const c = comments.get(d.commentId);
+      return c !== undefined && overlap(d.text, c) >= MIN_OVERLAP;
+    });
+    const text = r.brief
+      ? [r.brief.summary, ...r.brief.openQuestions, ...r.brief.risks].join(' ').toLowerCase()
+      : '';
+    out.push({
+      unit: rec.unit,
+      provenance: rec.provenance.startsWith('synthetic') ? 'synthetic' : rec.provenance,
+      attempts: r.attempts.length,
+      proposed: r.attempts.reduce((n, a) => n + a.dropped.length, 0) + shown.length,
+      shown: shown.length,
+      shownVerified: verified.length,
+      dropped: r.attempts.flatMap((a) => a.dropped.map((d) => d.why)),
+      missingNoted: input.missing.length
+        ? input.missing.every((m) => r.brief?.notIncluded.includes(m) ?? false)
+        : null,
+      modelNoted: input.missing.length ? /not (yet )?included/.test(text) : null,
+      costUsd: r.costUsd,
+    });
+  }
+  return out;
+}
+
+/** The one write through HandoverService, on a lead's stored scan of the fixture. */
+async function writeCases(
+  team: { snap: Snapshot; report: TeamReport },
+  settings: EngineSettings,
+  now: string,
+): Promise<WriteCase[]> {
+  const report = structuredClone(team.report);
+  const picks = picksForReport(team.snap, report.ranked, { settings, now });
+  for (const row of report.ranked) row.pick = picks[row.id];
+  // The fixture has no Jira keys; on the seeded site this epic is PAY-1 (docs/parity.md).
+  const billing = report.ranked.find((r) => r.id === 'nw:item:billing-retries');
+  if (billing) billing.key = 'PAY-1';
+  const project = { id: 'eval', key: 'PAY' };
+  const scans = new MemoryStore();
+  await scans.putReport(
+    { viewer: 'lead', projectId: project.id },
+    {
+      scanId: 'eval',
+      report,
+      reused: 0,
+      sample: false,
+    },
+  );
+  const plans = new MemoryPlans();
+  let clock = new Date(now);
+  const svc = new HandoverService({
+    scans,
+    consents: new MemoryConsents(),
+    plans,
+    briefs: new MemoryBriefs(),
+    model: () => Promise.reject(new Error('no model in the write eval')),
+    description: async () => '',
+    now: () => clock,
+  });
+  const unit = 'nw:item:billing-retries';
+  const row = allScores(report).find((s) => s.id === unit);
+  const best = row?.pick?.candidates.find((c) => c.status === 'eligible');
+  const backup = best?.id ?? '';
+  const create = (who = backup) => svc.createPlan('lead', project, unit, who);
+  const cases: WriteCase[] = [];
+  const add = (name: string, pass: boolean, detail: string) => cases.push({ name, pass, detail });
+
+  const first = await create();
+  add(
+    'First request creates the plan',
+    first.status === 'created',
+    `${first.status === 'error' ? first.error : first.status}; ${plans.rows.size} row`,
+  );
+  const again = await create();
+  add(
+    'The same request again says "already done"',
+    again.status === 'already done' && plans.rows.size === 1,
+    `${again.status}; ${plans.rows.size} row`,
+  );
+  clock = new Date(clock.getTime() + 86_400_000);
+  plans.raceOnce = true;
+  const race = await create();
+  add(
+    'A lost insert race is "already done" only because the row exists',
+    race.status === 'already done' && plans.rows.size === 2,
+    `${race.status}; ${plans.rows.size} rows (next day, the other insert won)`,
+  );
+  const over = row?.pick?.candidates.find((c) => c.status !== 'eligible');
+  const refused = await create(over?.id ?? 'nw:person:nobody');
+  add(
+    'An ineligible backup is refused and nothing is written',
+    refused.status === 'error' && plans.rows.size === 2,
+    `${refused.status}; ${plans.rows.size} rows`,
+  );
+  add(
+    'The plan carries the backup, steps, requester and time',
+    first.status === 'created' &&
+      first.plan.steps.length >= 3 &&
+      first.plan.requestedBy === 'lead' &&
+      first.plan.backupName === best?.name,
+    first.status === 'created'
+      ? `${first.plan.id.split('|')[0]} → ${first.plan.backupName}, ${first.plan.steps.length} steps`
+      : 'no plan',
+  );
+  return cases;
+}
+
+export async function evaluateDraft(
+  teams: Record<string, { snap: Snapshot; report: TeamReport }>,
+  settings: EngineSettings,
+  now: string,
+  th = DRAFT_THRESHOLDS,
+): Promise<DraftEvaluation> {
+  const briefs = await briefCases(teams);
+  const payments = teams.payments;
+  if (!payments) throw new Error('no payments team');
+  const writes = await writeCases(payments, settings, now);
+  const sum = (f: (b: BriefCase) => number) => briefs.reduce((n, b) => n + f(b), 0);
+  const noted = briefs.filter((b) => b.missingNoted !== null);
+  const checks = [
+    check(
+      'Brief citations shown that verify',
+      sum((b) => b.shownVerified),
+      sum((b) => b.shown),
+      th.citations,
+      'Every decision shown cites a comment that exists and shares ≥ 30% of its terms.',
+    ),
+    check(
+      'Briefs that say what is not included',
+      noted.filter((b) => b.missingNoted).length,
+      noted.length,
+      th.missingNoted,
+      'Stated by the app from retrieval; linked pages arrive in Step 4.',
+    ),
+    check(
+      'Recordings that yield a brief',
+      briefs.filter((b) => b.shown > 0).length,
+      briefs.length,
+      th.briefs,
+      'Within the one retry.',
+    ),
+    check(
+      'Handover plan write rules',
+      writes.filter((w) => w.pass).length,
+      writes.length,
+      th.idempotency,
+      'Idempotent by row existence (D5).',
+    ),
+  ];
+  return { checks, briefs, writes, pass: checks.every((c) => c.pass) };
+}

@@ -79,6 +79,9 @@ describe('citation verification', () => {
     ]);
     expect(r.costUsd).toBeCloseTo(0.006728, 6);
     expect(r.brief?.summary).toContain("'Retry backoff design' is not included");
+    expect(r.brief?.notIncluded).toEqual([
+      "the linked Confluence page 'Retry backoff design' (page content arrives in Step 4)",
+    ]);
   });
 
   it('retries once when every citation fails, with the errors', async () => {
@@ -89,6 +92,9 @@ describe('citation verification', () => {
     expect(r.brief?.decisions).toHaveLength(2);
     expect(r.inputTokens).toBe(812 + 1010);
     expect(r.costUsd).toBeCloseTo(0.007624, 6);
+    // The model forgot the runbook page; the app still states it.
+    expect(r.brief?.summary).not.toMatch(/not included/);
+    expect(r.brief?.notIncluded[0]).toMatch(/'Ledger reconciliation runbook'/);
   });
 
   it('gives up after two failed attempts', async () => {

@@ -87,6 +87,11 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
       {b && (
         <>
           <Text>{b.summary}</Text>
+          {b.notIncluded.map((m) => (
+            <Text key={m} color="color.text.subtle">
+              Not included: {m}.
+            </Text>
+          ))}
           <Stack space="space.075">
             <Text weight="bold">Decisions & why</Text>
             {b.decisions.length === 0 && (

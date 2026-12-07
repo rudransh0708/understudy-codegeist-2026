@@ -3,7 +3,8 @@
 //
 // 1. Retrieve: the item, its child items and every comment on them (the scan's graph data, plus
 //    the description from Jira REST). Linked Confluence pages arrive with the Step 4 scopes;
-//    until then the input says so and the brief must say the page is not included.
+//    until then the input says so, and the brief's `notIncluded` states it whatever the model
+//    writes.
 // 2. Generate: one forced tool call (`submit_brief`) with a strict schema. The request schema
 //    has no response_format, so the schema is enforced as a tool call
 //    (https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/).
@@ -25,6 +26,8 @@ export interface Brief {
   decisions: { text: string; commentId: string }[];
   openQuestions: string[];
   risks: string[];
+  /** What the brief could not see, stated by the app from retrieval, never left to the model. */
+  notIncluded: string[];
 }
 
 export interface Dropped {
@@ -161,7 +164,7 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
   if (errors.length) return { ok: false, errors, dropped: [], citations: 0 };
 
   const comments = new Map(input.comments.map((c) => [c.id, c]));
-  const kept: Brief['decisions'] = [];
+  const kept: { text: string; commentId: string }[] = [];
   const dropped: Dropped[] = [];
   for (const d of v.decisions ?? []) {
     const text = typeof d?.text === 'string' ? d.text.trim() : '';
@@ -192,6 +195,7 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
       decisions: kept,
       openQuestions: v.openQuestions as string[],
       risks: v.risks as string[],
+      notIncluded: input.missing,
     },
     dropped,
     citations,
