@@ -89,6 +89,8 @@ rules:
       member who knows the most importance weight of the team's live items until more than 50% of
       that weight has no remaining knower. Weight = base + goalLinked + dueSoon (importanceWeights).
       Reported, not designed for: the data is not shaped to hit any value.
+  - id: R9-understudy-is-new
+    text: An understudy is someone who does not know the item yet. Its current knowers already count as cover, so they are never picked as its backup.
   - id: R8-no-role-signals
     text: Space roles, permissions, project leadership, followers/watchers and views are never knowledge signals. Only created, assigned, edited, commented and goal-owner edges count. Goal updates are context, not knowledge edges. Priya's Administrator role in PAY/NWPLAT (for reset), the admin's goal update and the admin as goal follower must not change any score.
 
@@ -328,8 +330,9 @@ epics:
       reason: >-
         Ali owns two children and Priya one, so Ali dominates and K ≈ 1.6 (comments don't count
         toward K). One and a half knowers on low-stakes work (due in 40 days, no goal) is medium.
-        Ali is overloaded (R3) and Priya is the sole knower of Billing retries, so the pick is Sam:
-        same team, and a doer on live Payments work.
+        Priya already knows it, and a backup must be someone who doesn't yet (R9); Ali is
+        overloaded (R3) anyway and Lena is comment-only (R2). So the pick is Sam: same team, and a
+        doer on live Payments work.
 
   - id: settlement-reports
     space: PAY

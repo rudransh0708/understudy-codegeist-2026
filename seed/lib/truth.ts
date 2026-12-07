@@ -220,8 +220,8 @@ export function buildGroundTruth(spec: Spec): GroundTruth {
       errors.push(`${id}: high fragility needs exactly one knower on live work`);
     if (!live && x.fragility !== 'low') errors.push(`${id}: work that is not live must be low`);
     if (x.understudy !== null) {
-      if (knowers.length === 1 && knowers[0] === x.understudy)
-        errors.push(`${id}: understudy is the only knower`);
+      // R9: a backup is someone who doesn't know the item yet; knowers are already cover.
+      if (knowers.includes(x.understudy)) errors.push(`${id}: understudy is already a knower (R9)`);
       if (overloaded.has(x.understudy)) errors.push(`${id}: understudy is overloaded (R3)`);
       if (!doers.has(x.understudy)) errors.push(`${id}: understudy is comment-only (R2)`);
     } else if (x.fragility !== 'low') errors.push(`${id}: ${x.fragility} item needs an understudy`);
