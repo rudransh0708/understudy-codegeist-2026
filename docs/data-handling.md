@@ -101,8 +101,8 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** Every deployed version, 3.1.0 through **5.3.0**,, **development**
-environment, checked **2026-12-04** with `forge eligibility`. 5.0.0 is the first version with the
+**Result: eligible.** Every deployed version, 3.1.0 through **5.5.0**, **development**
+environment, checked **2026-12-04** and **2026-12-07** with `forge eligibility`. 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
 > The version of your app [4.0.0] that's deployed to [development] is eligible for the Runs on
@@ -122,16 +122,17 @@ is stored and processed on Atlassian's platform.
   its effect on eligibility. Anything that would break eligibility needs the project owner's
   approval and a decision in [decisions.md](decisions.md) first.
 
-| Date       | Version | Environment | `forge eligibility` result                                  |
-| ---------- | ------- | ----------- | ----------------------------------------------------------- |
-| 2026-12-03 | 3.1.0   | development | Eligible                                                    |
-| 2026-12-03 | 3.2.0   | development | Eligible                                                    |
-| 2026-12-03 | 4.0.0   | development | Eligible                                                    |
-| 2026-12-03 | 4.1.0   | development | Eligible                                                    |
-| 2026-12-04 | 5.0.0   | development | Eligible                                                    |
-| 2026-12-04 | 5.1.0   | development | Eligible                                                    |
-| 2026-12-04 | 5.2.0   | development | Eligible                                                    |
-| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`) |
+| Date       | Version | Environment | `forge eligibility` result                                                   |
+| ---------- | ------- | ----------- | ---------------------------------------------------------------------------- |
+| 2026-12-03 | 3.1.0   | development | Eligible                                                                     |
+| 2026-12-03 | 3.2.0   | development | Eligible                                                                     |
+| 2026-12-03 | 4.0.0   | development | Eligible                                                                     |
+| 2026-12-03 | 4.1.0   | development | Eligible                                                                     |
+| 2026-12-04 | 5.0.0   | development | Eligible                                                                     |
+| 2026-12-04 | 5.1.0   | development | Eligible                                                                     |
+| 2026-12-04 | 5.2.0   | development | Eligible                                                                     |
+| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                  |
+| 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables) |
 
 ### Planned modules (Step 1C onward): what the docs say
 

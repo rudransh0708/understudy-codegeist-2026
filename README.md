@@ -187,16 +187,28 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
   apps → Details → Tools); until then, Atlassian's consent screen offers no site. The test is
   planned for Step 5, with the production deploy and an organization-only sharing link (S9,
   deferred). Rovo agents inside Atlassian don't depend on this.
-- **Open platform issue: intermittent Teamwork Graph errors.** Since our v5.0.0 upgrade
-  (4 Dec), most of the app's graph calls fail at random with "not permitted to query this
-  organization". The same queries work as the user directly. It has been reported to Atlassian,
-  and we recheck it before Step 2. Meanwhile, every fallback to REST is logged (D3)
-  ([details](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
+- **Resilient to graph outages.** From 4 to 7 Dec most of the app's graph calls failed at random
+  ("not permitted to query this organization"). The cause was on Atlassian's side and it
+  cleared without a change from us
+  ([record](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
+  If it happens again, the scan still finishes: each failed call falls back to REST where
+  REST has the data, and the page shows the fallbacks with their request ids (D3).
+- **Page comments are missing until Step 4.** They need a Confluence scope that comes with
+  the Step 4 major upgrade. Until then, the page says they are unavailable.
 - **The Teamwork Graph can't be called from background jobs** (queue consumers or scheduled
   triggers: 401 `AUTH_TYPE_UNAVAILABLE`). Graph scans run only when a user triggers them, and
   scheduled refreshes use REST (S2, S3, D1).
 - **Large teams need a chunked scan.** One call fits about 90 graph requests, so a team 10× the
   size of Northwind takes several calls (S1).
+
+## Demo checklist
+
+Before recording or a live demo:
+
+1. `npm run seed:refresh-dates`: the seeded due dates were set relative to 3 Dec and drift
+   (PAY-1 was "due in 9 days" at the seed and "due in 5 days" on 7 Dec).
+2. `npm run seed:verify`: Northwind must read back as specified.
+3. In PAY, open **Understudy** and press **Full rescan**, so the page shows today's numbers.
 
 ## Getting started
 

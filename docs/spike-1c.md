@@ -886,9 +886,19 @@ Still intermittent, so B is ruled out:
 
 ## Open issue: intermittent "not permitted to query this organization"
 
-**Status: reported to Atlassian ([draft post](atlassian-report-twg.md)); recheck before Step 2**
-with the probe and the Northwind check in PAY and NWPLAT. The plan, the decisions and the Step 2
-scope are unchanged: graph first, with the logged REST fallback (D3) while the issue is open.
+**Status: resolved 2026-12-07, cause unknown, Atlassian-side.** We changed nothing. On v5.5.0
+the recheck passed:
+
+- probe at 08:22:45Z: 3/3 ok;
+- Northwind check on the global spike page at 08:23:09Z: 18 PASS, 0 FAIL (PAY and NWPLAT).
+
+The live PAY scan that followed took 77% of its signals from the graph. The rest were the REST
+fields the graph doesn't have, and no graph call fell back ([parity](parity.md)). The report
+([draft post](atlassian-report-twg.md)) and the notes below are kept for reference. If the
+errors come back, the scan already survives them: each failed call falls back and is logged
+with its request ids (D3).
+
+The original record follows.
 
 - **Symptom.** Since the v5.0.0 major upgrade (2026-12-04 ~10:35Z), most of the app's
   `requestTeamworkGraph` calls (as the user) fail with `User is not permitted to query this

@@ -23,8 +23,8 @@ queries.
 **Current step:** Step 2 — knowledge engine
 
 Step 1 is done (tags `step-1a-done`, `step-1b-done`, `step-1c-done`, `step-1-done`).
-**Before Step 2:** recheck the open Teamwork Graph issue (spike probe + Northwind check in PAY
-and NWPLAT; [spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)). Every step from here on must meet
+The Teamwork Graph issue of 4 Dec was resolved Atlassian-side on 7 Dec (recheck 18/18;
+[spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)). Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
 ## Project

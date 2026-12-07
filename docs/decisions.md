@@ -300,6 +300,18 @@ listed so it can be reviewed.
 as knowers. Its generator now applies R2 too. So Ali is no longer a fraud-rules knower, and
 absence B now stalls Fraud rules v2. Knower match must be exactly 1.0.
 
+**Docs attached to their item (added 7 Dec, after live run 1).** A page that documents a live
+ranked item of the team is not a row of its own. It is attached to that item's row, or to the
+most important one if it documents several. The row's F is the higher of the item's own F and
+its docs' F, and the reason names the doc and its knowers. Pages that document nothing keep their
+own rows. The eval still scores and labels every page on its own. Cause and evidence:
+[parity.md](parity.md).
+
+**Open: should comments count toward K?** Comments never make a knower (R2), but their weight
+raises K. That made "only Priya" PAY-1 look less fragile live (K 1.15). Measured on the eval:
+with K from non-comment edges only, every check still passes, but Chargebacks moves from low
+to medium (F 0.047 → 0.064; label accuracy 1 → 0.947). Undecided; nothing is changed yet.
+
 **Adapters (D2, D3).**
 
 - `JiraWorkItem` has no parent, priority, links, `updated` or creator field, so Jira REST

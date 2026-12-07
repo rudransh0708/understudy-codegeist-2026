@@ -71,6 +71,11 @@ Every row has its full reason in the YAML. `npm run truth:build` re-derives the 
 lists, workload and bus factors from the raw touches. It fails if a hand-written expectation
 disagrees. A knower needs a created, assigned or edited touch: comments never make one (R2).
 
+On the page, a design doc or runbook that documents an epic sits on that epic's row (for
+example "+ linked doc · Retry backoff design · only Priya"), and the row ranks by the riskier of
+the two. Pages that document nothing have their own rows. The ground truth still labels each
+page.
+
 The tracked items are epics and pages. Understudy also ranks live work items that have no epic
 (Ali's small PAY tasks, all low). They don't count towards R6 or R7, which are defined on the
 tracked items.
@@ -130,8 +135,8 @@ in-team cover. Tests show the consistency check rejects both.
 - **Dates move.**
   - Due dates were resolved against the seed date (2026-12-03), so they will be overdue during
     judging. The engine treats overdue live work as urgent.
-  - `npm run seed:refresh-dates` re-anchors them to today, for example before recording the
-    video.
+  - `npm run seed:refresh-dates` re-anchors them to today. Run it before recording (see the
+    README's demo checklist).
   - The fixture and sample mode keep offsets and resolve them at load time.
 - **Manual parts.** The teams, the goal and its two epic links have no REST API and are created
   by hand from [`seed/MANUAL_STEPS.md`](../seed/MANUAL_STEPS.md). The goal and its single

@@ -23,6 +23,7 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Knower sets match | 1 | ≥ 1 | PASS | all match |
 | Reason checks (high + medium items) | 1 | ≥ 1 | PASS | all pass |
 | Standalone work items ranked with a reason | 1 | ≥ 1 | PASS | 6/6 live items without an epic |
+| Top-1 under live conditions | 1 | ≥ 1 | PASS | payments: billing-retries (expected billing-retries); platform: search-reindex (expected search-reindex) |
 
 ## Bus factors (must match exactly)
 
@@ -68,19 +69,19 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 
 **Northwind Payments**
 
-1. **Billing retries** (F 0.785): Only Priya has worked on this in the last 45 days · linked to goal 'Q1 2027: cut failed payments 30%' · due in 9 days · 5 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
-2. **Retry backoff design** (F 0.506): Only Priya has worked on this in the last 45 days · documents 'Billing retries' · Lena only commented, as on most of the team’s work, so those comments count for less
-3. **Ledger reconciliation** (F 0.456): Only Ali has worked on this in the last 45 days · due in 12 days · 4 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
-4. **Ledger reconciliation runbook** (F 0.28): Only Ali has worked on this in the last 45 days · documents 'Ledger reconciliation' · Lena only commented, as on most of the team’s work, so those comments count for less
-5. **Fraud rules v2** (F 0.089): Only Sam has worked on this in the last 45 days · 2 open child items · Ali only commented · Lena only commented, as on most of the team’s work, so those comments count for less
+1. **Billing retries** (F 0.785): Only Priya has worked on this in the last 45 days · linked to goal 'Q1 2027: cut failed payments 30%' · due in 9 days · 5 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Retry backoff design': known only by Priya
+2. **Ledger reconciliation** (F 0.456): Only Ali has worked on this in the last 45 days · due in 12 days · 4 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Ledger reconciliation runbook': known only by Ali
+3. **Fraud rules v2** (F 0.089): Only Sam has worked on this in the last 45 days · 2 open child items · Ali only commented · Lena only commented, as on most of the team’s work, so those comments count for less
+4. **Settlement reports** (F 0.076): Only Sam has worked on this in the last 45 days · 1 open child item · Lena only commented, as on most of the team’s work, so those comments count for less
+5. **Investigate duplicate payout for one merchant** (F 0.05): Only Ali has worked on this in the last 45 days
 
 **Northwind Platform**
 
-1. **Search reindex** (F 0.424): Only Mei has worked on this in the last 45 days · due in 11 days · 3 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
-2. **Search reindex runbook** (F 0.262): Only Mei has worked on this in the last 45 days · documents 'Search reindex' · Lena only commented, as on most of the team’s work, so those comments count for less
-3. **CI build cache** (F 0.08): Only Omar has worked on this in the last 45 days · 1 open child item
-4. **Cluster upgrade 1.31** (F 0.037): Shared by Omar (67%) and Mei (33%) · due in 35 days · 2 open child items
-5. **Payment API tracing** (F 0.004): Shared by Omar (62%) and Mei (36%) · 2 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
+1. **Search reindex** (F 0.424): Only Mei has worked on this in the last 45 days · due in 11 days · 3 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Search reindex runbook': known only by Mei
+2. **CI build cache** (F 0.08): Only Omar has worked on this in the last 45 days · 1 open child item
+3. **Cluster upgrade 1.31** (F 0.037): Shared by Omar (67%) and Mei (33%) · due in 35 days · 2 open child items
+4. **Payment API tracing** (F 0.004): Shared by Omar (62%) and Mei (36%) · 2 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
+5. **Platform on-call guide** (F 0): Shared by Omar (54%) and Mei (37%) · Lena only commented, as on most of the team’s work, so those comments count for less
 
 ## Known differences from the ground truth
 
@@ -131,6 +132,8 @@ linked to those spaces. Bots, apps and anyone outside those teams are excluded. 
 without an epic are ranked as their own units. The ground truth tracks epics and pages, so
 standalone items are checked separately: each must be ranked with a reason that names its
 knower. R6 and R7 count epics and pages only, as docs/northwind.md defines them.
+A page that documents a ranked item is attached to that item’s row and ranks with it (the row
+takes the higher F of the two); it is still scored, labelled and checked on its own here.
 
 ## Thresholds and why
 
@@ -143,6 +146,7 @@ knower. R6 and R7 count epics and pages only, as docs/northwind.md defines them.
 | Knower sets | 1 | Exact: the ground truth follows R2 too. |
 | Reason checks | 1 | Every high/medium reason names its knowers and states the goal link and a due date within 14 days. |
 | Standalone items | 1 | Every live item without an epic is ranked, with a reason naming its knower. |
+| Top-1 under live conditions | 1 | Scored 4 days later with no page comments, as in the first live scan (docs/parity.md), PAY-1 and Search reindex still lead. |
 | R6, R7 | exact | They are the headline numbers. |
 
 ## Limits of this evaluation
