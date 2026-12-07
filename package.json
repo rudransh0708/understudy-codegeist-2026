@@ -60,6 +60,8 @@
     "yaml": "^2.9.1"
   },
   "dependencies": {
+    "@atlaskit/modal-dialog": "^17.4.2",
+    "@atlaskit/spinner": "^20.4.4",
     "@forge/api": "^8.5.1",
     "@forge/bridge": "^7.4.0",
     "@forge/events": "^3.0.11",

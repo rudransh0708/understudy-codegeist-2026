@@ -1,4 +1,5 @@
 // "Fragile work": scan with progress, the ranked table, R6 vs R7, and where the data came from.
+// Each fragile row opens its understudies (PICK) and brief (DRAFT); backup requests sit on top.
 // Scores work, never people (principle 1): people appear only as an item's knowers.
 import Button from '@atlaskit/button/new';
 import DynamicTable from '@atlaskit/dynamic-table';
@@ -12,6 +13,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Defs, Progress, Results } from '../../../src/app/contract';
 import { restUseLine, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
+import { BackupRequests } from './Requests';
+import { ItemPanel } from './Understudies';
 
 const invoke = makeInvoke<Defs>();
 
@@ -93,7 +96,7 @@ const head = {
   ],
 };
 
-const row = (s: ItemScore) => ({
+const row = (s: ItemScore, open: (id: string) => void) => ({
   key: s.id,
   cells: [
     {
@@ -106,6 +109,13 @@ const row = (s: ItemScore) => ({
               {docLine(d)}
             </Text>
           ))}
+          {s.pick && (
+            <Box>
+              <Button spacing="compact" onClick={() => open(s.id)}>
+                Understudies{s.pick.candidates[0] ? `: ${s.pick.candidates[0].name}` : ''}
+              </Button>
+            </Box>
+          )}
         </Stack>
       ),
     },
@@ -119,6 +129,11 @@ const row = (s: ItemScore) => ({
             </Lozenge>
             <Text>{s.F.toFixed(2)}</Text>
           </Inline>
+          {s.before && (
+            <Text size="small" color="color.text.subtle">
+              was {s.before.F.toFixed(2)}
+            </Text>
+          )}
         </Box>
       ),
     },
@@ -134,6 +149,7 @@ export function FragileWork() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [openUnit, setOpenUnit] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await invoke('getResults');
@@ -205,6 +221,8 @@ export function FragileWork() {
           )}
         </Inline>
 
+        <BackupRequests onAnswered={() => void load()} />
+
         {shown && (
           <Stack space="space.075">
             <ProgressBar
@@ -245,10 +263,13 @@ export function FragileWork() {
             <DynamicTable
               caption="Ranked work"
               head={head}
-              rows={report.ranked.map(row)}
+              rows={report.ranked.map((s) => row(s, setOpenUnit))}
               isLoading={busy && !results}
               emptyView={<Text>No live epics or pages found for this team.</Text>}
             />
+            {openUnit && (
+              <ItemPanel key={openUnit} unitId={openUnit} onClose={() => setOpenUnit(null)} />
+            )}
             <Sources report={report} reused={results?.reused ?? 0} />
           </>
         )}

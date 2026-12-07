@@ -1,0 +1,395 @@
+// PICK and DRAFT for one ranked item: suggested understudies with reasons (never scores, principle
+// 1), "Ask to be backup", the learn-by-doing plan, a cited brief, and the one confirmed write.
+import Button from '@atlaskit/button/new';
+import Heading from '@atlaskit/heading';
+import Lozenge from '@atlaskit/lozenge';
+import Modal, {
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
+} from '@atlaskit/modal-dialog';
+import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
+import SectionMessage from '@atlaskit/section-message';
+import Spinner from '@atlaskit/spinner';
+import { makeInvoke, router } from '@forge/bridge';
+import { useCallback, useEffect, useState } from 'react';
+import type { Defs, PickView, PlanResult, StoredBrief } from '../../../src/app/contract';
+import type { Candidate } from '../../../src/engine/pick';
+
+const invoke = makeInvoke<Defs>();
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const card = xcss({
+  padding: 'space.200',
+  borderRadius: 'radius.medium',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
+});
+const raw = xcss({
+  padding: 'space.100',
+  backgroundColor: 'color.background.neutral',
+  borderRadius: 'radius.small',
+  overflow: 'auto',
+  maxHeight: '16rem',
+});
+
+const CONSENT = {
+  requested: 'inprogress',
+  pledged: 'success',
+  trained: 'success',
+  declined: 'removed',
+  expired: 'default',
+} as const;
+
+function ConsentChip({ c }: { c: Candidate }) {
+  if (c.status === 'over capacity') return <Lozenge appearance="moved">over capacity</Lozenge>;
+  if (!c.consent) return <Lozenge>not asked</Lozenge>;
+  return <Lozenge appearance={CONSENT[c.consent]}>{c.consent}</Lozenge>;
+}
+
+/** Fragility before → after, when a rescan changed it (e.g. after a pledge). */
+function BeforeAfter({ item }: { item: PickView['item'] }) {
+  if (!item.before)
+    return (
+      <Text>
+        F {item.F.toFixed(2)} · K {item.K.toFixed(2)}
+      </Text>
+    );
+  return (
+    <Text>
+      F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text> · K{' '}
+      {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text> (since the scan of{' '}
+      {item.before.scoredOn})
+    </Text>
+  );
+}
+
+function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
+  const [showRaw, setShowRaw] = useState(false);
+  const cite = (id: string) => {
+    const key = brief.citations[id];
+    // Relative URLs open without a prompt (router docs):
+    // https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/router/
+    if (key) void router.open(`/browse/${key}?focusedCommentId=${encodeURIComponent(id)}`);
+  };
+  const b = brief.brief;
+  return (
+    <Stack space="space.150">
+      {!b && (
+        <SectionMessage appearance="warning" title="No brief">
+          The model’s output failed the citation check twice, so nothing is shown. The dropped
+          decisions are listed below.
+        </SectionMessage>
+      )}
+      {b && (
+        <>
+          <Text>{b.summary}</Text>
+          <Stack space="space.075">
+            <Text weight="bold">Decisions & why</Text>
+            {b.decisions.length === 0 && (
+              <Text color="color.text.subtle">None found in the comments.</Text>
+            )}
+            {b.decisions.map((d) => (
+              <Inline key={d.commentId + d.text} space="space.100" alignBlock="start">
+                <Text>• {d.text}</Text>
+                <Button spacing="compact" appearance="subtle" onClick={() => cite(d.commentId)}>
+                  {brief.citations[d.commentId] ?? 'comment'} comment
+                </Button>
+              </Inline>
+            ))}
+          </Stack>
+          {b.openQuestions.length > 0 && (
+            <Stack space="space.050">
+              <Text weight="bold">Open questions</Text>
+              {b.openQuestions.map((q) => (
+                <Text key={q}>• {q}</Text>
+              ))}
+            </Stack>
+          )}
+          {b.risks.length > 0 && (
+            <Stack space="space.050">
+              <Text weight="bold">Risks while the owner is out</Text>
+              {b.risks.map((r) => (
+                <Text key={r}>• {r}</Text>
+              ))}
+            </Stack>
+          )}
+        </>
+      )}
+      <Text size="small" color="color.text.subtle">
+        {brief.model} · {brief.attempts} call{brief.attempts === 1 ? '' : 's'} ·{' '}
+        {brief.inputTokens + brief.outputTokens} tokens · ${brief.costUsd.toFixed(4)}
+        {brief.cached ? ' · reused: its sources haven’t changed' : ''}
+        {brief.dropped.length
+          ? ` · ${brief.dropped.length} decision${brief.dropped.length === 1 ? '' : 's'} dropped by the citation check`
+          : ''}
+      </Text>
+      {brief.dropped.map((d) => (
+        <Text key={d.text + d.commentId} size="small" color="color.text.subtle">
+          Dropped: “{d.text}” ({d.why})
+        </Text>
+      ))}
+      <Box>
+        <Button spacing="compact" appearance="subtle" onClick={() => setShowRaw(!showRaw)}>
+          {showRaw ? 'Hide' : 'Show'} raw model output
+        </Button>
+      </Box>
+      {showRaw && (
+        <Box xcss={raw}>
+          <Text size="small">
+            <code>{JSON.stringify(brief.raw, null, 2)}</code>
+          </Text>
+        </Box>
+      )}
+    </Stack>
+  );
+}
+
+export function ItemPanel({ unitId, onClose }: { unitId: string; onClose: () => void }) {
+  const [view, setView] = useState<PickView | null>(null);
+  const [brief, setBrief] = useState<(StoredBrief & { cached?: boolean }) | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<Candidate | null>(null);
+  const [result, setResult] = useState<PlanResult | null>(null);
+
+  const load = useCallback(async () => {
+    const v = await invoke('getItem', { unitId });
+    setView(v);
+    setBrief((b) => b ?? v.brief);
+  }, [unitId]);
+
+  // The parent keys this panel by unitId, so a new item starts from fresh state.
+  useEffect(() => {
+    invoke('getItem', { unitId }).then(
+      (v) => {
+        setView(v);
+        setBrief(v.brief);
+      },
+      (e: unknown) => setError(message(e)),
+    );
+  }, [unitId]);
+
+  const act = async (what: string, fn: () => Promise<unknown>) => {
+    setBusy(what);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (!view)
+    return (
+      <Box xcss={card}>
+        {error ? (
+          <SectionMessage appearance="error">{error}</SectionMessage>
+        ) : (
+          <Spinner label="Loading understudies" />
+        )}
+      </Box>
+    );
+
+  const { item, pick, plans, sample } = view;
+  const shown = pick?.candidates.slice(0, 3) ?? [];
+  const best = pick?.candidates.find((c) => c.status === 'eligible');
+  const readOnly = sample;
+
+  return (
+    <Box xcss={card}>
+      <Stack space="space.250">
+        <Inline spread="space-between" alignBlock="center">
+          <Heading size="medium">
+            {item.key ? `${item.key} · ` : ''}
+            {item.title}
+          </Heading>
+          <Button appearance="subtle" onClick={onClose}>
+            Close
+          </Button>
+        </Inline>
+        <Stack space="space.050">
+          <BeforeAfter item={item} />
+          <Text color="color.text.subtle">Known by {item.knowers.join(', ') || 'nobody'}.</Text>
+        </Stack>
+        {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+        {readOnly && (
+          <SectionMessage title="Sample team">
+            These understudies come from the bundled sample. Scan your project to ask people, draft
+            briefs and create handover plans.
+          </SectionMessage>
+        )}
+        {view.note && <Text>{view.note}</Text>}
+
+        {pick && (
+          <Stack space="space.150">
+            <Heading size="small">Suggested understudies</Heading>
+            {pick.noSafeBackup && (
+              <SectionMessage appearance="warning" title="No safe backup">
+                {pick.noSafeBackup}
+              </SectionMessage>
+            )}
+            {shown.map((c) => {
+              const canAsk =
+                !readOnly && c.status === 'eligible' && (!c.consent || c.consent === 'expired');
+              return (
+                <Inline key={c.id} space="space.150" alignBlock="start" spread="space-between">
+                  <Stack space="space.050">
+                    <Inline space="space.100" alignBlock="center">
+                      <Text weight="bold">{c.name}</Text>
+                      <ConsentChip c={c} />
+                    </Inline>
+                    <Text color="color.text.subtle">{c.reason}</Text>
+                  </Stack>
+                  {canAsk && (
+                    <Button
+                      isDisabled={busy !== null}
+                      onClick={() =>
+                        void act('ask', async () => {
+                          await invoke('askBackup', { unitId, personId: c.id });
+                          await load();
+                        })
+                      }
+                    >
+                      Ask to be backup
+                    </Button>
+                  )}
+                </Inline>
+              );
+            })}
+            <Text size="small" color="color.text.subtle">
+              Picked from the Teamwork Graph: who works closest to this item (Personalized
+              PageRank), on the same team, with room in their workload. The person asked accepts or
+              declines in Understudy; a decline hides them for 30 days.
+            </Text>
+          </Stack>
+        )}
+
+        {pick && pick.plan.length > 0 && (
+          <Stack space="space.075">
+            <Heading size="small">Learn-by-doing plan{best ? ` for ${best.name}` : ''}</Heading>
+            {pick.plan.map((s, i) => (
+              <Text key={s}>
+                {i + 1}. {s}
+              </Text>
+            ))}
+          </Stack>
+        )}
+
+        {item.key && (
+          <Stack space="space.100">
+            <Heading size="small">Handover brief</Heading>
+            {brief ? (
+              <BriefView brief={brief} />
+            ) : (
+              <Text color="color.text.subtle">
+                A short brief of the item with the decisions made and why, each linked to the
+                comment it comes from. Written by Forge LLM, about $0.01 per brief.
+              </Text>
+            )}
+            {!readOnly && (
+              <Box>
+                <Button
+                  isDisabled={busy !== null}
+                  onClick={() =>
+                    void act('brief', async () =>
+                      setBrief(await invoke('generateBrief', { unitId })),
+                    )
+                  }
+                >
+                  {busy === 'brief'
+                    ? 'Writing…'
+                    : brief
+                      ? 'Regenerate if sources changed'
+                      : 'Generate brief'}
+                </Button>
+              </Box>
+            )}
+          </Stack>
+        )}
+
+        {pick && item.key && (
+          <Stack space="space.100">
+            <Heading size="small">Handover plan</Heading>
+            {plans.map((p) => (
+              <Text key={p.id}>
+                Plan for {p.backupName}, created {p.createdAt.slice(0, 10)} ({p.steps.length} steps
+                {p.briefId ? ', with the brief' : ''}).
+              </Text>
+            ))}
+            {result?.status === 'already done' && (
+              <SectionMessage appearance="information">{result.note}</SectionMessage>
+            )}
+            {result?.status === 'error' && (
+              <SectionMessage appearance="error">{result.error}</SectionMessage>
+            )}
+            {!readOnly && best && (
+              <Box>
+                <Button
+                  appearance="primary"
+                  isDisabled={busy !== null}
+                  onClick={() => setConfirming(best)}
+                >
+                  Create handover plan
+                </Button>
+              </Box>
+            )}
+          </Stack>
+        )}
+      </Stack>
+
+      <ModalTransition>
+        {confirming && (
+          <Modal onClose={() => setConfirming(null)} width="medium">
+            <ModalHeader hasCloseButton>
+              <ModalTitle>Create a handover plan?</ModalTitle>
+            </ModalHeader>
+            <ModalBody>
+              <Stack space="space.100">
+                <Text>
+                  Understudy will save a handover plan for {item.key} naming {confirming.name} as
+                  the backup, with the {confirming.plan.length} learn-by-doing steps
+                  {brief?.brief ? ' and the brief' : ''}.
+                </Text>
+                <Text color="color.text.subtle">
+                  This is the app’s one write. It is saved in Understudy, not in Jira, and only once
+                  per item, backup and day.
+                  {confirming.consent === 'pledged' || confirming.consent === 'trained'
+                    ? ''
+                    : ` ${confirming.name} hasn’t agreed yet: ask them first if you can.`}
+                </Text>
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setConfirming(null)}>
+                Cancel
+              </Button>
+              <Button
+                appearance="primary"
+                isDisabled={busy !== null}
+                onClick={() =>
+                  void act('plan', async () => {
+                    const r = await invoke('createPlan', {
+                      unitId,
+                      backupAccountId: confirming.id,
+                    });
+                    setResult(r);
+                    setConfirming(null);
+                    await load();
+                  })
+                }
+              >
+                Create plan
+              </Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
+    </Box>
+  );
+}
