@@ -20,7 +20,7 @@ export const list = (xs: string[]) =>
 
 export function knowledgeReason(k: Knowledge, ctx: ReasonContext): string {
   const { settings, referenceDate, nameOf } = ctx;
-  if (k.total === 0) return 'No recorded activity from anyone in the team';
+  if (!k.contributions.length) return 'No recorded activity from anyone in the team';
   const knowers = k.contributions.filter((c) => k.knowerIds.includes(c.personId));
   const doers = k.contributions.filter((c) => !c.commentOnly);
   if (!knowers.length)
@@ -42,8 +42,8 @@ export function knowledgeReason(k: Knowledge, ctx: ReasonContext): string {
 }
 
 /**
- * Comment-only people the reader might mistake for knowers. Broadcasters get their own note,
- * because their comments were also dampened.
+ * Comment-only people, named as context: comments never count as knowledge. Broadcasters get
+ * their own note, so the reader knows why the same name is on most items.
  */
 export function commentersNote(k: Knowledge, ctx: ReasonContext): string | null {
   const commenters = k.contributions.filter(
@@ -54,7 +54,7 @@ export function commentersNote(k: Knowledge, ctx: ReasonContext): string | null 
   const notes = [
     plain.length ? `${list(plain.map((c) => ctx.nameOf(c.personId)))} only commented` : '',
     loud.length
-      ? `${list(loud.map((c) => ctx.nameOf(c.personId)))} only commented, as on most of the team’s work, so those comments count for less`
+      ? `${list(loud.map((c) => ctx.nameOf(c.personId)))} only commented, as on most of the team’s work`
       : '',
   ].filter(Boolean);
   return notes.length ? notes.join(' · ') : null;

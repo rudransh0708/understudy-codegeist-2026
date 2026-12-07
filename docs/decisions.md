@@ -284,7 +284,7 @@ listed so it can be reviewed.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ranked units            | Epics (children folded in), pages, **and work items with no epic** (`rankStandaloneItems: true`). R6/R7 count epics and pages only (`busFactorStandaloneItems: false`).                           | A lone task with a due date and one knower is fragile work (review, 7 Dec). R6/R7 follow docs/northwind.md; with standalone items, Payments' R7 would drop from 3 to 2. |
 | Goals                   | Context for importance, not ranked                                                                                                                                                                | A goal is owned, not "known"; its epics carry the risk                                                                                                                  |
-| Broadcaster             | Comments on ≥ 50% of the team's live units and ≥ 80% of their edges there are comments → comment weight × 0.5                                                                                     | Lena in Northwind; deterministic and explainable                                                                                                                        |
+| Broadcaster             | Comments on ≥ 50% of the team's live units and ≥ 80% of their edges there are comments → never a knower; named as such in reasons                                                                 | Lena in Northwind; deterministic and explainable                                                                                                                        |
 | Knower                  | `s ≥ 0.2`, at least one non-comment edge, not a broadcaster (R2)                                                                                                                                  | Comment-only people never count as knowers                                                                                                                              |
 | Reporter                | Its own edge type (0.2), from the graph's `reporter`                                                                                                                                              | The plan lists it; Jira sets it to the creator, so it adds little weight                                                                                                |
 | Importance              | `0.35·goal + 0.30·due + 0.10·priority + 0.15·scope + 0.10·blocking`. Due is 1 within 14 days or overdue, falling to 0 at 42; priority unknown = 0.5; scope = open children / 5 (capped at 1)      | Goal and due date decide whether a release slips (northwind.md)                                                                                                         |
@@ -307,10 +307,20 @@ its docs' F, and the reason names the doc and its knowers. Pages that document n
 own rows. The eval still scores and labels every page on its own. Cause and evidence:
 [parity.md](parity.md).
 
-**Open: should comments count toward K?** Comments never make a knower (R2), but their weight
-raises K. That made "only Priya" PAY-1 look less fragile live (K 1.15). Measured on the eval:
-with K from non-comment edges only, every check still passes, but Chargebacks moves from low
-to medium (F 0.047 → 0.064; label accuracy 1 → 0.947). Undecided; nothing is changed yet.
+**K counts knowledge edges only (decided 7 Dec).**
+
+- Only owns, created, assigned, edited and reported edges carry weight. Comments weigh nothing:
+  the reason names the people who only commented, as context, but comments never raise K or
+  make a knower (R2).
+- Why: live run 1 showed comments lifting PAY-1's K to 1.15, which made an "only Priya" item
+  look shared.
+- The comment weight (0.3), the comment cap (3) and broadcaster dampening (× 0.5) are removed,
+  since nothing uses them any more. Broadcaster detection (R1) stays for the knower rule and
+  the wording.
+- The medium cut-off stays at 0.06, with no tuning to fit. The spec follows the rule instead:
+  - Chargebacks is now medium (K 1.6, F 0.064; understudy Sam);
+  - Fraud rules v2's reason now says K = 1, and it is medium for its low importance.
+- Eval: every check is 1.0 again, including top-1 under live conditions.
 
 **Adapters (D2, D3).**
 

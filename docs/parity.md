@@ -1,7 +1,7 @@
 # Fixture vs live parity (Step 2)
 
 **Status: run 1 done (top-1 FAIL, explained and fixed in the engine); run 2 pending** after the
-next deploy. The Teamwork Graph issue is resolved
+next deploy, which also brings K from knowledge edges only (D9). The Teamwork Graph issue is resolved
 ([spike-1c.md](spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
 
 ## Offline parity
@@ -51,9 +51,9 @@ page comments): PAY-1 and Search reindex must lead. The eval and the unit test b
 In PAY, **Full rescan**, then record the top 5 (with any attached docs), R6, R7 and the
 data-sources line here.
 
-| Check   | Expected                                                                 | Live run 2 |
-| ------- | ------------------------------------------------------------------------ | ---------- |
-| Top 1   | PAY-1 Billing retries, Priya, with "+ linked doc · Retry backoff design" |            |
-| Top 5   | PAY-1, PAY-3 (+ runbook), PAY-6, PAY-8, then Ali's standalone tasks      |            |
-| R6 / R7 | 1 / 3 (Priya, Ali, Sam)                                                  |            |
-| Sources | graph share ≈ 77%; page comments unavailable (Step 4)                    |            |
+| Check   | Expected                                                                         | Live run 2 |
+| ------- | -------------------------------------------------------------------------------- | ---------- |
+| Top 1   | PAY-1 Billing retries, Priya, K 1.00, with "+ linked doc · Retry backoff design" |            |
+| Top 5   | PAY-1 (+ doc), PAY-3 (+ runbook), PAY-6, PAY-8, PAY-7 Chargebacks (medium)       |            |
+| R6 / R7 | 1 / 3 (Priya, Ali, Sam)                                                          |            |
+| Sources | graph share ≈ 77%; page comments unavailable (Step 4)                            |            |

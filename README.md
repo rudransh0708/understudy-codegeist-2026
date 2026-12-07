@@ -75,9 +75,9 @@ A scan reads the team, its spaces, their work items and pages, and who created, 
 edited, commented on or reported each one. It reads them from the Teamwork Graph as you, and
 uses Jira REST only for the fields the graph lacks or as a logged fallback. Each contribution
 weighs `b · e^(−age/45 days)`. The base weight `b` runs from owner 1.0 down to reporter 0.2.
-Comments count at most three per person per item, and halve for people who comment on most of
-the team's work. A person's share of an item is `s = w / Σw`. The **effective number of
-knowers** is `K = 1 / Σ s²`, and a knower is anyone with `s ≥ 0.2` who did more than comment.
+Comments weigh nothing: the reason names commenters as context, but they never raise K or make
+a knower. A person's share of an item is `s = w / Σw`. The **effective number of knowers** is
+`K = 1 / Σ s²`, and a knower is anyone with `s ≥ 0.2`.
 **Importance** `I ∈ [0, 1]` adds up the goal link, due date, priority, open children and
 blocking links. The **fragility** is
 

@@ -1,13 +1,13 @@
 // Who knows each unit of work, and how concentrated that knowledge is.
 //
-//   w_p = Σ b(edge) · e^(−age/τ)          per person p, over p's edges on the unit
+//   w_p = Σ b(edge) · e^(−age/τ)          per person p, over p's non-comment edges on the unit
 //   s_p = w_p / Σ_q w_q                    p's share of the unit's knowledge
 //   K   = 1 / Σ_p s_p²                     effective number of knowers (inverse Simpson index)
 //
-// A knower has s ≥ knowerShare and at least one non-comment edge on the unit (comment-only
-// people never count, R2). Broadcasters (R1) are people who comment on most of the scope's live
-// work and do little else; their comment weight is dampened. Comments count at most
-// `commentCap` per person per unit, so a long thread can't outweigh doing the work.
+// Only knowledge edges (owns, created, assigned, edited, reported) carry weight. Comments are
+// context: they are counted and named in the reason, but never raise K or make a knower (R2;
+// decision of 7 Dec, D9). A knower has s ≥ knowerShare and is not a broadcaster (R1: someone who
+// comments on most of the scope's live work and does little else).
 import type { Scope } from './scope';
 import type { EngineSettings } from './settings';
 import type { Edge, EdgeType } from './types';
@@ -16,18 +16,18 @@ export interface Contribution {
   personId: string;
   weight: number;
   share: number;
-  /** Edge counts by type, after the comment cap. */
+  /** Edge counts by type, comments included. */
   edges: Partial<Record<EdgeType, number>>;
   commentOnly: boolean;
-  dampened: boolean;
   /** Most recent activity (ISO date). */
   lastAt: string;
 }
 
 export interface Knowledge {
   unitId: string;
+  /** Σ knowledge weight; 0 when only comments (or nothing) touched the unit. */
   total: number;
-  /** Highest weight first; ties by person id. */
+  /** Highest weight first, then most comments; ties by person id. */
   contributions: Contribution[];
   /** Effective knowers; 0 when nobody has touched the unit. */
   K: number;
@@ -51,7 +51,7 @@ export function baseWeight(e: Edge, settings: EngineSettings, isGoal: boolean): 
     case 'edited':
       return w.contributor;
     case 'commented':
-      return w.comment;
+      return 0;
     case 'reported':
       return w.reporter;
   }
@@ -94,45 +94,34 @@ export function knowledgeOf(
   },
 ): Knowledge {
   const { settings, referenceDate, broadcasters } = ctx;
-  // Comment cap: keep each person's most recent comments on this unit.
-  const kept: Edge[] = [];
-  const comments = new Map<string, Edge[]>();
-  for (const e of edges)
-    if (e.type === 'commented') comments.set(e.personId, [...(comments.get(e.personId) ?? []), e]);
-    else kept.push(e);
-  for (const list of comments.values())
-    kept.push(
-      ...[...list]
-        .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-        .slice(0, settings.commentCap),
-    );
-
   const byPerson = new Map<string, Contribution>();
-  for (const e of kept) {
+  for (const e of edges) {
     const c = byPerson.get(e.personId) ?? {
       personId: e.personId,
       weight: 0,
       share: 0,
       edges: {},
       commentOnly: true,
-      dampened: false,
       lastAt: e.at,
     };
-    let b = baseWeight(e, settings, ctx.goalIds?.has(e.targetId) ?? false);
-    if (e.type === 'commented' && broadcasters.has(e.personId)) {
-      b *= settings.broadcaster.dampening;
-      c.dampened = true;
+    if (e.type !== 'commented') {
+      const b = baseWeight(e, settings, ctx.goalIds?.has(e.targetId) ?? false);
+      c.weight += b * Math.exp(-ageDays(e.at, referenceDate) / settings.tauDays);
+      c.commentOnly = false;
     }
-    c.weight += b * Math.exp(-ageDays(e.at, referenceDate) / settings.tauDays);
     c.edges[e.type] = (c.edges[e.type] ?? 0) + 1;
-    if (e.type !== 'commented') c.commentOnly = false;
     if (e.at > c.lastAt) c.lastAt = e.at;
     byPerson.set(e.personId, c);
   }
   const contributions = [...byPerson.values()];
   const total = contributions.reduce((n, c) => n + c.weight, 0);
   for (const c of contributions) c.share = total > 0 ? c.weight / total : 0;
-  contributions.sort((a, b) => b.weight - a.weight || a.personId.localeCompare(b.personId));
+  contributions.sort(
+    (a, b) =>
+      b.weight - a.weight ||
+      (b.edges.commented ?? 0) - (a.edges.commented ?? 0) ||
+      a.personId.localeCompare(b.personId),
+  );
   const sumSq = contributions.reduce((n, c) => n + c.share * c.share, 0);
   return {
     unitId,

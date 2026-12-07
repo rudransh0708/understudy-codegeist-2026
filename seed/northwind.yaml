@@ -68,7 +68,7 @@ settings:
 # Engine rules the expected answers assume. Steps 2 and 3 must implement these.
 rules:
   - id: R1-broadcaster
-    text: A person whose touches are almost all comments, spread across most items, is a broadcaster. Their comment edges are dampened so they never make an item look shared.
+    text: A person whose touches are almost all comments, spread across most items, is a broadcaster. Comments never count toward K for anyone, so a broadcaster never makes an item look shared; the label explains why the same name is on most items.
   - id: R2-doer
     text: General rule, not a special case. An understudy candidate needs at least one created, assigned or edited touch on live work; a comment-only participant is never picked.
   - id: R3-overload
@@ -299,12 +299,13 @@ epics:
       fragility: medium
       knowers: [sam]
       understudy: priya
-      tests: dominant-plus-minor
+      tests: importance
       reason: >-
-        Sam created it and owns all 3 children; Ali has only 2 comments, so Ali is not a knower
-        (R2), but the comments still give 1 < K < 2: fragility is medium, not high. Ali is also
-        overloaded (R3), so the pick is Priya: same team, and Billing retries links to the Rule
-        simulator (fr-2).
+        Sam created it and owns all 3 children, so Sam is the only knower and K = 1. Ali's 2
+        comments are context: comments never count toward K or make a knower (R2). It is medium,
+        not high, because it matters less: no goal link and no due date. Ali is also overloaded
+        (R3), so the pick is Priya: same team, and Billing retries links to the Rule simulator
+        (fr-2).
 
   - id: chargebacks
     space: PAY
@@ -320,11 +321,15 @@ epics:
           text: 'Two merchants lost disputes last month because evidence went in late. Reminders would help a lot.',
         }
     expected:
-      fragility: low
+      fragility: medium
       knowers: [ali, priya]
-      understudy: null
-      tests: shared-knowledge
-      reason: Ali owns two children, Priya owns one and comments on Ali's; both comment. K ≈ 2.
+      understudy: sam
+      tests: dominant-plus-minor
+      reason: >-
+        Ali owns two children and Priya one, so Ali dominates and K ≈ 1.6 (comments don't count
+        toward K). One and a half knowers on low-stakes work (due in 40 days, no goal) is medium.
+        Ali is overloaded (R3) and Priya is the sole knower of Billing retries, so the pick is Sam:
+        same team, and a doer on live Payments work.
 
   - id: settlement-reports
     space: PAY

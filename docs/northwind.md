@@ -45,27 +45,28 @@ and 3 decisions.
 **How to read the table**
 
 - **Tracked items** are epics and pages. An epic's knowers are everyone who created, was
-  assigned, edited or commented on the epic or any of its children.
-- **Not knowers:** broadcaster comments (R1) never make someone a knower. Space roles and
+  assigned to or edited the epic or any of its children.
+- **Not knowers:** comments never make someone a knower and never raise K (R2). They are named
+  in the reason as context, and a broadcaster (R1) is named as one. Space roles and
   permissions (R8) are never a signal at all.
 
-| Item                                                                                       | Knowers by design            | Expected | Top understudy | Tests                                                   |
-| ------------------------------------------------------------------------------------------ | ---------------------------- | -------- | -------------- | ------------------------------------------------------- |
-| Billing retries (PAY-1, goal-linked, due +9d)                                              | priya                        | **High** | sam            | Core case                                               |
-| Retry backoff design (page)                                                                | priya                        | **High** | sam            | Broadcaster dampening: Lena's 2 comments don't count    |
-| Refund webhooks                                                                            | priya, sam                   | Low      | —              | Shared knowledge isn't flagged                          |
-| Ledger reconciliation (due +12d)                                                           | ali                          | **High** | sam            | Overload: Priya is closer to Ali but busier (11 vs 7)   |
-| Search reindex (NWPLAT, due +11d)                                                          | mei                          | **High** | omar           | Second team                                             |
-| Old dashboard (Done)                                                                       | priya                        | Low      | —              | Closed work is ignored                                  |
-| 3-D Secure challenge flow (goal-linked)                                                    | ali, priya, sam              | Low      | —              | Shared knowledge                                        |
-| Fraud rules v2                                                                             | sam (Ali only commented, R2) | Medium   | priya          | One main knower plus a minor one; Ali is excluded by R3 |
-| Chargebacks                                                                                | ali, priya                   | Low      | —              | Shared knowledge                                        |
-| Settlement reports                                                                         | sam                          | Medium   | priya          | Importance: one knower but low stakes                   |
-| CI build cache (NWPLAT)                                                                    | omar                         | Medium   | mei            | Importance                                              |
-| Cluster upgrade 1.31, Payment API tracing (NWPLAT)                                         | mei, omar                    | Low      | —              | Shared knowledge                                        |
-| Ledger reconciliation runbook (page)                                                       | ali                          | **High** | sam            | Overload                                                |
-| Search reindex runbook (page)                                                              | mei                          | **High** | omar           | Second team                                             |
-| Refund webhook contract, Payments onboarding, Q1 plan, 3DS notes, Platform on-call (pages) | 2–3 authors each             | Low      | —              | Shared knowledge                                        |
+| Item                                                                                       | Knowers by design            | Expected | Top understudy | Tests                                                                |
+| ------------------------------------------------------------------------------------------ | ---------------------------- | -------- | -------------- | -------------------------------------------------------------------- |
+| Billing retries (PAY-1, goal-linked, due +9d)                                              | priya                        | **High** | sam            | Core case                                                            |
+| Retry backoff design (page)                                                                | priya                        | **High** | sam            | Broadcaster: Lena's 2 comments are context only                      |
+| Refund webhooks                                                                            | priya, sam                   | Low      | —              | Shared knowledge isn't flagged                                       |
+| Ledger reconciliation (due +12d)                                                           | ali                          | **High** | sam            | Overload: Priya is closer to Ali but busier (11 vs 7)                |
+| Search reindex (NWPLAT, due +11d)                                                          | mei                          | **High** | omar           | Second team                                                          |
+| Old dashboard (Done)                                                                       | priya                        | Low      | —              | Closed work is ignored                                               |
+| 3-D Secure challenge flow (goal-linked)                                                    | ali, priya, sam              | Low      | —              | Shared knowledge                                                     |
+| Fraud rules v2                                                                             | sam (Ali only commented, R2) | Medium   | priya          | Importance: one knower (K = 1) but low stakes; Ali is excluded by R3 |
+| Chargebacks                                                                                | ali (main), priya            | Medium   | sam            | One main knower plus a minor one (K ≈ 1.6)                           |
+| Settlement reports                                                                         | sam                          | Medium   | priya          | Importance: one knower but low stakes                                |
+| CI build cache (NWPLAT)                                                                    | omar                         | Medium   | mei            | Importance                                                           |
+| Cluster upgrade 1.31, Payment API tracing (NWPLAT)                                         | mei, omar                    | Low      | —              | Shared knowledge                                                     |
+| Ledger reconciliation runbook (page)                                                       | ali                          | **High** | sam            | Overload                                                             |
+| Search reindex runbook (page)                                                              | mei                          | **High** | omar           | Second team                                                          |
+| Refund webhook contract, Payments onboarding, Q1 plan, 3DS notes, Platform on-call (pages) | 2–3 authors each             | Low      | —              | Shared knowledge                                                     |
 
 Every row has its full reason in the YAML. `npm run truth:build` re-derives the knowers, stall
 lists, workload and bus factors from the raw touches. It fails if a hand-written expectation

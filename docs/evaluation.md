@@ -17,8 +17,8 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Top-1 fragile item per team | 1 | ≥ 1 | PASS | payments: billing-retries (expected billing-retries); platform: search-reindex (expected search-reindex) |
 | Precision@6 (high) | 1 | ≥ 0.83 | PASS | 6 high items in the truth |
 | Recall@6 (high) | 1 | ≥ 0.83 | PASS |  |
-| Precision@9 (high + medium) | 1 | ≥ 0.77 | PASS | 9 fragile items |
-| Recall@9 (high + medium) | 1 | ≥ 0.77 | PASS |  |
+| Precision@10 (high + medium) | 1 | ≥ 0.77 | PASS | 10 fragile items |
+| Recall@10 (high + medium) | 1 | ≥ 0.77 | PASS |  |
 | Label accuracy (high/medium/low) | 1 | ≥ 0.9 | PASS | 19/19 live items |
 | Knower sets match | 1 | ≥ 1 | PASS | all match |
 | Reason checks (high + medium items) | 1 | ≥ 1 | PASS | all pass |
@@ -39,49 +39,49 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 
 | # | Item | F | Engine label | Truth label |
 | --- | --- | --- | --- | --- |
-| 1 | Billing retries | 0.785 | high | high |
-| 2 | Retry backoff design | 0.506 | high | high |
-| 3 | Ledger reconciliation | 0.456 | high | high |
-| 4 | Search reindex | 0.424 | high | high |
-| 5 | Ledger reconciliation runbook | 0.28 | high | high |
-| 6 | Search reindex runbook | 0.262 | high | high |
-| 7 | Fraud rules v2 | 0.089 | medium | medium |
+| 1 | Billing retries | 0.85 | high | high |
+| 2 | Retry backoff design | 0.765 | high | high |
+| 3 | Ledger reconciliation | 0.47 | high | high |
+| 4 | Search reindex | 0.44 | high | high |
+| 5 | Ledger reconciliation runbook | 0.423 | high | high |
+| 6 | Search reindex runbook | 0.396 | high | high |
+| 7 | Fraud rules v2 | 0.11 | medium | medium |
 | 8 | CI build cache | 0.08 | medium | medium |
-| 9 | Settlement reports | 0.076 | medium | medium |
-| 10 | Investigate duplicate payout for one merchant | 0.05 | low | — ⚠ |
-| 11 | Refresh card BIN table | 0.05 | low | — ⚠ |
-| 12 | Refund stuck in pending (support ticket) | 0.05 | low | — ⚠ |
-| 13 | Rotate PSP API keys | 0.05 | low | — ⚠ |
-| 14 | Upgrade PSP SDK to v5 | 0.05 | low | — ⚠ |
-| 15 | Chargebacks | 0.047 | low | low |
-| 16 | Fix flaky settlement test | 0.042 | low | — ⚠ |
+| 9 | Settlement reports | 0.08 | medium | medium |
+| 10 | Chargebacks | 0.064 | medium | medium |
+| 11 | Fix flaky settlement test | 0.05 | low | not tracked (no epic) |
+| 12 | Investigate duplicate payout for one merchant | 0.05 | low | not tracked (no epic) |
+| 13 | Refresh card BIN table | 0.05 | low | not tracked (no epic) |
+| 14 | Refund stuck in pending (support ticket) | 0.05 | low | not tracked (no epic) |
+| 15 | Rotate PSP API keys | 0.05 | low | not tracked (no epic) |
+| 16 | Upgrade PSP SDK to v5 | 0.05 | low | not tracked (no epic) |
 | 17 | Cluster upgrade 1.31 | 0.037 | low | low |
-| 18 | Payment API tracing | 0.004 | low | low |
-| 19 | 3-D Secure challenge flow | 0 | low | low |
-| 20 | 3DS challenge flow notes | 0 | low | low |
-| 21 | Payments team onboarding | 0 | low | low |
-| 22 | Platform on-call guide | 0 | low | low |
-| 23 | Q1 plan: cut failed payments | 0 | low | low |
-| 24 | Refund webhook contract | 0 | low | low |
-| 25 | Refund webhooks | 0 | low | low |
+| 18 | Payment API tracing | 0.022 | low | low |
+| 19 | Refund webhook contract | 0.017 | low | low |
+| 20 | Refund webhooks | 0.017 | low | low |
+| 21 | 3DS challenge flow notes | 0.003 | low | low |
+| 22 | Platform on-call guide | 0.003 | low | low |
+| 23 | Q1 plan: cut failed payments | 0.003 | low | low |
+| 24 | 3-D Secure challenge flow | 0 | low | low |
+| 25 | Payments team onboarding | 0 | low | low |
 
 ## Reasons (top 5 per team)
 
 **Northwind Payments**
 
-1. **Billing retries** (F 0.785): Only Priya has worked on this in the last 45 days · linked to goal 'Q1 2027: cut failed payments 30%' · due in 9 days · 5 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Retry backoff design': known only by Priya
-2. **Ledger reconciliation** (F 0.456): Only Ali has worked on this in the last 45 days · due in 12 days · 4 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Ledger reconciliation runbook': known only by Ali
-3. **Fraud rules v2** (F 0.089): Only Sam has worked on this in the last 45 days · 2 open child items · Ali only commented · Lena only commented, as on most of the team’s work, so those comments count for less
-4. **Settlement reports** (F 0.076): Only Sam has worked on this in the last 45 days · 1 open child item · Lena only commented, as on most of the team’s work, so those comments count for less
-5. **Investigate duplicate payout for one merchant** (F 0.05): Only Ali has worked on this in the last 45 days
+1. **Billing retries** (F 0.85): Only Priya has worked on this in the last 45 days · linked to goal 'Q1 2027: cut failed payments 30%' · due in 9 days · 5 open child items · Lena only commented, as on most of the team’s work · linked doc 'Retry backoff design': known only by Priya
+2. **Ledger reconciliation** (F 0.47): Only Ali has worked on this in the last 45 days · due in 12 days · 4 open child items · Lena only commented, as on most of the team’s work · linked doc 'Ledger reconciliation runbook': known only by Ali
+3. **Fraud rules v2** (F 0.11): Only Sam has worked on this in the last 45 days · 2 open child items · Ali only commented · Lena only commented, as on most of the team’s work
+4. **Settlement reports** (F 0.08): Only Sam has worked on this in the last 45 days · 1 open child item · Lena only commented, as on most of the team’s work
+5. **Chargebacks** (F 0.064): Shared by Ali (75%) and Priya (25%) · 3 open child items · due in 40 days · Lena only commented, as on most of the team’s work
 
 **Northwind Platform**
 
-1. **Search reindex** (F 0.424): Only Mei has worked on this in the last 45 days · due in 11 days · 3 open child items · Lena only commented, as on most of the team’s work, so those comments count for less · linked doc 'Search reindex runbook': known only by Mei
+1. **Search reindex** (F 0.44): Only Mei has worked on this in the last 45 days · due in 11 days · 3 open child items · Lena only commented, as on most of the team’s work · linked doc 'Search reindex runbook': known only by Mei
 2. **CI build cache** (F 0.08): Only Omar has worked on this in the last 45 days · 1 open child item
 3. **Cluster upgrade 1.31** (F 0.037): Shared by Omar (67%) and Mei (33%) · due in 35 days · 2 open child items
-4. **Payment API tracing** (F 0.004): Shared by Omar (62%) and Mei (36%) · 2 open child items · Lena only commented, as on most of the team’s work, so those comments count for less
-5. **Platform on-call guide** (F 0): Shared by Omar (54%) and Mei (37%) · Lena only commented, as on most of the team’s work, so those comments count for less
+4. **Payment API tracing** (F 0.022): Shared by Omar (67%) and Mei (33%) · 2 open child items · Lena only commented, as on most of the team’s work
+5. **Platform on-call guide** (F 0.003): Shared by Omar (59%) and Mei (41%) · Lena only commented, as on most of the team’s work
 
 ## Known differences from the ground truth
 
@@ -99,15 +99,15 @@ Absence scenarios (informational; the simulator is Step 4). Stalled = every know
 **Knowledge.** For each unit of work (an epic with its children folded in, or a page) and
 each person:
 
-- w = Σ b · e^(−age/τ), with τ = 45 days. Base weights b: owner 1,
-  creator 0.9, assignee 0.8, goal owner 0.7, contributor (page
-  edit) 0.6, comment 0.3 (at most 3 per person per unit),
-  reporter 0.2.
+- w = Σ b · e^(−age/τ) over knowledge edges only, with τ = 45 days. Base weights b:
+  owner 1, creator 0.9, assignee 0.8, goal owner 0.7,
+  contributor (page edit) 0.6, reporter 0.2.
+- Comments carry no weight: they are named in the reason as context, never counted in K (D9).
 - Broadcaster (R1): commented on ≥ 50% of the scope’s live
-  units and ≥ 80% of their edges are comments. Their
-  comments count × 0.5.
+  units and ≥ 80% of their edges are comments. Never a
+  knower; the reason says they comment on most of the team’s work.
 - Share s = w / Σw. Effective knowers K = 1 / Σ s².
-- Knower: s ≥ 0.2, at least one non-comment edge (R2), not a broadcaster.
+- Knower: s ≥ 0.2, not a broadcaster (a comment-only person has s = 0, R2).
 
 **Importance** I ∈ [0, 1]:
 
@@ -140,9 +140,9 @@ takes the higher F of the two); it is still scored, labelled and checked on its 
 | Check | Threshold | Why |
 | --- | --- | --- |
 | Top-1 per team | 1 | The demo story: PAY-1 and Search reindex lead. |
-| Precision / recall @ high | 0.83 | At most one of six high items may be swapped. |
-| Precision / recall @ high + medium | 0.77 | At most two of nine. |
-| Label accuracy | 0.9 | At most 1 of 19 live items mislabelled. |
+| Precision / recall @ high | 0.83 | At most one in six high items may be swapped. |
+| Precision / recall @ high + medium | 0.77 | About one in four high or medium items may be swapped. |
+| Label accuracy | 0.9 | At most one in ten live items mislabelled. |
 | Knower sets | 1 | Exact: the ground truth follows R2 too. |
 | Reason checks | 1 | Every high/medium reason names its knowers and states the goal link and a due date within 14 days. |
 | Standalone items | 1 | Every live item without an epic is ranked, with a reason naming its knower. |

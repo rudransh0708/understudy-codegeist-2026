@@ -119,12 +119,10 @@ describe('under live conditions (first live scan, 7 Dec)', () => {
     expect(top?.id).toBe(nw('billing-retries'));
     expect(top?.reason).toContain('due in 5 days');
     expect(top?.docs.map((d) => d.title)).toEqual(['Retry backoff design']);
-    // The doc alone would outrank the epic here; the row carries the doc's F and says why.
-    expect(top?.docs[0]?.F).toBeGreaterThan(top?.ownF ?? 1);
-    expect(top?.F).toBe(top?.docs[0]?.F);
-    expect(top?.reason).toMatch(
-      /linked doc 'Retry backoff design': known only by Priya \(the doc is the riskier part/,
-    );
+    // K counts knowledge edges only, so Lena's comments no longer lift PAY-1's K (it is 1).
+    expect(top?.K).toBe(1);
+    expect(top?.F).toBe(top?.ownF);
+    expect(top?.reason).toContain("linked doc 'Retry backoff design': known only by Priya");
     expect(r.ranked.some((s) => s.kind === 'page' && s.title === 'Retry backoff design')).toBe(
       false,
     );

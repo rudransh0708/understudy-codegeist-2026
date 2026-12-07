@@ -11,20 +11,15 @@ export interface EngineSettings {
     assignee: number;
     goalOwner: number;
     contributor: number;
-    comment: number;
     reporter: number;
   };
-  /** Comments counted per person per item (the most recent ones). */
-  commentCap: number;
   broadcaster: {
     /** Commented on at least this share of the live items in scope… */
     minItemShare: number;
     /** …and at least this share of their edges in scope are comments. */
     minCommentShare: number;
-    /** Their comment weight is multiplied by this. */
-    dampening: number;
   };
-  /** A person with a share s ≥ this (and a non-comment edge) is a knower. */
+  /** A person with a share s ≥ this is a knower (shares come from non-comment edges only). */
   knowerShare: number;
   /** "Critical" (R6): live and goal-linked, or due within this many days (or overdue). */
   criticalDueDays: number;
@@ -58,11 +53,9 @@ export const DEFAULT_SETTINGS: EngineSettings = {
     assignee: 0.8,
     goalOwner: 0.7,
     contributor: 0.6,
-    comment: 0.3,
     reporter: 0.2,
   },
-  commentCap: 3,
-  broadcaster: { minItemShare: 0.5, minCommentShare: 0.8, dampening: 0.5 },
+  broadcaster: { minItemShare: 0.5, minCommentShare: 0.8 },
   knowerShare: 0.2,
   criticalDueDays: 14,
   importance: { goal: 0.35, due: 0.3, priority: 0.1, scope: 0.15, blocking: 0.1 },

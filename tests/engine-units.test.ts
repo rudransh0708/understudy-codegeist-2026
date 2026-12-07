@@ -26,20 +26,27 @@ describe('knowledge: shares, K and knowers', () => {
     expect(knowledgeOf('x', [], ctx)).toMatchObject({ K: 0, knowerIds: [], total: 0 });
   });
 
-  it('never counts comment-only people as knowers (R2), however much they comment', () => {
+  it('never lets comments raise K or make a knower (R2), however many there are', () => {
     const k = knowledgeOf(
       'x',
       [edge('assigned', 'a', 'x'), ...[1, 2, 3].map(() => edge('commented', 'b', 'x'))],
       ctx,
     );
-    expect(k.contributions[0]?.personId).toBe('b');
+    expect(k.K).toBe(1);
     expect(k.knowerIds).toEqual(['a']);
+    // The commenter is still listed, as context for the reason.
+    expect(k.contributions[1]).toMatchObject({
+      personId: 'b',
+      weight: 0,
+      share: 0,
+      commentOnly: true,
+    });
+    expect(k.contributions[1]?.edges.commented).toBe(3);
   });
 
-  it('caps comments at 3 per person per item, keeping the most recent', () => {
-    const many = [1, 2, 3, 4, 5].map((d) => edge('commented', 'b', 'x', `2026-12-0${d}`));
-    const k = knowledgeOf('x', many, { ...ctx, referenceDate: '2026-12-05' });
-    expect(k.contributions[0]?.edges.commented).toBe(3);
+  it('gives K = 0 and no knower when only comments touched an item', () => {
+    const k = knowledgeOf('x', [edge('commented', 'b', 'x', '2026-12-05')], ctx);
+    expect(k).toMatchObject({ K: 0, total: 0, knowerIds: [] });
     expect(k.contributions[0]?.lastAt).toBe('2026-12-05');
   });
 
@@ -64,12 +71,12 @@ describe('knowledge: shares, K and knowers', () => {
     expect(w).toEqual({ a: 0.7, b: 1, c: 0.6 });
   });
 
-  it('dampens a broadcaster’s comments by half', () => {
-    const k = knowledgeOf('x', [edge('commented', 'b', 'x')], {
+  it('never makes a broadcaster a knower, even with an edit', () => {
+    const k = knowledgeOf('x', [edge('edited', 'b', 'x'), edge('created', 'a', 'x')], {
       ...ctx,
       broadcasters: new Set(['b']),
     });
-    expect(k.contributions[0]).toMatchObject({ weight: 0.15, dampened: true });
+    expect(k.knowerIds).toEqual(['a']);
   });
 });
 
@@ -181,6 +188,27 @@ describe('fragility and labels', () => {
     );
     expect(r.ranked[0]?.knowers).toEqual([]);
     expect(r.ranked[0]?.reason).toMatch(/^Nobody holds a knower’s share/);
+  });
+
+  it('attaches a documenting page to its item and ranks the row by the riskier of the two', () => {
+    const snap = snapshot({
+      people: [person('a'), person('b')],
+      workItems: [item('e', { due: '2026-12-10' })],
+      pages: [page('doc', { documents: ['e'] }), page('lone')],
+      edges: [
+        edge('created', 'a', 'e'),
+        edge('created', 'b', 'e'),
+        edge('created', 'a', 'doc'),
+        edge('created', 'b', 'lone'),
+      ],
+    });
+    const r = analyzeTeam(snap);
+    const row = r.ranked.find((s) => s.id === 'e');
+    expect(r.ranked.map((s) => s.id).sort()).toEqual(['e', 'lone']);
+    expect(row?.docs.map((d) => d.id)).toEqual(['doc']);
+    expect(row?.ownF).toBe(0);
+    expect(row?.F).toBe(row?.docs[0]?.F);
+    expect(row?.reason).toMatch(/linked doc 'doc': known only by a \(the doc is the riskier part/);
   });
 
   it('ranks a standalone work item (no epic) as its own unit', () => {
