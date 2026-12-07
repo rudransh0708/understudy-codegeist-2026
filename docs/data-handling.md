@@ -83,10 +83,27 @@ checked against the Forge docs when they are built.
   - Confluence page comments and REST page discovery need `read:page:confluence` and
     `read:comment:confluence`, which are not declared. Without them those calls fail, and the
     scan logs the failure as a fallback reason. Both arrive in one major upgrade in Step 4 (D9).
-- **Step 3, one write.** The app's only write is a Jira task created after a lead approves
-  (idempotency key; principle "AI drafts, humans approve").
-- **Step 3, handover drafts.** These will use the Forge LLM API, which the docs say is badged
-  Runs on Atlassian (see the table below). Step 1C measures its cost per call.
+- **Step 3, PICK, consent, briefs and the one write (built).** No new scope, egress or module
+  type: the Rovo action handlers moved from `src/spike` to `src/actions`. Stored in Forge SQL:
+  - `consents`: per project, item and person, the current state (requested, pledged, trained,
+    declined, expired) with the item key and title, who asked and when.
+  - `consent_events`: every change, with the actor's account id and the time. Append-only.
+  - `handover_plans`: the one write. Key `(issueKey, backupAccountId, date)`; the backup's
+    name, the plan steps, the brief id, the requester's account id and the time.
+  - `briefs`: the brief, the dropped decisions and why, the model's raw output, tokens and
+    cost, keyed by item and a hash of its sources.
+  - The scan's report rows now also hold each high or medium item's top-5 pick (names, reasons,
+    open-item counts) and the previous F and K.
+  - Forge LLM: generating a brief sends the item's title, description, child items and their
+    comments (with author display names) to Atlassian-hosted Claude through `@forge/llm`, the
+    Runs on Atlassian path. Nothing is sent until someone presses "Generate brief".
+  - The Rovo action `get_backup_for_item` makes one live graph read as the invoker and stores
+    the outcome (ok or failed, comment count, request ids, time) in KVS under `rovo:s7:*`. No
+    tokens and no comment text.
+  - Retention: until uninstall removes the app's storage. Consent rows are only answerable by
+    the person they name.
+- **Step 4, Jira tasks.** Turning a saved plan into Jira tasks needs `write:jira-work`, added
+  in Step 4's single major upgrade (with the Confluence scopes).
 
 ## "Runs on Atlassian" eligibility
 

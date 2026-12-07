@@ -60,7 +60,7 @@ flowchart LR
   REST --> SCAN
   SNAP --> SCAN
   BRIEF --> PAGE & PANEL & BADGE & AGENT & MCP
-  BRIEF -->|"lead approves<br/>(the one write)"| TASKS[Create Jira tasks]
+  BRIEF -->|"lead confirms<br/>(the one write)"| TASKS["Handover plan<br/>(in-app; Jira tasks in Step 4)"]
 ```
 
 - The **graph scan runs as the user who triggers it**, and the result is cached. This is
@@ -91,6 +91,69 @@ know scores 0. Epics (with their children), pages and work items without an epic
 classic **truck factor** (R7). The exact definitions and the eval are in
 [docs/evaluation.md](docs/evaluation.md) and [decision D9](docs/decisions.md).
 
+### How PICK works
+
+For each high or medium item, Understudy suggests up to three **understudies**: people who could
+cover the work and don't know it yet. The walk is a **personalized PageRank** over the Teamwork
+Graph's people and items, restarting at the item (0.15, 20 iterations). People connect to items
+through the same knowledge edges as FIND (never comments), and items connect to their parent,
+children, issue links and the pages that document them. The pick score is
+
+```
+closeness + 0.25 · same team − 0.5 · min(1, open items / overload cap)
+```
+
+where closeness is the person's PageRank divided by the best candidate's. Open items come from
+the graph (`atlassianUserAssignedJiraWorkItems`, every space), with a logged fallback.
+Candidates are people of the team or a linked team who did real work on live items (R2). They are
+never a current knower (R9), never someone marked out, and never anyone at or over the cap
+(R3, shown as "over capacity"). Each suggestion says why, naming the real linked items, for
+example "works on 2 items linked to Billing retries (Refund webhooks and Rule simulator) ·
+co-worked with Priya on 4 items · same team · 7 open items". The scores themselves are never
+shown (principle 1). Each candidate gets a **learn-by-doing plan** of 3–5 steps built from the
+item's own open children and pages, e.g. "Pair with Priya on Decline-code classifier". If nobody
+qualifies, the page says "No safe backup" and why. Details: [decision D10](docs/decisions.md).
+
+### The consent loop
+
+Nobody becomes a backup without saying yes. A lead presses **Ask to be backup**; the person sees
+it under **Backup requests for you** and accepts or declines, as themselves (the request is
+answered with their own signed-in account; no one else can answer it).
+
+- `requested` → `pledged` or `declined`; an unanswered request expires after 14 days.
+- `pledged` → `trained` (the plan is done) or `declined` (stepping back).
+- A pledge adds a knowledge edge of 0.5 on the next scan, training 1.0. Both raise K and lower F,
+  shown as "F before → after", but a pledge alone never makes someone a knower.
+- A decline hides the person for that item for 30 days.
+- Consent edges are counted on their own line ("from backups' consent") and kept out of the
+  graph share (D3). Every change is stored with who made it and when.
+
+### How the brief is grounded
+
+**Generate brief** writes a short handover brief with Forge LLM (Atlassian-hosted Claude, about
+$0.01 a brief, the cost shown each time):
+
+1. **Retrieve:** the item, its child items and every comment on them from the scan, plus the
+   description from Jira. Linked Confluence pages arrive with the Step 4 scopes; until then the
+   brief states "Not included: the linked Confluence page …", set by the app, not the model.
+2. **Generate:** one forced tool call with a strict schema: summary, decisions (each with the
+   comment id it comes from), open questions and risks, in neutral third person.
+3. **Verify:** a decision is shown only if its comment exists and shares at least 30% of the
+   decision's content words. Others are dropped and listed with the reason. A wrong shape, or
+   every citation failing, earns one retry.
+
+Each decision links to its comment in Jira. A brief is stored with a hash of its sources and is
+only regenerated when they change. CI replays recorded outputs and never calls the live LLM.
+
+### The one write
+
+**Create handover plan** (in the item panel, behind a confirm dialog, or the Rovo action
+`create_handover_plan`, which Rovo confirms) saves the backup, the steps, the brief, who asked
+and when. Both go through one code path. The key `(issueKey, backupAccountId, date)` is the
+table's primary key, so asking twice the same day says "already done" and writes nothing.
+The plan is stored in Understudy for now; creating Jira tasks needs `write:jira-work`, which
+joins Step 4's single major upgrade.
+
 > **Screenshot to come.** A screenshot of the Fragile work page from a live PAY scan goes in
 > `docs/img/fragile-work.png` before submission, taken after `npm run seed:refresh-dates`
 > (see the demo checklist).
@@ -98,8 +161,8 @@ classic **truck factor** (R7). The exact definitions and the eval are in
 ## Privacy & guardrails
 
 1. **Score work, never people.** No screen ranks or scores individuals.
-2. **AI drafts, humans approve.** There is exactly one write action (creating handover tasks),
-   and it is always confirmed by a lead.
+2. **AI drafts, humans approve.** There is exactly one write action (saving a handover plan),
+   and it is always confirmed. Backups are only ever people who said yes.
 3. **Every number shows its reasons.**
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
@@ -152,14 +215,18 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] "Fragile work" Custom UI page
   - [x] live parity in PAY: top 1, top 5, R6 and R7 match ([parity](docs/parity.md))
   - [x] End check: v5.5.0 and v5.6.0 eligible
-- [ ] **Step 3 (10–13 Dec)** — understudy and handover:
-  - understudy pick (personalized PageRank + same-team + workload)
-  - consent loop (pledged / trained / declined)
-  - learn-by-doing plan
-  - grounded handover brief with "Decisions & why" (retrieve → extract → generate with JSON
-    schema → citation verification)
-  - one approval-gated write with an idempotency key
-  - End check: deploy, then paste `forge eligibility` output; must still be eligible
+- [ ] **Step 3 (10–13 Dec)** — understudy and handover (built; live check pending):
+  - [x] understudy pick (personalized PageRank + same-team + workload), top 3 with reasons
+  - [x] consent loop (requested / pledged / trained / declined / expired), answered by the
+        candidate
+  - [x] learn-by-doing plan
+  - [x] grounded handover brief with "Decisions & why" (retrieve → generate with a strict
+        schema → citation verification, one retry)
+  - [x] one confirmed write with an idempotency key, shared by the app and the Rovo action
+  - [x] eval: understudy top-1 13/13, top-3 13/13, brief citations 5/5 on recordings, write
+        rules 5/5 ([evaluation](docs/evaluation.md))
+  - [ ] live check on the demo site, including a real consent from a second account
+  - [ ] End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
