@@ -183,14 +183,48 @@ describe('fragility and labels', () => {
     expect(r.ranked[0]?.reason).toMatch(/^Nobody holds a knower’s share/);
   });
 
-  it('can rank standalone work items when the setting is on', () => {
+  it('ranks a standalone work item (no epic) as its own unit', () => {
     const snap = snapshot({
       people: [person('a')],
-      workItems: [item('t', { kind: 'workItem' })],
+      workItems: [item('t', { kind: 'workItem', due: '2026-12-10' })],
       edges: [edge('created', 'a', 't')],
     });
-    expect(analyzeTeam(snap).ranked).toEqual([]);
-    expect(analyzeTeam(snap, { ...S, rankStandaloneItems: true }).ranked).toHaveLength(1);
+    const [only] = analyzeTeam(snap).ranked;
+    expect(only).toMatchObject({ id: 't', kind: 'workItem', K: 1, label: 'high' });
+    expect(only?.reason).toMatch(/^Only a has worked on this/);
+    expect(analyzeTeam(snap, { ...S, rankStandaloneItems: false }).ranked).toEqual([]);
+  });
+
+  it('keeps standalone items out of R6/R7 unless the setting says otherwise', () => {
+    const snap = snapshot({
+      people: [person('a'), person('b')],
+      workItems: [item('t', { kind: 'workItem', due: '2026-12-10' }), item('e')],
+      edges: [edge('created', 'a', 't'), edge('created', 'b', 'e')],
+    });
+    expect(analyzeTeam(snap).critical.criticalUnits).toBe(0);
+    const on = analyzeTeam(snap, { ...S, busFactorStandaloneItems: true });
+    expect(on.critical).toMatchObject({ value: 1, criticalUnits: 1 });
+  });
+
+  it('counts a knower from another team linked to the space as coverage, but never removes them', () => {
+    const teams = [
+      { id: 't1', name: 'One', memberIds: ['a'], spaceIds: ['S'] },
+      { id: 't2', name: 'Two', memberIds: ['b'], spaceIds: ['S'] },
+    ];
+    const snap = snapshot({
+      people: [
+        { ...person('a'), teamIds: ['t1'] },
+        { ...person('b'), teamIds: ['t2'] },
+      ],
+      workItems: [item('e', { due: '2026-12-10' })],
+      edges: [edge('created', 'a', 'e'), edge('assigned', 'b', 'e')],
+      teams,
+    });
+    const r = analyzeTeam(snap);
+    expect(r.ranked[0]?.knowers.map((k) => k.id).sort()).toEqual(['a', 'b']);
+    // Losing a (the only member) leaves b as cover: no group of members stalls the item.
+    expect(r.critical.value).toBeNull();
+    expect(r.classic.removed.map((m) => m.id)).not.toContain('b');
   });
 });
 

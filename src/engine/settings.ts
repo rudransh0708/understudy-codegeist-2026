@@ -34,12 +34,14 @@ export interface EngineSettings {
   scopeChildren: number;
   /** A page inherits this share of the importance of the item it documents. */
   documentsInheritance: number;
-  /**
-   * Rank work items that have no epic as their own units. Off by default: docs/northwind.md
-   * tracks epics (with their children) and pages, and the bus factors are defined on those.
-   * Standalone items still count as workload (R3).
-   */
+  /** Rank work items that have no epic as their own units: a lone task can be fragile work. */
   rankStandaloneItems: boolean;
+  /**
+   * Count standalone items in R6/R7. Off: the bus factors are defined on epics (children folded
+   * in) and pages, as in docs/northwind.md. On, Northwind's six small tasks of Ali's move
+   * Payments' R7 from 3 to 2.
+   */
+  busFactorStandaloneItems: boolean;
   /** F at or above these is labelled high / medium. */
   fragilityLabels: { high: number; medium: number };
   /** R7 item weight, as docs/northwind.md defines the classic truck factor. */
@@ -66,7 +68,8 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   importance: { goal: 0.35, due: 0.3, priority: 0.1, scope: 0.15, blocking: 0.1 },
   scopeChildren: 5,
   documentsInheritance: 0.9,
-  rankStandaloneItems: false,
+  rankStandaloneItems: true,
+  busFactorStandaloneItems: false,
   fragilityLabels: { high: 0.25, medium: 0.06 },
   classicWeights: { base: 1, goalLinked: 1, dueSoon: 1 },
   overloadCap: 15,

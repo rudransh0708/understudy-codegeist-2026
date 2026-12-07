@@ -35,6 +35,7 @@ export interface Thresholds {
   labelAccuracy: number;
   knowerMatch: number;
   reasonChecks: number;
+  standaloneRanked: number;
 }
 
 /** Proposed in docs/evaluation.md. The bus factors must match exactly. */
@@ -45,8 +46,9 @@ export const THRESHOLDS: Thresholds = {
   precisionFragile: 0.77,
   recallFragile: 0.77,
   labelAccuracy: 0.9,
-  knowerMatch: 0.9,
+  knowerMatch: 1,
   reasonChecks: 1,
+  standaloneRanked: 1,
 };
 
 export interface Check {
@@ -109,9 +111,16 @@ export function reasonProblems(s: ItemScore, t: TruthItem, truth: Truth): string
   return problems.map((p) => `${t.id}: ${p}`);
 }
 
+/** A live work item without an epic, from the fixture: the truth tracks epics and pages only. */
+export interface StandaloneItem {
+  key: string;
+  team: string;
+}
+
 export function evaluate(
   reports: Record<string, TeamReport>,
   truth: Truth,
+  standalone: readonly StandaloneItem[] = [],
   th = THRESHOLDS,
 ): Evaluation {
   const all: ItemScore[] = Object.values(reports)
@@ -196,6 +205,12 @@ export function evaluate(
     };
   });
 
+  // Standalone items are ranked in their team, with a reason that names their knower.
+  const standaloneOk = standalone.filter((x) => {
+    const s = reports[x.team]?.ranked.find((r) => keyOf(r.id) === x.key);
+    return !!s && s.knowers.every((k) => (s.reasons[0] ?? '').includes(k.name)) && !!s.reason;
+  });
+
   const checks = [
     check(
       'Top-1 fragile item per team',
@@ -236,6 +251,12 @@ export function evaluate(
       (reasonTotal - reasonFailedItems) / reasonTotal,
       th.reasonChecks,
       reasonFailures.join('; ') || 'all pass',
+    ),
+    check(
+      'Standalone work items ranked with a reason',
+      standalone.length ? standaloneOk.length / standalone.length : 1,
+      th.standaloneRanked,
+      `${standaloneOk.length}/${standalone.length} live items without an epic`,
     ),
   ];
   return {

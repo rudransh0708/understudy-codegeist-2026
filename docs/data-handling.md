@@ -82,7 +82,7 @@ checked against the Forge docs when they are built.
     (D1).
   - Confluence page comments and REST page discovery need `read:page:confluence` and
     `read:comment:confluence`, which are not declared. Without them those calls fail, and the
-    scan logs the failure as a fallback reason.
+    scan logs the failure as a fallback reason. Both arrive in one major upgrade in Step 4 (D9).
 - **Step 3, one write.** The app's only write is a Jira task created after a lead approves
   (idempotency key; principle "AI drafts, humans approve").
 - **Step 3, handover drafts.** These will use the Forge LLM API, which the docs say is badged

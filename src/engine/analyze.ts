@@ -153,17 +153,19 @@ export function analyzeTeam(
   scored.forEach((s, i) => (s.rank = i + 1));
 
   const members = scope.members.map((m) => ({ id: m.id, name: nameOf(m.id) }));
-  const busUnits: BusUnit[] = live.map((u) => {
-    const imp = importance.get(u.id) as Importance;
-    return {
-      id: u.id,
-      title: u.title,
-      knowerIds: knowledge.get(u.id)?.knowerIds ?? [],
-      critical: imp.critical,
-      importance: imp.I,
-      classicWeight: imp.classicWeight,
-    };
-  });
+  const busUnits: BusUnit[] = live
+    .filter((u) => u.kind !== 'workItem' || settings.busFactorStandaloneItems)
+    .map((u) => {
+      const imp = importance.get(u.id) as Importance;
+      return {
+        id: u.id,
+        title: u.title,
+        knowerIds: knowledge.get(u.id)?.knowerIds ?? [],
+        critical: imp.critical,
+        importance: imp.I,
+        classicWeight: imp.classicWeight,
+      };
+    });
   const critical = criticalBusFactor(members, busUnits);
   const classic = classicTruckFactor(members, busUnits);
   const byId = new Map(scored.map((s) => [s.id, s]));

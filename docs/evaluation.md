@@ -20,8 +20,9 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Precision@9 (high + medium) | 1 | ≥ 0.77 | PASS | 9 fragile items |
 | Recall@9 (high + medium) | 1 | ≥ 0.77 | PASS |  |
 | Label accuracy (high/medium/low) | 1 | ≥ 0.9 | PASS | 19/19 live items |
-| Knower sets match | 0.947 | ≥ 0.9 | PASS | fraud-rules: truth ali+sam, engine sam |
+| Knower sets match | 1 | ≥ 1 | PASS | all match |
 | Reason checks (high + medium items) | 1 | ≥ 1 | PASS | all pass |
+| Standalone work items ranked with a reason | 1 | ≥ 1 | PASS | 6/6 live items without an epic |
 
 ## Bus factors (must match exactly)
 
@@ -46,16 +47,22 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | 7 | Fraud rules v2 | 0.089 | medium | medium |
 | 8 | CI build cache | 0.08 | medium | medium |
 | 9 | Settlement reports | 0.076 | medium | medium |
-| 10 | Chargebacks | 0.047 | low | low |
-| 11 | Cluster upgrade 1.31 | 0.037 | low | low |
-| 12 | Payment API tracing | 0.004 | low | low |
-| 13 | 3-D Secure challenge flow | 0 | low | low |
-| 14 | 3DS challenge flow notes | 0 | low | low |
-| 15 | Payments team onboarding | 0 | low | low |
-| 16 | Platform on-call guide | 0 | low | low |
-| 17 | Q1 plan: cut failed payments | 0 | low | low |
-| 18 | Refund webhook contract | 0 | low | low |
-| 19 | Refund webhooks | 0 | low | low |
+| 10 | Investigate duplicate payout for one merchant | 0.05 | low | — ⚠ |
+| 11 | Refresh card BIN table | 0.05 | low | — ⚠ |
+| 12 | Refund stuck in pending (support ticket) | 0.05 | low | — ⚠ |
+| 13 | Rotate PSP API keys | 0.05 | low | — ⚠ |
+| 14 | Upgrade PSP SDK to v5 | 0.05 | low | — ⚠ |
+| 15 | Chargebacks | 0.047 | low | low |
+| 16 | Fix flaky settlement test | 0.042 | low | — ⚠ |
+| 17 | Cluster upgrade 1.31 | 0.037 | low | low |
+| 18 | Payment API tracing | 0.004 | low | low |
+| 19 | 3-D Secure challenge flow | 0 | low | low |
+| 20 | 3DS challenge flow notes | 0 | low | low |
+| 21 | Payments team onboarding | 0 | low | low |
+| 22 | Platform on-call guide | 0 | low | low |
+| 23 | Q1 plan: cut failed payments | 0 | low | low |
+| 24 | Refund webhook contract | 0 | low | low |
+| 25 | Refund webhooks | 0 | low | low |
 
 ## Reasons (top 5 per team)
 
@@ -77,14 +84,14 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 
 ## Known differences from the ground truth
 
-- **fraud-rules**: the truth lists ali + sam, the engine sam. The truth counts everyone who touched the epic, including comment-only touches; Step 2 rule R2 says comments never make a knower, and the commenter’s share is below 0.2 anyway. The label (medium) and both bus factors are unaffected.
+- None.
 
 Absence scenarios (informational; the simulator is Step 4). Stalled = every knower is out:
 
 | Scenario | Expected | Engine | Result |
 | --- | --- | --- | --- |
 | A | billing-retries, retry-backoff-design | billing-retries, retry-backoff-design | match |
-| B | billing-retries, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | differs |
+| B | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | match |
 
 ## Method
 
@@ -121,7 +128,9 @@ factor; weight = 1 + 1·goal-linked +
 **Scope.** Units in the team’s spaces (a page in a shared space goes to the team of the work
 it documents, else its creator’s team). Knowledge counts from human members of every team
 linked to those spaces. Bots, apps and anyone outside those teams are excluded. Work items
-without an epic are not ranked (northwind.md tracks epics and pages).
+without an epic are ranked as their own units. The ground truth tracks epics and pages, so
+standalone items are checked separately: each must be ranked with a reason that names its
+knower. R6 and R7 count epics and pages only, as docs/northwind.md defines them.
 
 ## Thresholds and why
 
@@ -131,8 +140,9 @@ without an epic are not ranked (northwind.md tracks epics and pages).
 | Precision / recall @ high | 0.83 | At most one of six high items may be swapped. |
 | Precision / recall @ high + medium | 0.77 | At most two of nine. |
 | Label accuracy | 0.9 | At most 1 of 19 live items mislabelled. |
-| Knower sets | 0.9 | Allows the documented R2 difference. |
+| Knower sets | 1 | Exact: the ground truth follows R2 too. |
 | Reason checks | 1 | Every high/medium reason names its knowers and states the goal link and a due date within 14 days. |
+| Standalone items | 1 | Every live item without an epic is ranked, with a reason naming its knower. |
 | R6, R7 | exact | They are the headline numbers. |
 
 ## Limits of this evaluation

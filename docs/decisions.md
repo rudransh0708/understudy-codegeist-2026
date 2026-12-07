@@ -272,7 +272,7 @@ measure it.
 
 ## D9 — FIND: engine definitions, scan storage and adapters (Step 2)
 
-**Date:** 2026-12-07 · **Status:** proposed (awaiting review) · **Evidence:**
+**Date:** 2026-12-07 · **Status:** accepted 2026-12-07, with the edits below · **Evidence:**
 [evaluation.md](evaluation.md), `tests/adapters-contract.test.ts`, `tests/scan-job.test.ts`
 
 Step 2 had to pin down choices that the plan left open. None of them changes D1–D8. Each one is
@@ -280,26 +280,25 @@ listed so it can be reviewed.
 
 **Engine** (`src/engine/settings.ts` holds every number):
 
-| Choice          | Definition                                                                                                                                                                                   | Why                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Ranked units    | Epics (children folded in) and pages. Standalone work items count as workload but are not ranked (`rankStandaloneItems: false`).                                                             | docs/northwind.md defines R6/R7 on epics and pages; ranking the m-\* tasks made R7 = 2, not 3. |
-| Goals           | Context for importance, not ranked                                                                                                                                                           | A goal is owned, not "known"; its epics carry the risk                                         |
-| Broadcaster     | Comments on ≥ 50% of the team's live units and ≥ 80% of their edges there are comments → comment weight × 0.5                                                                                | Lena in Northwind; deterministic and explainable                                               |
-| Knower          | `s ≥ 0.2`, at least one non-comment edge, not a broadcaster (R2)                                                                                                                             | Comment-only people never count as knowers                                                     |
-| Reporter        | Its own edge type (0.2), from the graph's `reporter`                                                                                                                                         | The plan lists it; Jira sets it to the creator, so it adds little weight                       |
-| Importance      | `0.35·goal + 0.30·due + 0.10·priority + 0.15·scope + 0.10·blocking`. Due is 1 within 14 days or overdue, falling to 0 at 42; priority unknown = 0.5; scope = open children / 5 (capped at 1) | Goal and due date decide whether a release slips (northwind.md)                                |
-| Pages           | Inherit 0.9 × the I of the item they document, when that is higher                                                                                                                           | A design doc matters as much as its epic                                                       |
-| Critical (R6)   | Live, and goal-linked or due ≤ 14 days or overdue. Exact search over groups of 1–4 people; every minimal group listed                                                                        | northwind.md's definition                                                                      |
-| Classic (R7)    | Greedy. Unit weight is 1 + goal + dueSoon; stop when more than 50% of the weight is orphaned                                                                                                 | northwind.md's definition                                                                      |
-| People in scope | Pool: members of every team linked to the team's spaces. Removed for R6/R7: the team's own members only                                                                                      | Neighbouring teams' knowledge counts, but we only simulate our own absences                    |
-| Labels          | high when F ≥ 0.25, medium when F ≥ 0.06                                                                                                                                                     | Matches the ground-truth labels (19/19)                                                        |
-| Ties            | F, then I, then K, then title, then id                                                                                                                                                       | Deterministic                                                                                  |
-| Stale           | 7 days after the scan                                                                                                                                                                        | The D1 REST refresh that marks staleness on change is not built yet                            |
+| Choice                  | Definition                                                                                                                                                                                        | Why                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ranked units            | Epics (children folded in), pages, **and work items with no epic** (`rankStandaloneItems: true`). R6/R7 count epics and pages only (`busFactorStandaloneItems: false`).                           | A lone task with a due date and one knower is fragile work (review, 7 Dec). R6/R7 follow docs/northwind.md; with standalone items, Payments' R7 would drop from 3 to 2. |
+| Goals                   | Context for importance, not ranked                                                                                                                                                                | A goal is owned, not "known"; its epics carry the risk                                                                                                                  |
+| Broadcaster             | Comments on ≥ 50% of the team's live units and ≥ 80% of their edges there are comments → comment weight × 0.5                                                                                     | Lena in Northwind; deterministic and explainable                                                                                                                        |
+| Knower                  | `s ≥ 0.2`, at least one non-comment edge, not a broadcaster (R2)                                                                                                                                  | Comment-only people never count as knowers                                                                                                                              |
+| Reporter                | Its own edge type (0.2), from the graph's `reporter`                                                                                                                                              | The plan lists it; Jira sets it to the creator, so it adds little weight                                                                                                |
+| Importance              | `0.35·goal + 0.30·due + 0.10·priority + 0.15·scope + 0.10·blocking`. Due is 1 within 14 days or overdue, falling to 0 at 42; priority unknown = 0.5; scope = open children / 5 (capped at 1)      | Goal and due date decide whether a release slips (northwind.md)                                                                                                         |
+| Pages                   | Inherit 0.9 × the I of the item they document, when that is higher                                                                                                                                | A design doc matters as much as its epic                                                                                                                                |
+| Critical (R6)           | Live, and goal-linked or due ≤ 14 days or overdue. Exact search over groups of 1–4 people; every minimal group listed                                                                             | northwind.md's definition                                                                                                                                               |
+| Classic (R7)            | Greedy. Unit weight is 1 + goal + dueSoon; stop when more than 50% of the weight is orphaned                                                                                                      | northwind.md's definition                                                                                                                                               |
+| People in scope (R6/R7) | Units: the team's own items. Coverage: a knower counts wherever they sit, if they are a human member of a team linked to the team's spaces. Removed in absence maths: the team's own members only | Confirmed in review; unit-tested. Humans in no linked team are excluded, which keeps the provisioning bot's 151 users out                                               |
+| Labels                  | high when F ≥ 0.25, medium when F ≥ 0.06                                                                                                                                                          | Matches the ground-truth labels (19/19)                                                                                                                                 |
+| Ties                    | F, then I, then K, then title, then id                                                                                                                                                            | Deterministic                                                                                                                                                           |
+| Stale                   | 7 days after the scan                                                                                                                                                                             | The D1 REST refresh that marks staleness on change is not built yet                                                                                                     |
 
-**Known gap (R2 vs the ground truth).** For fraud-rules, the ground truth lists Ali and Sam
-as knowers, and the engine lists Sam only. Ali only commented, and R2 says comments never make
-a knower. Knower match is 0.947 for this reason. The label (medium) and both bus factors are
-unaffected.
+**R2 in the ground truth (fixed in review).** The ground truth had counted comment-only touches
+as knowers. Its generator now applies R2 too. So Ali is no longer a fraud-rules knower, and
+absence B now stalls Fraud rules v2. Knower match must be exactly 1.0.
 
 **Adapters (D2, D3).**
 
@@ -341,6 +340,7 @@ until it is measured. Switching needs approval.
 
 **Open.**
 
-- Adding `read:page:confluence` and `read:comment:confluence` would give page comments and a
-  REST page fallback. It is a major version that needs admin consent, so it waits for approval.
+- **Confluence scopes are deferred to Step 4.** One major upgrade will add every Confluence REST
+  scope at once: `read:page:confluence` for page content in briefs and the REST page fallback,
+  and `read:comment:confluence` for page comments. DRAFT needs page content there anyway.
 - The R3 overload cap is stored (default 15) and used in Step 3.

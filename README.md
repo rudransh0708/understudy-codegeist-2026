@@ -86,7 +86,7 @@ F = I · min(1, max(0, 2 − K))
 ```
 
 so an important item that one person knows scores near `I`, and one that two or more people
-know scores 0. Every row says why in plain words. The page also shows the **critical bus factor**
+know scores 0. Epics (with their children), pages and work items without an epic are each ranked. Every row says why in plain words. The page also shows the **critical bus factor**
 (R6: the fewest absences that stall critical work, naming the people and the items) next to the
 classic **truck factor** (R7). The exact definitions and the eval are in
 [docs/evaluation.md](docs/evaluation.md) and [decision D9](docs/decisions.md).
@@ -160,6 +160,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
+  - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
+    content, `read:comment:confluence` for page comments); needs admin consent
   - issue panel and Confluence byline badge
   - Rovo agent + skill
   - `rovo:mcp` read-only tools
