@@ -1,0 +1,280 @@
+// DRAFT: the grounded handover brief (D8). Pure, with the model behind a port so CI replays
+// recorded outputs and never calls the live LLM.
+//
+// 1. Retrieve: the item, its child items and every comment on them (the scan's graph data, plus
+//    the description from Jira REST). Linked Confluence pages arrive with the Step 4 scopes;
+//    until then the input says so and the brief must say the page is not included.
+// 2. Generate: one forced tool call (`submit_brief`) with a strict schema. The request schema
+//    has no response_format, so the schema is enforced as a tool call
+//    (https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/).
+// 3. Verify: every decision must cite a comment that exists AND shares ≥ 30% of the decision's
+//    content terms. Failing decisions are dropped and logged. A bad shape, or every decision
+//    failing, earns one retry with the errors.
+import { createHash } from 'node:crypto';
+
+export interface BriefInput {
+  item: { key: string; title: string; status: string; due: string | null; description: string };
+  children: { key: string; title: string; status: string; assignee: string | null }[];
+  comments: { id: string; itemKey: string; author: string; text: string }[];
+  /** Material the brief cannot see yet, stated in the input (e.g. the design page). */
+  missing: string[];
+}
+
+export interface Brief {
+  summary: string;
+  decisions: { text: string; commentId: string }[];
+  openQuestions: string[];
+  risks: string[];
+}
+
+export interface Dropped {
+  text: string;
+  commentId: string;
+  why: string;
+}
+
+export const MIN_OVERLAP = 0.3;
+
+export const BRIEF_TOOL = {
+  type: 'function' as const,
+  function: {
+    name: 'submit_brief',
+    description: 'Submit the handover brief for the work item.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['summary', 'decisions', 'openQuestions', 'risks'],
+      properties: {
+        summary: {
+          type: 'string',
+          description: 'Two to four sentences: what the item is and where it stands.',
+        },
+        decisions: {
+          type: 'array',
+          description:
+            'Decisions made and why, each restating the one comment it comes from and citing it.',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['text', 'commentId'],
+            properties: {
+              text: { type: 'string' },
+              commentId: { type: 'string', description: 'The id of a comment in the input.' },
+            },
+          },
+        },
+        openQuestions: { type: 'array', items: { type: 'string' } },
+        risks: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+};
+
+const SYSTEM =
+  'You write handover briefs for a teammate who will cover this work. Use only the input. ' +
+  'Write in neutral third person. Never refer to yourself or to what you have or have not seen. ' +
+  'If material is listed as not included, say so plainly (for example, "The linked design page ' +
+  'is not included."). Each decision states what was decided and why, in the words of the ' +
+  'comment it comes from, and cites that comment id exactly as written in [comment <id>]. If ' +
+  'there are no decisions, return an empty list. Do not invent ids. Risks are concrete ways the ' +
+  'work could slip or break while its owner is away. Respond only by calling submit_brief.';
+
+export function briefMessages(input: BriefInput) {
+  const { item } = input;
+  const children = input.children
+    .map((c) => `- ${c.key} ${c.title} (${c.status}${c.assignee ? `, ${c.assignee}` : ''})`)
+    .join('\n');
+  const comments = input.comments
+    .map((c) => `[comment ${c.id}] on ${c.itemKey} by ${c.author}: ${c.text.trim()}`)
+    .join('\n');
+  const user = [
+    `Work item ${item.key}: ${item.title} (${item.status}${item.due ? `, due ${item.due}` : ''})`,
+    '',
+    `Description:\n${item.description.trim() || '(none)'}`,
+    '',
+    `Child items:\n${children || '(none)'}`,
+    '',
+    `Comments:\n${comments || '(none)'}`,
+    ...(input.missing.length ? ['', `Not included: ${input.missing.join('; ')}`] : []),
+  ].join('\n');
+  return [
+    { role: 'system' as const, content: SYSTEM },
+    { role: 'user' as const, content: user },
+  ];
+}
+
+/** Hash of everything the brief is built from: a new brief only when it changes. */
+export function sourcesHash(input: BriefInput): string {
+  return createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32);
+}
+
+const STOP = new Set(
+  (
+    'a an and are as at be been but by can do does for from had has have if in into is it its ' +
+    'may must no not of on or our should so than that the their them then there these they this ' +
+    'to too was we were what when which while who will with would you your also only just all ' +
+    'any each more most other some such very over under about after before because decided ' +
+    'decision agreed team'
+  ).split(' '),
+);
+
+/** Lower-case content words: stop-words and short tokens removed, a trailing plural "s" cut. */
+export function contentTerms(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2 && !STOP.has(w))
+      .map((w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)),
+  );
+}
+
+/** Share of the decision's content terms that also appear in the cited comment. */
+export function overlap(decision: string, comment: string): number {
+  const d = contentTerms(decision);
+  if (!d.size) return 0;
+  const c = contentTerms(comment);
+  return [...d].filter((t) => c.has(t)).length / d.size;
+}
+
+const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
+
+export type Verified =
+  | { ok: true; brief: Brief; dropped: Dropped[]; citations: number }
+  | { ok: false; errors: string[]; dropped: Dropped[]; citations: number };
+
+/** Shape first, then each citation: exists, and overlaps the decision by ≥ 30%. */
+export function verifyBrief(value: unknown, input: BriefInput): Verified {
+  const v = value as Partial<Brief> | undefined;
+  const errors: string[] = [];
+  if (!v || typeof v !== 'object')
+    return { ok: false, errors: ['no tool-call arguments'], dropped: [], citations: 0 };
+  if (typeof v.summary !== 'string' || !v.summary.trim())
+    errors.push('summary must be a non-empty string');
+  if (!Array.isArray(v.decisions)) errors.push('decisions must be an array');
+  if (!isStrings(v.openQuestions)) errors.push('openQuestions must be an array of strings');
+  if (!isStrings(v.risks)) errors.push('risks must be an array of strings');
+  const extra = Object.keys(v).filter(
+    (k) => !['summary', 'decisions', 'openQuestions', 'risks'].includes(k),
+  );
+  if (extra.length) errors.push(`unexpected fields: ${extra.join(', ')}`);
+  if (errors.length) return { ok: false, errors, dropped: [], citations: 0 };
+
+  const comments = new Map(input.comments.map((c) => [c.id, c]));
+  const kept: Brief['decisions'] = [];
+  const dropped: Dropped[] = [];
+  for (const d of v.decisions ?? []) {
+    const text = typeof d?.text === 'string' ? d.text.trim() : '';
+    const commentId = typeof d?.commentId === 'string' ? d.commentId : '';
+    const cited = comments.get(commentId);
+    const why = !text
+      ? 'empty decision text'
+      : !cited
+        ? `comment ${commentId || '(none)'} is not in the input`
+        : overlap(text, cited.text) < MIN_OVERLAP
+          ? `shares ${Math.round(overlap(text, cited.text) * 100)}% of its terms with comment ${commentId} (needs ${MIN_OVERLAP * 100}%)`
+          : null;
+    if (why) dropped.push({ text, commentId, why });
+    else kept.push({ text, commentId });
+  }
+  const citations = (v.decisions ?? []).length;
+  if (citations && !kept.length)
+    return {
+      ok: false,
+      errors: dropped.map((d) => `decision "${d.text.slice(0, 60)}": ${d.why}`),
+      dropped,
+      citations,
+    };
+  return {
+    ok: true,
+    brief: {
+      summary: (v.summary as string).trim(),
+      decisions: kept,
+      openQuestions: v.openQuestions as string[],
+      risks: v.risks as string[],
+    },
+    dropped,
+    citations,
+  };
+}
+
+/** The model behind a port: Forge LLM live, recorded outputs in CI. */
+export interface BriefModel {
+  readonly model: string;
+  call(messages: ReturnType<typeof briefMessages>): Promise<{
+    /** The submit_brief arguments, parsed or as a JSON string. */
+    arguments: unknown;
+    usage: { input_tokens: number; output_tokens: number };
+    costUsd: number;
+  }>;
+}
+
+export interface BriefAttempt {
+  attempt: number;
+  ok: boolean;
+  errors: string[];
+  dropped: Dropped[];
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  /** The raw submit_brief arguments, kept so a live run can become a CI recording. */
+  raw: unknown;
+}
+
+export interface BriefResult {
+  brief: Brief | null;
+  attempts: BriefAttempt[];
+  costUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+  model: string;
+  hash: string;
+}
+
+const parse = (args: unknown): unknown => {
+  if (typeof args !== 'string') return args;
+  try {
+    return JSON.parse(args);
+  } catch {
+    return undefined;
+  }
+};
+
+/** At most two model calls: the second only with the first one's errors. */
+export async function generateBrief(model: BriefModel, input: BriefInput): Promise<BriefResult> {
+  const messages = briefMessages(input);
+  const attempts: BriefAttempt[] = [];
+  let brief: Brief | null = null;
+  for (let attempt = 1; attempt <= 2 && !brief; attempt++) {
+    const res = await model.call(messages);
+    const raw = parse(res.arguments);
+    const v = verifyBrief(raw, input);
+    attempts.push({
+      attempt,
+      ok: v.ok,
+      errors: v.ok ? [] : v.errors,
+      dropped: v.dropped,
+      inputTokens: res.usage.input_tokens,
+      outputTokens: res.usage.output_tokens,
+      costUsd: res.costUsd,
+      raw,
+    });
+    if (v.ok) brief = v.brief;
+    else
+      messages.push({
+        role: 'user' as const,
+        content: `Your submit_brief call failed validation: ${v.errors.join('; ')}. Call submit_brief again with valid arguments, citing only comment ids from the input whose words support each decision.`,
+      });
+  }
+  const sum = (k: 'costUsd' | 'inputTokens' | 'outputTokens') =>
+    attempts.reduce((n, a) => n + a[k], 0);
+  return {
+    brief,
+    attempts,
+    costUsd: Math.round(sum('costUsd') * 1e6) / 1e6,
+    inputTokens: sum('inputTokens'),
+    outputTokens: sum('outputTokens'),
+    model: model.model,
+    hash: sourcesHash(input),
+  };
+}

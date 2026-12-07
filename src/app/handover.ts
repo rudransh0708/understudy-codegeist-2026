@@ -1,0 +1,382 @@
+// PICK, the consent loop, DRAFT and the one write, behind ports so tests run without Forge.
+// One code path for the app's resolvers and the Rovo actions (D8, D10).
+//
+// - The pick comes from the viewer's cached scan (D1), with live consent states applied.
+// - Consent is answered only by the candidate, as themselves: the resolver passes the invoking
+//   accountId, and only that person can pledge, decline or mark training done.
+// - The one write, create_handover_plan, is idempotent by row existence (D5): the key
+//   (issueKey, backupAccountId, date) is the plans table's PRIMARY KEY.
+import { allScores, type ItemScore } from '../engine/analyze';
+import { canMove, effectiveState } from '../engine/consent';
+import {
+  presentPick,
+  type Candidate,
+  type Consent,
+  type ConsentState,
+  type UnderstudyPick,
+} from '../engine/pick';
+import { buildUnits } from '../engine/scope';
+import { assembleSnapshot } from '../engine/snapshot';
+import {
+  generateBrief,
+  sourcesHash,
+  type Brief,
+  type BriefModel,
+  type Dropped,
+} from '../llm/brief';
+import { briefInputFrom } from '../llm/retrieve';
+import { rowsToDetails } from '../scan/split';
+import type { ScanStore, StoredReport } from '../scan/job';
+import { SAMPLE_KEY } from './sample';
+
+export interface ConsentRecord extends Consent {
+  projectId: string;
+  projectKey: string;
+  itemKey: string | null;
+  itemTitle: string;
+  requestedBy: string;
+  requestedAt: string;
+}
+
+export interface ConsentStore {
+  forProject(projectId: string): Promise<ConsentRecord[]>;
+  forPerson(personId: string): Promise<ConsentRecord[]>;
+  /** Upserts the current state and appends an event (who, what, when). */
+  put(r: ConsentRecord, actor: string): Promise<void>;
+}
+
+export interface Plan {
+  id: string;
+  projectId: string;
+  unitId: string;
+  issueKey: string;
+  backupAccountId: string;
+  backupName: string;
+  steps: string[];
+  briefId: string | null;
+  requestedBy: string;
+  createdAt: string;
+}
+
+export interface PlanStore {
+  find(id: string): Promise<Plan | null>;
+  /** Plain INSERT on the PRIMARY KEY: a duplicate fails (D5). */
+  insert(p: Plan): Promise<void>;
+  forUnit(projectId: string, unitId: string): Promise<Plan[]>;
+}
+
+export interface StoredBrief {
+  id: string;
+  projectId: string;
+  unitId: string;
+  hash: string;
+  model: string;
+  brief: Brief | null;
+  dropped: Dropped[];
+  /** Comment id → the item key it is on, for links. */
+  citations: Record<string, string>;
+  attempts: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  /** The raw model output of the last attempt, so a live run can become a CI recording. */
+  raw: unknown;
+  createdAt: string;
+}
+
+export interface BriefStore {
+  latest(projectId: string, unitId: string): Promise<StoredBrief | null>;
+  byHash(projectId: string, unitId: string, hash: string): Promise<StoredBrief | null>;
+  put(b: StoredBrief): Promise<void>;
+}
+
+export interface HandoverDeps {
+  scans: ScanStore;
+  consents: ConsentStore;
+  plans: PlanStore;
+  briefs: BriefStore;
+  /** Built lazily: only a new brief needs the model. */
+  model: () => Promise<BriefModel>;
+  /** The work item's description (Jira REST, as the viewer). */
+  description: (issueKey: string) => Promise<string>;
+  now: () => Date;
+}
+
+export interface Project {
+  id: string;
+  key: string;
+}
+
+export interface PickView {
+  item: Pick<ItemScore, 'id' | 'key' | 'title' | 'F' | 'K' | 'I' | 'label' | 'before'> & {
+    knowers: string[];
+  };
+  pick: UnderstudyPick | null;
+  plans: Plan[];
+  brief: StoredBrief | null;
+  /** The bundled sample: read-only, nothing can be asked, drafted or written. */
+  sample: boolean;
+  /** Why there is no pick (a low-fragility item). */
+  note: string | null;
+}
+
+export type PlanResult =
+  | { status: 'created'; plan: Plan }
+  | { status: 'already done'; plan: Plan; note: string }
+  | { status: 'error'; error: string };
+
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
+export const utcDate = (d: Date) => d.toISOString().slice(0, 10);
+export const planKey = (issueKey: string, backup: string, on: Date) =>
+  `${issueKey}|${backup}|${utcDate(on)}`;
+
+/** Outcome of the idempotent write, by row existence, never by error text (D5, S8). */
+export function planStatus(
+  rowBefore: boolean,
+  insert?: { ok: boolean; rowAfter?: boolean },
+): 'already done' | 'created' | 'error' {
+  if (rowBefore) return 'already done';
+  if (!insert) return 'error';
+  if (insert.ok) return 'created';
+  return insert.rowAfter ? 'already done' : 'error';
+}
+
+export class HandoverService {
+  constructor(private readonly d: HandoverDeps) {}
+
+  private async report(
+    viewer: string,
+    project: Project,
+    allowSample = false,
+  ): Promise<StoredReport> {
+    const r =
+      (await this.d.scans.getReport({ viewer, projectId: project.id })) ??
+      (allowSample ? await this.d.scans.getReport(SAMPLE_KEY) : null);
+    if (!r || (r.sample && !allowSample))
+      throw new Error(`Scan ${project.key} first: understudies come from your own scan`);
+    return r;
+  }
+
+  private static row(r: StoredReport, unitId: string): ItemScore {
+    const row = allScores(r.report).find((s) => s.id === unitId);
+    if (!row) throw new Error('This item is not in the last scan. Rescan, then try again.');
+    return row;
+  }
+
+  /** Consents for the project, with unanswered requests past 14 days stored as expired. */
+  private async consents(projectId: string): Promise<ConsentRecord[]> {
+    const now = this.d.now().toISOString();
+    const all = await this.d.consents.forProject(projectId);
+    for (const c of all)
+      if (c.state === 'requested' && effectiveState(c, now) === 'expired') {
+        c.state = 'expired';
+        c.at = now;
+        await this.d.consents.put(c, 'system: request expired');
+      }
+    return all;
+  }
+
+  /** The panel for one ranked item: its pick (live consent applied), plans and latest brief. */
+  async view(viewer: string, project: Project, unitId: string): Promise<PickView> {
+    const r = await this.report(viewer, project, true);
+    const row = HandoverService.row(r, unitId);
+    const pick = row.pick ?? r.report.ranked.find((x) => x.docs.some((d) => d.id === unitId))?.pick;
+    const consents = await this.consents(project.id);
+    const [plans, brief] = await Promise.all([
+      this.d.plans.forUnit(project.id, unitId),
+      this.d.briefs.latest(project.id, unitId),
+    ]);
+    return {
+      item: {
+        id: row.id,
+        key: row.key,
+        title: row.title,
+        F: row.F,
+        K: row.K,
+        I: row.I,
+        label: row.label,
+        before: row.before,
+        knowers: row.knowers.map((k) => k.name),
+      },
+      pick: pick ? presentPick(pick, consents, this.d.now().toISOString()) : null,
+      plans,
+      brief,
+      sample: r.sample,
+      note: pick
+        ? null
+        : 'Low fragility: more than one person knows this well enough, so no backup is needed.',
+    };
+  }
+
+  private async candidate(viewer: string, project: Project, unitId: string, personId: string) {
+    const view = await this.view(viewer, project, unitId);
+    if (view.sample) throw new Error(`Scan ${project.key} first: the sample team is read-only`);
+    const c = view.pick?.candidates.find((x) => x.id === personId);
+    if (!c) throw new Error('That person is not a suggested backup for this item');
+    if (c.status !== 'eligible') throw new Error(`${c.name} can’t be asked: ${c.status}`);
+    return { view, c };
+  }
+
+  /** A lead asks a suggested candidate to be the backup. */
+  async ask(viewer: string, project: Project, unitId: string, personId: string) {
+    const { view, c } = await this.candidate(viewer, project, unitId, personId);
+    const current = (await this.consents(project.id)).find(
+      (x) => x.unitId === unitId && x.personId === personId,
+    );
+    if (!canMove(current?.state ?? null, 'requested'))
+      throw new Error(`${c.name} has already ${current?.state ?? 'answered'}`);
+    const now = this.d.now().toISOString();
+    const rec: ConsentRecord = {
+      unitId,
+      personId,
+      state: 'requested',
+      at: now,
+      projectId: project.id,
+      projectKey: project.key,
+      itemKey: view.item.key,
+      itemTitle: view.item.title,
+      requestedBy: viewer,
+      requestedAt: now,
+    };
+    await this.d.consents.put(rec, viewer);
+    return rec;
+  }
+
+  /** "Backup requests for you": only the viewer's own. */
+  async mine(viewer: string): Promise<ConsentRecord[]> {
+    const now = this.d.now().toISOString();
+    return (await this.d.consents.forPerson(viewer))
+      .map((c) => ({ ...c, state: effectiveState(c, now) ?? c.state }))
+      .sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /** The candidate answers, as themselves: pledge, decline, or training done. */
+  async answer(viewer: string, projectId: string, unitId: string, to: ConsentState) {
+    if (!['pledged', 'declined', 'trained'].includes(to)) throw new Error(`Unknown answer ${to}`);
+    const now = this.d.now().toISOString();
+    const rec = (await this.d.consents.forPerson(viewer)).find(
+      (c) => c.projectId === projectId && c.unitId === unitId,
+    );
+    if (!rec) throw new Error('There is no backup request for you on this item');
+    const from = effectiveState(rec, now);
+    if (!canMove(from, to)) throw new Error(`A ${from} request can’t become ${to}`);
+    const next = { ...rec, state: to, at: now };
+    await this.d.consents.put(next, viewer);
+    return next;
+  }
+
+  /** DRAFT: a cited brief, regenerated only when its sources change. */
+  async brief(viewer: string, project: Project, unitId: string) {
+    const r = await this.report(viewer, project);
+    const row = HandoverService.row(r, unitId);
+    if (!row.key) throw new Error('Briefs are written for Jira work items');
+    const [discovery, rows] = await Promise.all([
+      this.d.scans.getDiscovery(r.scanId),
+      this.d.scans.getRows(r.scanId),
+    ]);
+    if (!discovery) throw new Error('The scan’s data is missing: rescan, then try again');
+    const snapshot = assembleSnapshot(discovery, [rowsToDetails(rows)], {
+      fetchedAt: r.report.meta.fetchedAt,
+      referenceDate: r.report.referenceDate,
+    });
+    const { input, citations } = briefInputFrom(
+      snapshot,
+      unitId,
+      await this.d.description(row.key),
+    );
+    const hash = sourcesHash(input);
+    const cached = await this.d.briefs.byHash(project.id, unitId, hash);
+    if (cached) return { ...cached, cached: true };
+    const result = await generateBrief(await this.d.model(), input);
+    const last = result.attempts.at(-1);
+    const stored: StoredBrief = {
+      id: `${unitId}|${hash}`,
+      projectId: project.id,
+      unitId,
+      hash,
+      model: result.model,
+      brief: result.brief,
+      dropped: result.attempts.flatMap((a) => a.dropped),
+      citations,
+      attempts: result.attempts.length,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      costUsd: result.costUsd,
+      raw: last?.raw ?? null,
+      createdAt: this.d.now().toISOString(),
+    };
+    await this.d.briefs.put(stored);
+    return { ...stored, cached: false };
+  }
+
+  /** The item's unit id for an issue key: the row itself, or the epic it belongs to. */
+  async unitFor(viewer: string, project: Project, issueKey: string): Promise<string> {
+    const r = await this.report(viewer, project);
+    const direct = allScores(r.report).find((s) => s.key === issueKey);
+    if (direct) return direct.id;
+    const discovery = await this.d.scans.getDiscovery(r.scanId);
+    const item = discovery?.workItems.find((w) => w.key === issueKey);
+    if (!discovery || !item)
+      throw new Error(`${issueKey} is not in your last scan of ${project.key}`);
+    const { unitOf } = buildUnits(
+      assembleSnapshot(discovery, [], { fetchedAt: '', referenceDate: '' }),
+    );
+    return unitOf.get(item.id) ?? item.id;
+  }
+
+  /** The one write: confirmed by the user (app modal or Rovo CREATE), idempotent per day. */
+  async createPlan(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    backupAccountId: string,
+  ): Promise<PlanResult> {
+    try {
+      const view = await this.view(viewer, project, unitId);
+      if (view.sample) throw new Error(`Scan ${project.key} first: the sample team is read-only`);
+      const issueKey = view.item.key;
+      if (!issueKey || !ISSUE_KEY.test(issueKey))
+        throw new Error('Handover plans are created for Jira work items');
+      const c: Candidate | undefined = view.pick?.candidates.find((x) => x.id === backupAccountId);
+      if (!c) throw new Error('That person is not a suggested backup for this item');
+      if (c.status !== 'eligible') throw new Error(`${c.name} can’t be the backup: ${c.status}`);
+      const now = this.d.now();
+      const id = planKey(issueKey, backupAccountId, now);
+      const before = await this.d.plans.find(id);
+      if (before)
+        return {
+          status: 'already done',
+          plan: before,
+          note: 'A plan for this item, backup and date already exists. Nothing new was written.',
+        };
+      const plan: Plan = {
+        id,
+        projectId: project.id,
+        unitId,
+        issueKey,
+        backupAccountId,
+        backupName: c.name,
+        steps: c.plan,
+        briefId: view.brief?.id ?? null,
+        requestedBy: viewer,
+        createdAt: now.toISOString(),
+      };
+      try {
+        await this.d.plans.insert(plan);
+        return { status: 'created', plan };
+      } catch (err) {
+        // A concurrent insert may have won; only the row's existence says "done" (D5).
+        const after = await this.d.plans.find(id);
+        if (planStatus(false, { ok: false, rowAfter: Boolean(after) }) === 'already done' && after)
+          return {
+            status: 'already done',
+            plan: after,
+            note: 'Another request created this plan at the same moment. Nothing new was written.',
+          };
+        throw err;
+      }
+    } catch (err) {
+      return { status: 'error', error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+}

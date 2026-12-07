@@ -70,12 +70,60 @@ const runner = migrationRunner
   body TEXT NOT NULL,
   PRIMARY KEY (viewer, project_id, unit_id)
 )`,
+  )
+  // Step 3 (D5, D10): consent (current state + every change), handover plans, briefs.
+  .enqueue(
+    'v007_create_consents',
+    `CREATE TABLE IF NOT EXISTS consents (
+  project_id VARCHAR(64) NOT NULL,
+  unit_id VARCHAR(128) NOT NULL,
+  person_id VARCHAR(128) NOT NULL,
+  body TEXT NOT NULL,
+  state VARCHAR(16) NOT NULL,
+  updated_at VARCHAR(32) NOT NULL,
+  PRIMARY KEY (project_id, unit_id, person_id)
+)`,
+  )
+  .enqueue(
+    'v008_create_consent_events',
+    `CREATE TABLE IF NOT EXISTS consent_events (
+  id VARCHAR(64) PRIMARY KEY,
+  project_id VARCHAR(64) NOT NULL,
+  unit_id VARCHAR(128) NOT NULL,
+  person_id VARCHAR(128) NOT NULL,
+  state VARCHAR(16) NOT NULL,
+  actor VARCHAR(128) NOT NULL,
+  at VARCHAR(32) NOT NULL
+)`,
+  )
+  // The idempotency key (issueKey|backupAccountId|date) is the PRIMARY KEY (D5).
+  .enqueue(
+    'v009_create_handover_plans',
+    `CREATE TABLE IF NOT EXISTS handover_plans (
+  id VARCHAR(255) PRIMARY KEY,
+  project_id VARCHAR(64) NOT NULL,
+  unit_id VARCHAR(128) NOT NULL,
+  body TEXT NOT NULL,
+  created_at VARCHAR(32) NOT NULL
+)`,
+  )
+  .enqueue(
+    'v010_create_briefs',
+    `CREATE TABLE IF NOT EXISTS briefs (
+  id VARCHAR(255) PRIMARY KEY,
+  project_id VARCHAR(64) NOT NULL,
+  unit_id VARCHAR(128) NOT NULL,
+  sources_hash VARCHAR(64) NOT NULL,
+  cost_usd DOUBLE NOT NULL,
+  body MEDIUMTEXT NOT NULL,
+  created_at VARCHAR(32) NOT NULL
+)`,
   );
 
 export const runMigrations = () => runner.run();
 
 /** Bump when a migration is added, so `ensureSchema` runs the runner again. */
-export const SCHEMA_VERSION = 'v006';
+export const SCHEMA_VERSION = 'v010';
 const SCHEMA_KEY = 'sql:schema';
 let ensured: Promise<void> | undefined;
 

@@ -1,0 +1,45 @@
+{
+  "provenance": "synthetic: written by hand on 2026-12-07 from the Northwind fixture's comments to exercise the retry (attempt 1 cites ids that are not in the input). Replace with a live recording after Step 3's deploy.",
+  "unit": "nw:item:ledger-reconciliation",
+  "model": "claude-sonnet-5-5",
+  "outputs": [
+    {
+      "arguments": {
+        "summary": "Ledger reconciliation compares the ledger with the PSP settlement file every night.",
+        "decisions": [
+          {
+            "text": "The diff job runs at 02:00 UTC after the settlement file lands.",
+            "commentId": "84902"
+          }
+        ],
+        "openQuestions": [],
+        "risks": []
+      },
+      "usage": { "input_tokens": 812, "output_tokens": 160 },
+      "costUsd": 0.002424
+    },
+    {
+      "arguments": {
+        "summary": "Ledger reconciliation compares the internal ledger with the PSP settlement file every night and queues mismatches for triage. The diff job runs, but FX rounding produces about 30 false mismatches a night; a tolerance rule is next.",
+        "decisions": [
+          {
+            "text": "The nightly diff runs at 02:00 UTC, after the settlement file lands, and takes about 11 minutes on last month's volume.",
+            "commentId": "nw:comment:lr-1:1"
+          },
+          {
+            "text": "Differences under 0.5 minor units are ignored when the currencies differ, which removes most false mismatches.",
+            "commentId": "nw:comment:lr-3:1"
+          }
+        ],
+        "openQuestions": [
+          "Can the ledger export to finance be ready before finance close on the 5th?"
+        ],
+        "risks": [
+          "Until the FX tolerance rule ships, about 30 false mismatches a night hide real ones."
+        ]
+      },
+      "usage": { "input_tokens": 1010, "output_tokens": 318 },
+      "costUsd": 0.0052
+    }
+  ]
+}

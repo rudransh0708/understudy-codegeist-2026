@@ -1,4 +1,5 @@
 // What the resolver does, with storage and the graph source injected so it runs in tests.
+import type { Consent } from '../engine/pick';
 import { withDefaults } from '../engine/settings';
 import type { GraphSource } from '../engine/ports';
 import { progressOf, scanBatch, startScan, type ScanKey, type ScanStore } from '../scan/job';
@@ -23,6 +24,8 @@ export interface ServiceDeps {
   source: () => GraphSource;
   now: () => Date;
   newId: () => string;
+  /** Consent records for a project: pledges count toward K on the next scan (D10). */
+  consents?: (projectId: string) => Promise<Consent[]>;
 }
 
 const SAMPLE_FLAG = 'sampleMode';
@@ -85,6 +88,9 @@ export class Service {
       settings: await this.settings(projectId),
       now: this.d.now,
       newId: this.d.newId,
+      consents: this.d.consents
+        ? () => this.d.consents?.(projectId) ?? Promise.resolve([])
+        : undefined,
     };
   }
 

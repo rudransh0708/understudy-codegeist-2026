@@ -2,9 +2,11 @@
 // so it must not import @forge/api or @forge/bridge.
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/#type-safe-invocations
 import type { TeamReport } from '../engine/analyze';
+import type { ConsentState } from '../engine/pick';
 import type { Progress } from '../scan/job';
+import type { ConsentRecord, PickView, PlanResult, StoredBrief } from './handover';
 
-export type { Progress };
+export type { ConsentRecord, ConsentState, PickView, PlanResult, Progress, StoredBrief };
 
 /** Graph-derived scores are labelled stale this long after the scan (D1). */
 export const STALE_AFTER_DAYS = 7;
@@ -32,6 +34,22 @@ export type Defs = {
   /** One phase-2 batch (≤ 90 requests / 12.5 s). */
   scanBatch: () => Progress;
   saveSettings: (args: { overloadCap: number }) => { overloadCap: number };
+  /** One ranked item: its understudies (live consent applied), plans and latest brief. */
+  getItem: (args: { unitId: string }) => PickView;
+  /** A lead asks a suggested candidate to be the backup. */
+  askBackup: (args: { unitId: string; personId: string }) => ConsentRecord;
+  /** Backup requests addressed to the viewer, any project. */
+  myRequests: () => ConsentRecord[];
+  /** The viewer answers their own request: pledged, declined, or trained (plan done). */
+  answerRequest: (args: {
+    projectId: string;
+    unitId: string;
+    answer: ConsentState;
+  }) => ConsentRecord;
+  /** DRAFT: a cited brief, reused while its sources are unchanged. */
+  generateBrief: (args: { unitId: string }) => StoredBrief & { cached: boolean };
+  /** The one write, after the user confirms. Idempotent per item, backup and day (D5). */
+  createPlan: (args: { unitId: string; backupAccountId: string }) => PlanResult;
 };
 
 export function staleSince(fetchedAt: string, now: Date): string | null {

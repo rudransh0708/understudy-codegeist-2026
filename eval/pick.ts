@@ -2,7 +2,7 @@
 // absence, plus the consent-loop rules (D10). Pure: no IO.
 import { allScores, analyzeTeam, type TeamReport } from '../src/engine/analyze';
 import { withConsent } from '../src/engine/consent';
-import { pickUnderstudies, type Consent, type Pick } from '../src/engine/pick';
+import { pickUnderstudies, type Consent, type UnderstudyPick } from '../src/engine/pick';
 import type { EngineSettings } from '../src/engine/settings';
 import type { Snapshot } from '../src/engine/types';
 import { keyOf, type Check } from './score';
@@ -72,7 +72,8 @@ export function evaluatePick(
     );
   };
   const teamOf = new Map(truth.items.map((i) => [i.id, i.team]));
-  const named = (p: Pick | null) => (p?.candidates ?? []).filter((c) => c.status === 'eligible');
+  const named = (p: UnderstudyPick | null) =>
+    (p?.candidates ?? []).filter((c) => c.status === 'eligible');
 
   const wanted = [
     ...truth.items

@@ -3,6 +3,7 @@
 import fixture from '../../tests/fixtures/northwind.graph.json';
 import { FixtureGraphSource } from '../adapters/fixture';
 import { analyzeTeam } from '../engine/analyze';
+import { picksForReport } from '../engine/pick';
 import type { GraphSnapshot } from '../engine/graph';
 import type { EngineSettings } from '../engine/settings';
 import { collectSnapshot } from '../scan/collect';
@@ -18,5 +19,13 @@ export async function sampleReport(now: Date, settings: EngineSettings): Promise
     { teamId: 'nw:team:payments' },
     { fetchedAt: now.toISOString(), referenceDate: source.referenceDate },
   );
-  return { scanId: 'sample', report: analyzeTeam(snapshot, settings), reused: 0, sample: true };
+  const report = analyzeTeam(snapshot, settings);
+  // Sample picks are shown read-only: nobody can be asked on the sample team.
+  const picks = picksForReport(snapshot, report.ranked, {
+    settings,
+    workload: snapshot.workload,
+    now: now.toISOString(),
+  });
+  for (const row of report.ranked) row.pick = picks[row.id];
+  return { scanId: 'sample', report, reused: 0, sample: true };
 }

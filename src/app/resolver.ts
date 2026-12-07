@@ -5,9 +5,13 @@
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { randomUUID } from 'node:crypto';
-import { liveSource } from '../adapters/forge';
+import { issueBasics, liveSource } from '../adapters/forge';
+import type { ConsentState } from '../engine/pick';
+import { forgeBriefModel } from '../llm/forge-model';
+import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
 import { ForgeScanStore } from '../storage/scan-store';
 import type { Defs } from './contract';
+import { HandoverService } from './handover';
 import { Service, type Project } from './service';
 
 interface Ctx {
@@ -25,6 +29,8 @@ function who(context: Ctx): { viewer: string; project: Project; cloudId: string 
   return { viewer: accountId, project: { id: project.id, key: project.key }, cloudId };
 }
 
+const consents = new SqlConsentStore();
+
 const service = (cloudId: string) =>
   new Service({
     store: new ForgeScanStore(),
@@ -32,7 +38,31 @@ const service = (cloudId: string) =>
     source: () => liveSource(cloudId),
     now: () => new Date(),
     newId: () => randomUUID(),
+    consents: (projectId) => consents.forProject(projectId),
   });
+
+/** PICK, consent, DRAFT and the one write; shared with the Rovo actions. */
+export const handover = () =>
+  new HandoverService({
+    scans: new ForgeScanStore(),
+    consents,
+    plans: new SqlPlanStore(),
+    briefs: new SqlBriefStore(),
+    model: () => forgeBriefModel(),
+    description: async (key) => (await issueBasics(key)).description,
+    now: () => new Date(),
+  });
+
+/** Only the signed-in user; no project needed (requests can come from any project). */
+function viewerOf(context: Ctx): string {
+  if (!context.accountId) throw new Error('Understudy needs a signed-in user');
+  return context.accountId;
+}
+
+const str = (v: unknown, name: string): string => {
+  if (typeof v !== 'string' || !v || v.length > 255) throw new Error(`${name} is required`);
+  return v;
+};
 
 export const handler = makeResolver<Defs>({
   getResults: ({ context }) => {
@@ -54,5 +84,40 @@ export const handler = makeResolver<Defs>({
   saveSettings: ({ payload, context }) => {
     const c = who(context as Ctx);
     return service(c.cloudId).saveSettings(c.project.id, Number(payload.overloadCap));
+  },
+  getItem: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().view(c.viewer, c.project, str(payload.unitId, 'unitId'));
+  },
+  askBackup: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().ask(
+      c.viewer,
+      c.project,
+      str(payload.unitId, 'unitId'),
+      str(payload.personId, 'personId'),
+    );
+  },
+  myRequests: ({ context }) => handover().mine(viewerOf(context as Ctx)),
+  // The answer is always the invoking user's own: their accountId comes from the context.
+  answerRequest: ({ payload, context }) =>
+    handover().answer(
+      viewerOf(context as Ctx),
+      str(payload.projectId, 'projectId'),
+      str(payload.unitId, 'unitId'),
+      str(payload.answer, 'answer') as ConsentState,
+    ),
+  generateBrief: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().brief(c.viewer, c.project, str(payload.unitId, 'unitId'));
+  },
+  createPlan: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().createPlan(
+      c.viewer,
+      c.project,
+      str(payload.unitId, 'unitId'),
+      str(payload.backupAccountId, 'backupAccountId'),
+    );
   },
 });

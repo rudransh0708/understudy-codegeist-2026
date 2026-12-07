@@ -1,0 +1,40 @@
+{
+  "provenance": "synthetic: written by hand on 2026-12-07 from the Northwind fixture's comments to exercise the verifier (one decision cites a comment that does not support it). Replace with a live recording after Step 3's deploy.",
+  "unit": "nw:item:billing-retries",
+  "model": "claude-sonnet-5-5",
+  "outputs": [
+    {
+      "arguments": {
+        "summary": "Billing retries retries soft-declined card payments on a backoff schedule instead of failing the invoice on the first decline. The scheduler and the decline-code classifier are in progress, and the first recovery rate from staging is expected next week. The linked Confluence page 'Retry backoff design' is not included.",
+        "decisions": [
+          {
+            "text": "Only soft declines (insufficient funds, issuer unavailable) are retried; hard declines such as a stolen card are never retried.",
+            "commentId": "nw:comment:billing-retries:1"
+          },
+          {
+            "text": "Retries use a delayed queue per attempt rather than a cron sweep, so each retry lands close to its scheduled time.",
+            "commentId": "nw:comment:br-1:1"
+          },
+          {
+            "text": "The dunning email is sent only after the fourth attempt fails, never between attempts.",
+            "commentId": "nw:comment:br-4:1"
+          },
+          {
+            "text": "Retries are capped at four attempts over 72 hours.",
+            "commentId": "nw:comment:billing-retries:2"
+          }
+        ],
+        "openQuestions": [
+          "Will merchants be able to see the next retry time?",
+          "Has Legal reviewed the dunning copy before launch?"
+        ],
+        "risks": [
+          "Finance expects a first recovery number before the holidays; it depends on the staging run next week.",
+          "The retry worker has not yet been load tested at 2,000 scheduled retries per minute."
+        ]
+      },
+      "usage": { "input_tokens": 1104, "output_tokens": 452 },
+      "costUsd": 0.006728
+    }
+  ]
+}

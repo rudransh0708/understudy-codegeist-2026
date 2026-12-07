@@ -28,16 +28,7 @@ export interface Candidate {
 
 export const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
 
-/** Plain text from Atlassian Document Format (descriptions and REST comment bodies). */
-export function adfToText(node: unknown): string {
-  if (!node || typeof node !== 'object') return typeof node === 'string' ? node : '';
-  const n = node as { type?: string; text?: string; content?: unknown[] };
-  if (n.type === 'text') return n.text ?? '';
-  const inner = (n.content ?? []).map(adfToText).join(n.type === 'doc' ? '\n' : '');
-  return n.type === 'paragraph' || n.type === 'heading' || n.type === 'listItem'
-    ? `${inner}\n`
-    : inner;
-}
+export { adfToText } from '../adapters/adf';
 
 /** Last path segment of a graph ARI: `…:issue-comment/<…>/10042` → `10042`. */
 export const ariTail = (ari: string) => ari.slice(ari.lastIndexOf('/') + 1);
