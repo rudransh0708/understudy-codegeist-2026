@@ -41,6 +41,8 @@ function fixtureKnowers(snapshot: GraphSnapshot): Map<string, string[]> {
       [
         ...new Set(
           es
+            // R2: a comment never makes a knower.
+            .filter((e) => e.type !== 'commented')
             .map((e) => e.personId)
             .filter((p) => !broadcasters.includes(p))
             .map(key),

@@ -148,11 +148,18 @@ describe('ground truth', () => {
 
   it('throws when a hand-written expectation contradicts the touches', () => {
     const bad = clone();
-    must(must(bad.epics.find((e) => e.id === 'billing-retries')).comments).push({
+    must(bad.epics.find((e) => e.id === 'billing-retries')).assignee = 'sam';
+    expect(() => buildGroundTruth(bad)).toThrow(/billing-retries: expected knowers/);
+  });
+
+  it('never makes a comment-only person a knower (R2)', () => {
+    const spec = clone();
+    must(must(spec.epics.find((e) => e.id === 'billing-retries')).comments).push({
       author: 'sam',
       text: 'x',
     });
-    expect(() => buildGroundTruth(bad)).toThrow(/billing-retries: expected knowers/);
+    const t = buildGroundTruth(spec).items.find((i) => i.id === 'billing-retries');
+    expect(t?.knowers).toEqual(['priya']);
   });
 });
 

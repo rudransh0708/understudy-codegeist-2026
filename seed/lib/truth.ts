@@ -210,7 +210,9 @@ export function buildGroundTruth(spec: Spec): GroundTruth {
     live: boolean,
   ) => {
     const people = touches.map((t) => t.person);
-    const knowers = sorted(people.filter((k) => !broadcasters.includes(k)));
+    // R2: only a non-comment touch (created, assigned, edited) can make a knower.
+    const doing = touches.filter((t) => t.kind !== 'commented').map((t) => t.person);
+    const knowers = sorted(doing.filter((k) => !broadcasters.includes(k)));
     const dampened = sorted(people.filter((k) => broadcasters.includes(k)));
     if (knowers.join() !== sorted(x.knowers).join())
       errors.push(`${id}: expected knowers [${sorted(x.knowers)}], touches give [${knowers}]`);

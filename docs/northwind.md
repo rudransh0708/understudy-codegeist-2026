@@ -58,7 +58,7 @@ and 3 decisions.
 | Search reindex (NWPLAT, due +11d)                                                          | mei                          | **High** | omar           | Second team                                             |
 | Old dashboard (Done)                                                                       | priya                        | Low      | —              | Closed work is ignored                                  |
 | 3-D Secure challenge flow (goal-linked)                                                    | ali, priya, sam              | Low      | —              | Shared knowledge                                        |
-| Fraud rules v2                                                                             | sam (main), ali (2 comments) | Medium   | priya          | One main knower plus a minor one; Ali is excluded by R3 |
+| Fraud rules v2                                                                             | sam (Ali only commented, R2) | Medium   | priya          | One main knower plus a minor one; Ali is excluded by R3 |
 | Chargebacks                                                                                | ali, priya                   | Low      | —              | Shared knowledge                                        |
 | Settlement reports                                                                         | sam                          | Medium   | priya          | Importance: one knower but low stakes                   |
 | CI build cache (NWPLAT)                                                                    | omar                         | Medium   | mei            | Importance                                              |
@@ -69,16 +69,20 @@ and 3 decisions.
 
 Every row has its full reason in the YAML. `npm run truth:build` re-derives the knowers, stall
 lists, workload and bus factors from the raw touches. It fails if a hand-written expectation
-disagrees.
+disagrees. A knower needs a created, assigned or edited touch: comments never make one (R2).
+
+The tracked items are epics and pages. Understudy also ranks live work items that have no epic
+(Ali's small PAY tasks, all low). They don't count towards R6 or R7, which are defined on the
+tracked items.
 
 ## Absence scenarios
 
 Windows are offsets from the reference date: `+12d..+28d` was 15–31 Dec for the 3 Dec seed.
 
-|       | Who is out    | Expected to stall                                                                                   | Cover                                                                                                                                                                                                                              |
-| ----- | ------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A** | Priya         | Billing retries (and its 5 open children), Retry backoff design                                     | Sam covers both                                                                                                                                                                                                                    |
-| **B** | Priya and Sam | Billing retries, Retry backoff design, Refund webhooks, Refund webhook contract, Settlement reports | Billing retries has **no cover inside the team**: Ali is overloaded (R3) and Lena is comment-only (R2). The cross-team pick is **Mei**, who owns the Retry metrics dashboard (tr-2 in NWPLAT), linked directly to Billing retries. |
+|       | Who is out    | Expected to stall                                                                                                   | Cover                                                                                                                                                                                                                              |
+| ----- | ------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A** | Priya         | Billing retries (and its 5 open children), Retry backoff design                                                     | Sam covers both                                                                                                                                                                                                                    |
+| **B** | Priya and Sam | Billing retries, Retry backoff design, Refund webhooks, Refund webhook contract, Settlement reports, Fraud rules v2 | Billing retries has **no cover inside the team**: Ali is overloaded (R3) and Lena is comment-only (R2). The cross-team pick is **Mei**, who owns the Retry metrics dashboard (tr-2 in NWPLAT), linked directly to Billing retries. |
 
 ## Two bus factors on the same data
 

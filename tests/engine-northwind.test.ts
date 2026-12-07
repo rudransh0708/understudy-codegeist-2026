@@ -42,7 +42,7 @@ describe('Northwind, against the ground truth', async () => {
     }
   });
 
-  it('finds the knowers of the ground truth, except where comment-only edges disagree (R2)', () => {
+  it('finds exactly the knowers of the ground truth (both follow R2)', () => {
     const scored = new Map([...payments.ranked, ...platform.ranked].map((s) => [s.id, s]));
     const mismatches = truth.items
       .filter((t) => t.live)
@@ -51,8 +51,7 @@ describe('Northwind, against the ground truth', async () => {
         return [...mine].sort().join() !== [...t.knowers].sort().join();
       })
       .map((t) => t.id);
-    // Ali only commented twice on Fraud rules v2: R2 says comments never make a knower.
-    expect(mismatches).toEqual(['fraud-rules']);
+    expect(mismatches).toEqual([]);
   });
 
   it('computes R6 = 1 for both teams, naming the people and the items', () => {

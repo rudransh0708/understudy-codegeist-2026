@@ -119,6 +119,7 @@ absences:
         refund-webhooks,
         refund-webhook-contract,
         settlement-reports,
+        fraud-rules,
       ]
     noCoverInsideTeam: [billing-retries]
     crossTeam: { billing-retries: mei }
@@ -126,8 +127,8 @@ absences:
       With Priya and Sam out, the only Payments members left are Ali (overloaded, R3) and Lena
       (comment-only, R2), so Billing retries has no cover inside the team. Mei is the best
       cross-team pick: she owns "Retry metrics dashboard" (tr-2 in NWPLAT), which is linked directly to
-      Billing retries, and her open workload is 6. Fraud rules does not stall because Ali has a
-      minor touch (2 comments), but its cover is thin.
+      Billing retries, and her open workload is 6. Fraud rules stalls too: Ali only commented on
+      it, and comments never make a knower (R2).
 
 decisions:
   - id: d-retry-cap
@@ -296,14 +297,14 @@ epics:
       - { author: lena, text: 'Risk team wants to review the rule list before it goes live.' }
     expected:
       fragility: medium
-      knowers: [sam, ali]
+      knowers: [sam]
       understudy: priya
       tests: dominant-plus-minor
       reason: >-
-        Sam created it and owns all 3 children; Ali has only 2 comments. One dominant knower plus a
-        thin second gives 1 < K < 2, so fragility is medium, not high. Ali already knows a little
-        but is overloaded (R3), so the pick is Priya: same team, and Billing retries links to the
-        Rule simulator (fr-2).
+        Sam created it and owns all 3 children; Ali has only 2 comments, so Ali is not a knower
+        (R2), but the comments still give 1 < K < 2: fragility is medium, not high. Ali is also
+        overloaded (R3), so the pick is Priya: same team, and Billing retries links to the Rule
+        simulator (fr-2).
 
   - id: chargebacks
     space: PAY
