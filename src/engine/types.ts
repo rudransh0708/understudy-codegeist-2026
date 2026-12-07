@@ -148,6 +148,8 @@ export interface Snapshot {
   goals: Goal[];
   edges: Edge[];
   comments: Comment[];
+  /** Open assigned work items per person, site-wide (PICK, R3). Absent → counted in the scan. */
+  workload?: Record<string, number>;
   meta: SnapshotMeta;
 }
 

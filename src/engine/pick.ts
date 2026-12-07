@@ -50,9 +50,11 @@ export interface Candidate {
   sharedWith: { knower: string; items: string[] } | null;
   reasons: string[];
   reason: string;
+  /** The learn-by-doing plan if this candidate becomes the backup. */
+  plan: string[];
 }
 
-export interface Pick {
+export interface UnderstudyPick {
   unitId: string;
   /** The people being covered: the unit's knowers, plus anyone marked out. */
   covering: { id: string; name: string }[];
@@ -185,7 +187,7 @@ export function pickUnderstudies(
   unitId: string,
   knowerIds: readonly string[],
   opts: PickOptions,
-): Pick {
+): UnderstudyPick {
   const { settings } = opts;
   const scope = buildScope(snapshot);
   const unit = scope.allUnits.find((u) => u.id === unitId);
@@ -248,6 +250,7 @@ export function pickUnderstudies(
       sharedWith,
       reasons,
       reason: reasons.join(' · '),
+      plan: [],
     };
   });
   candidates.sort(
@@ -264,13 +267,17 @@ export function pickUnderstudies(
     ),
   ];
   const coveringPeople = covered.map((id) => ({ id, name: nameOf(id) }));
-  const best = eligible[0];
+  const withPlans = shown.map((c) => ({
+    ...c,
+    plan: learnByDoing(snapshot, unit, c, covered, nameOf),
+  }));
+  const best = withPlans.find((c) => c.status === 'eligible');
   return {
     unitId,
     covering: coveringPeople,
-    candidates: shown,
+    candidates: withPlans,
     noSafeBackup: best ? null : noBackupReason(candidates, scope, covered, nameOf),
-    plan: best ? learnByDoing(snapshot, unit, best, covered, nameOf) : [],
+    plan: best?.plan ?? [],
   };
 }
 
@@ -431,4 +438,64 @@ export function learnByDoing(
   if (second) steps.push(`Take ${label(second.id)} yourself, with ${mentor} reviewing`);
   else steps.push(`Make the next change to ${unitLabel} yourself, with ${mentor} reviewing`);
   return steps.slice(0, 5);
+}
+
+/**
+ * Picks for every fragile row (label high or medium), stored with the scan. A few extra
+ * candidates are kept so a later decline can fall through to the next one without a rescan.
+ */
+export function picksForReport(
+  snapshot: Snapshot,
+  rows: readonly { id: string; label: string; knowers: { id: string }[] }[],
+  opts: Omit<PickOptions, 'top'>,
+): Record<string, UnderstudyPick> {
+  const out: Record<string, UnderstudyPick> = {};
+  for (const r of rows)
+    if (r.label !== 'low')
+      out[r.id] = pickUnderstudies(
+        snapshot,
+        r.id,
+        r.knowers.map((k) => k.id),
+        { ...opts, top: 5 },
+      );
+  return out;
+}
+
+/**
+ * The pick as shown now: live consent states, declines in the last 30 days moved out, and the
+ * best `top` eligible candidates first.
+ */
+export function presentPick(
+  pick: UnderstudyPick,
+  consents: readonly Consent[],
+  now: string,
+  top = 3,
+): UnderstudyPick {
+  const mine = new Map(
+    consents.filter((c) => c.unitId === pick.unitId).map((c) => [c.personId, c]),
+  );
+  const updated = pick.candidates.map((c): Candidate => {
+    const consent = mine.get(c.id);
+    const declined =
+      consent?.state === 'declined' && daysBetween(consent.at, now) < PICK.declineDays;
+    const status: CandidateStatus =
+      c.status === 'over capacity' ? c.status : declined ? 'declined' : 'eligible';
+    const reasons = c.reasons.filter((r) => r !== 'declined in the last 30 days');
+    if (status === 'declined') reasons.push('declined in the last 30 days');
+    return { ...c, status, consent: consent?.state ?? null, reasons, reason: reasons.join(' · ') };
+  });
+  const eligible = updated.filter((c) => c.status === 'eligible').slice(0, top);
+  const cutoff = eligible.at(-1)?.score ?? -Infinity;
+  const rest = updated.filter(
+    (c) => c.status !== 'eligible' && (c.score >= cutoff || eligible.length < top),
+  );
+  return {
+    ...pick,
+    candidates: [...eligible, ...rest],
+    plan: eligible[0]?.plan ?? [],
+    noSafeBackup: eligible.length
+      ? null
+      : (pick.noSafeBackup ??
+        `No safe backup: ${list(rest.map((c) => `${c.name} (${c.status})`))}.`),
+  };
 }

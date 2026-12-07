@@ -45,6 +45,7 @@ export function assembleSnapshot(
     goals: [...goals.values()],
     edges: edgeList,
     comments: [...comments.values()],
+    ...(discovery.workload && { workload: discovery.workload }),
     meta: {
       fetchedAt: at.fetchedAt,
       referenceDate: at.referenceDate,

@@ -46,6 +46,8 @@ export interface Discovery {
   workItems: WorkItem[];
   pages: Page[];
   edges: Edge[];
+  /** Open assigned work items per person, site-wide (R3, D10). Absent → counted in the scan. */
+  workload?: Record<string, number>;
   log: SourceLog;
 }
 

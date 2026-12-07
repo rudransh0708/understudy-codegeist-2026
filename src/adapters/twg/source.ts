@@ -323,6 +323,32 @@ export class TwgGraphSource implements GraphSource {
         await this.restPages([...confluence], keyToId, pages, edges, meter, log);
     }
 
+    // 6. Workload: each member's open assigned work items, site-wide (R3, D10). A failure is a
+    // logged fallback; PICK then counts the person's open items in the scanned spaces.
+    const workload: Record<string, number> = {};
+    for (const p of people.values()) {
+      if (!p.teamIds.length || p.accountType !== 'atlassian') continue;
+      const r = await this.graph(QUERIES.userAssigned, ari.user(p.id), meter, log).catch(
+        (err: unknown) => {
+          if (err instanceof BudgetExhausted) return { ok: false as const, error: 'budget' };
+          throw err;
+        },
+      );
+      if (!r.ok) {
+        addFallback(
+          log,
+          'workload',
+          `atlassianUserAssignedJiraWorkItems failed: ${r.error}; counted in the scanned spaces`,
+        );
+        continue;
+      }
+      workload[p.id] = r.nodes.filter(
+        (n) =>
+          n.__typename === 'JiraWorkItem' &&
+          STATUS[str(obj(obj(n.status)?.statusCategory)?.key) ?? ''] !== 'done',
+      ).length;
+    }
+
     return finish({
       teamId: teamAri,
       teams: [...teams.values()],
@@ -331,6 +357,7 @@ export class TwgGraphSource implements GraphSource {
       workItems,
       pages: [...pages.values()],
       edges,
+      workload,
     });
   }
 

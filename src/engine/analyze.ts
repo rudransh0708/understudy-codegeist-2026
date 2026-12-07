@@ -21,6 +21,7 @@ import { findBroadcasters, knowledgeOf, type Knowledge } from './knowledge';
 import { buildReasons, displayNames, list } from './reasons';
 import { buildScope, type Unit } from './scope';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
+import type { UnderstudyPick } from './pick';
 import type { Snapshot, SnapshotMeta } from './types';
 
 export type FragilityLabel = 'high' | 'medium' | 'low';
@@ -46,6 +47,10 @@ export interface ItemScore {
   reason: string;
   /** Pages that document this item, scored on their own (rank = this row's rank). */
   docs: ItemScore[];
+  /** PICK for fragile rows (high or medium), added when the scan finishes (D10). */
+  pick?: UnderstudyPick;
+  /** The previous scan's numbers, when they differ: "fragility before → after". */
+  before?: { F: number; K: number; scoredOn: string };
 }
 
 export interface TeamReport {

@@ -154,6 +154,21 @@ function graphNodes(field: string, input: string): unknown[] | undefined {
         personNode(e.personId),
       );
     }
+    case 'atlassianUserAssignedJiraWorkItems': {
+      const person = f.people.find((p) => input.endsWith(accountOf(p.id)));
+      return f.edges
+        .filter((e) => e.personId === person?.id && e.type === 'assigned')
+        .map((e) => f.items.find((i) => i.id === e.itemId))
+        .map((i) => ({
+          __typename: 'JiraWorkItem',
+          id: `ari:cloud:jira:${CLOUD}:issue/${issueIds.get(i?.id ?? '')}`,
+          status: {
+            statusCategory: {
+              key: { todo: 'new', in_progress: 'indeterminate', done: 'done' }[i?.status ?? 'todo'],
+            },
+          },
+        }));
+    }
     case 'atlassianUserWorkQuery': {
       const person = f.people.find((p) => input.endsWith(accountOf(p.id)));
       const touched = f.edges.filter(

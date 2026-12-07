@@ -55,6 +55,15 @@ export class FixtureGraphSource implements GraphSource {
     });
   }
 
+  /** Open assigned items per person across the whole fixture, as the graph counts site-wide. */
+  private workload(): Record<string, number> {
+    const open = new Set(this.data.items.filter((i) => i.status !== 'done').map((i) => i.id));
+    const out: Record<string, number> = {};
+    for (const e of this.data.edges)
+      if (e.type === 'assigned' && open.has(e.itemId)) out[e.personId] = (out[e.personId] ?? 0) + 1;
+    return out;
+  }
+
   async discover(target: ScanTarget): Promise<Discovery> {
     const d = this.data;
     const teamId =
@@ -101,6 +110,7 @@ export class FixtureGraphSource implements GraphSource {
       workItems,
       pages,
       edges: this.edges().filter((e) => PHASE1.has(e.type)),
+      workload: this.workload(),
       log: emptyLog(),
     };
   }

@@ -6,6 +6,7 @@
 //                (read:page:confluence, read:comment:confluence: not declared yet, so these
 //                fail and the failure is logged as a fallback reason)
 import api, { route } from '@forge/api';
+import { adfToText } from './adf';
 import { RestGraphSource, type RestApi, type RestResponse } from './rest';
 import { twgRequest } from './twg/request';
 import { TwgGraphSource } from './twg/source';
@@ -68,3 +69,23 @@ export const liveSource = (cloudId: string) =>
     rest: new RestGraphSource(forgeRest),
     cloudId,
   });
+
+/** A work item's key, project and description, as the user (GET issue, read:jira-work). */
+export async function issueBasics(issueKey: string) {
+  const res = await api
+    .asUser()
+    .requestJira(route`/rest/api/3/issue/${issueKey}?fields=summary,description,project`);
+  if (!res.ok) throw new Error(`Jira REST GET issue ${issueKey}: HTTP ${res.status}`);
+  const body = (await res.json()) as {
+    id: string;
+    key: string;
+    fields: { summary?: string; description?: unknown; project?: { id?: string; key?: string } };
+  };
+  return {
+    id: body.id,
+    key: body.key,
+    summary: body.fields.summary ?? '',
+    description: adfToText(body.fields.description).trim(),
+    project: { id: body.fields.project?.id ?? '', key: body.fields.project?.key ?? '' },
+  };
+}

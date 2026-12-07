@@ -2,7 +2,9 @@
 // separate user-invoked resolver call driven by the Custom UI. State and pointers live in KVS,
 // discovery, per-id rows and reports in SQL (D5); both behind ScanStore so this file has no
 // Forge imports and is tested with an in-memory store.
-import { analyzeTeam, type TeamReport } from '../engine/analyze';
+import { allScores, analyzeTeam, type TeamReport } from '../engine/analyze';
+import { withConsent } from '../engine/consent';
+import { picksForReport, type Consent } from '../engine/pick';
 import {
   BATCH_BUDGET,
   detailIds,
@@ -85,6 +87,8 @@ export interface JobDeps {
   now: () => Date;
   newId: () => string;
   budget?: Budget;
+  /** Consent records for this project: pledges and training count toward K (D10). */
+  consents?: () => Promise<Consent[]>;
 }
 
 /** Failed request ids kept per scan: enough for a support ticket, small enough for KVS. */
@@ -222,10 +226,32 @@ async function finish(
     fetchedAt: state.startedAt,
     referenceDate: isoDay(now()),
   });
-  const report = analyzeTeam(snapshot, settings);
+  const consents = (await deps.consents?.()) ?? [];
+  const withPledges = withConsent(snapshot, consents);
+  const report = analyzeTeam(withPledges, settings);
+  const picks = picksForReport(withPledges, report.ranked, {
+    settings,
+    consents,
+    workload: withPledges.workload,
+    now: now().toISOString(),
+  });
+  for (const row of report.ranked) row.pick = picks[row.id];
+  const previous = await store.getReport(key);
+  markBefore(report, previous && !previous.sample ? previous.report : null);
   await store.putReport(key, { scanId: state.scanId, report, reused: state.reused, sample: false });
   const next: ScanState = { ...state, status: 'done', finishedAt: now().toISOString() };
   await store.setState(key, next);
   if (state.previousScanId) await store.deleteScan(state.previousScanId);
   return progressOf(next);
+}
+
+/** "Fragility before → after": each row keeps the previous scan's F and K when they changed. */
+export function markBefore(report: TeamReport, previous: TeamReport | null): void {
+  if (!previous) return;
+  const old = new Map(allScores(previous).map((s) => [s.id, s]));
+  for (const row of report.ranked) {
+    const was = old.get(row.id);
+    if (was && (Math.abs(was.F - row.F) >= 0.005 || Math.abs(was.K - row.K) >= 0.005))
+      row.before = { F: was.F, K: was.K, scoredOn: previous.referenceDate };
+  }
 }

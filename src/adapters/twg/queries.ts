@@ -71,6 +71,12 @@ export const QUERIES = {
   pageContributors: q('confluencePageContributors', 'id', '... on AtlassianUser { id name }'),
   // Pages a person worked on. No curated query lists a space's pages, so pages are discovered
   // through the work of the team's members.
+  // Workload (R3, D10): open assigned work items per person, site-wide.
+  userAssigned: q(
+    'atlassianUserAssignedJiraWorkItems',
+    'userId',
+    '... on JiraWorkItem { id status { statusCategory { key } } }',
+  ),
   userWork: q(
     'atlassianUserWorkQuery',
     'userId',
