@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findCuratedQuery, type CuratedQuery } from '../src/spike/curated';
-import { PAGE_SIZE, runCuratedQuery, type GraphQLResponse, type Transport } from '../src/spike/twg';
+import { findCuratedQuery, type CuratedQuery } from '../src/adapters/twg/curated';
+import {
+  PAGE_SIZE,
+  runCuratedQuery,
+  type GraphQLResponse,
+  type Transport,
+} from '../src/adapters/twg/paging';
 
 const assigned = findCuratedQuery('atlassianUserAssignedJiraWorkItems') as CuratedQuery;
 const owners = findCuratedQuery('confluencePageOwners') as CuratedQuery;

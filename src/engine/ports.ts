@@ -50,6 +50,8 @@ export interface Discovery {
 }
 
 export interface Details {
+  /** People first seen in this batch (comment authors outside the teams, for example). */
+  people: Person[];
   edges: Edge[];
   comments: Comment[];
   goals: Goal[];

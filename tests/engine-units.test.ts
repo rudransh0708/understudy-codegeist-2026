@@ -330,6 +330,7 @@ describe('plumbing', () => {
       edges: [],
     });
     const batch = {
+      people: [],
       edges: [edge('commented', 'a', 'x'), edge('commented', 'a', 'x')],
       comments: [],
       goals: [{ id: 'g', name: 'Goal' }],

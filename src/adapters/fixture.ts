@@ -120,6 +120,7 @@ export class FixtureGraphSource implements GraphSource {
     }
     const linkedGoals = new Set(Object.values(goalLinks).flat());
     return {
+      people: [],
       // Goal-owner edges come with the goals they own.
       edges: this.edges().filter(
         (e) => (!PHASE1.has(e.type) && want.has(e.targetId)) || linkedGoals.has(e.targetId),

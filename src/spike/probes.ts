@@ -1,9 +1,9 @@
 // "Which identity can this invocation use?" probes for the S2 consumer and the S3 scheduled
 // trigger. Each probe returns ok/status/ms only, never a body.
 import api, { route } from '@forge/api';
-import { twgTransport } from './twg-request';
-import { findCuratedQuery } from './curated';
-import { runCuratedQuery } from './twg';
+import { twgTransport } from '../adapters/twg/request';
+import { findCuratedQuery } from '../adapters/twg/curated';
+import { runCuratedQuery } from '../adapters/twg/paging';
 import { elapsed, type Probe } from './spike-keys';
 import { NORTHWIND_SITE } from './northwind-expected';
 

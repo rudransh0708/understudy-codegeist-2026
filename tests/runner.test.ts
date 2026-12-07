@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURATED_QUERIES, findCuratedQuery, type CuratedQuery } from '../src/spike/curated';
+import { CURATED_QUERIES, findCuratedQuery, type CuratedQuery } from '../src/adapters/twg/curated';
 import {
   discover,
   initialInputs,
@@ -8,7 +8,7 @@ import {
   toMarkdown,
   toPageAri,
 } from '../src/spike/runner';
-import type { CuratedRunResult } from '../src/spike/twg';
+import type { CuratedRunResult } from '../src/adapters/twg/paging';
 
 const result = (over: Partial<CuratedRunResult>): CuratedRunResult => ({
   query: 'q',

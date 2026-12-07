@@ -1,8 +1,8 @@
 // Frontend-side orchestration for the spike page: builds input ARIs, chains ids discovered by
 // earlier queries into later ones, and merges runs over several inputs. Pure, so it is testable.
 // ARI formats: https://developer.atlassian.com/platform/teamwork-graph/understanding-aris/
-import type { CuratedQuery, InputKind } from './curated';
-import type { CuratedRunResult } from './twg';
+import type { CuratedQuery, InputKind } from '../adapters/twg/curated';
+import type { CuratedRunResult } from '../adapters/twg/paging';
 
 export type Inputs = Record<InputKind, string>;
 

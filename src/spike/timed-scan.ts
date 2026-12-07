@@ -2,7 +2,7 @@
 // with full paging, inside ONE resolver invocation. It measures whether a scan fits the 25 s
 // resolver limit (https://developer.atlassian.com/platform/forge/limits-invocation/).
 // Pure apart from the injected runner, so the plan and the bookkeeping are unit-tested.
-import type { CuratedRunResult } from './twg';
+import type { CuratedRunResult } from '../adapters/twg/paging';
 
 export interface ScanScope {
   cloudId: string;

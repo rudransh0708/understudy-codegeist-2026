@@ -26,9 +26,12 @@ export function assembleSnapshot(
   const log = mergeLogs([discovery.log, ...batches.map((b) => b.log)]);
   const edgeList = [...edges.values()];
 
+  const people = new Map(discovery.people.map((p) => [p.id, p]));
+  for (const p of batches.flatMap((b) => b.people)) if (!people.has(p.id)) people.set(p.id, p);
+
   return {
     scope: { teamId: discovery.teamId },
-    people: discovery.people,
+    people: [...people.values()],
     teams: discovery.teams,
     spaces: discovery.spaces,
     workItems: discovery.workItems.map((w) => ({

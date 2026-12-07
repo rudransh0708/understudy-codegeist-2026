@@ -16,7 +16,7 @@ import {
 import type { GraphAttempt } from './item';
 import { fetchGraphComments, fetchIssue } from './item-fetch';
 import { elapsed, spikeKey } from './spike-keys';
-import { runtimeContextAri } from './twg-request';
+import { runtimeContextAri } from '../adapters/twg/request';
 
 export const LLM_MODEL = 'claude-sonnet-5-5';
 /** Doc rates, used only if list() fails: https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-pricing/ */

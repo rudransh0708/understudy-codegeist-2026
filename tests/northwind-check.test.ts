@@ -10,7 +10,7 @@ import {
   type RunOne,
 } from '../src/spike/northwind';
 import { NORTHWIND_EXPECTED as EXP, NORTHWIND_SITE } from '../src/spike/northwind-expected';
-import type { CuratedRunResult } from '../src/spike/twg';
+import type { CuratedRunResult } from '../src/adapters/twg/paging';
 import { buildExpected } from '../seed/lib/check';
 
 const CLOUD = 'cloud-1';

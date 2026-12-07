@@ -119,7 +119,7 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 - SQL for records; idempotency by row existence; migrations once per schema version (D5).
   Custom UI + Atlaskit (D6). Sample mode via install trigger → queue (D7). Briefs via Forge LLM
   (~$0.006 each), Rovo agent for chat (D8).
-- All graph calls go through `src/spike/twg-request.ts`: explicit site query context, and
+- All graph calls go through `src/adapters/twg/request.ts`: explicit site query context, and
   request ids logged on failure.
 
 ## Seed data rules

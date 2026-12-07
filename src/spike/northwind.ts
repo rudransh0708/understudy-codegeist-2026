@@ -3,7 +3,7 @@
 // Every input is derived from the page context and the generated expected values: there are no
 // free-text inputs (UI Kit text fields dropped keystrokes in Step 1A).
 // ARI formats: https://developer.atlassian.com/platform/teamwork-graph/understanding-aris/
-import type { CuratedRunResult } from './twg';
+import type { CuratedRunResult } from '../adapters/twg/paging';
 
 export interface NorthwindSite {
   /** Jira project id by key. */

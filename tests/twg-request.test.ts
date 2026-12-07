@@ -6,8 +6,8 @@ vi.mock('@forge/api', () => ({
 }));
 
 const { idsSuffix, operationNameOf, requestIdsOf, runtimeContextAri, siteAri } =
-  await import('../src/spike/twg-request');
-const { buildQueryDocument, CURATED_QUERIES } = await import('../src/spike/curated');
+  await import('../src/adapters/twg/request');
+const { buildQueryDocument, CURATED_QUERIES } = await import('../src/adapters/twg/curated');
 
 describe('twg request helpers', () => {
   it('builds the Jira site ARI used as X-Query-Context', () => {

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildQueryDocument, CURATED_QUERIES } from '../src/spike/curated';
+import { buildQueryDocument, CURATED_QUERIES } from '../src/adapters/twg/curated';
 
 // A missing Teamwork Graph scope silently drops rows, so guard it in CI.
 const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');

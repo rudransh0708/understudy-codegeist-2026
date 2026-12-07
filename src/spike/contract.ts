@@ -2,7 +2,7 @@
 // Imported by both sides, so it must not import @forge/api or @forge/bridge.
 // Type-safe invocations: https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/#type-safe-invocations
 import type { ScanStats } from './timed-scan';
-import type { CuratedRunResult } from './twg';
+import type { CuratedRunResult } from '../adapters/twg/paging';
 
 export interface RunQueryPayload {
   /** CuratedQuery.key */

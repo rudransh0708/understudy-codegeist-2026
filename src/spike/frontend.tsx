@@ -14,7 +14,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { makeInvoke } from '@forge/bridge';
 import type { Defs } from './contract';
-import { CURATED_QUERIES, type CuratedQuery, type InputKind } from './curated';
+import { CURATED_QUERIES, type CuratedQuery, type InputKind } from '../adapters/twg/curated';
 import {
   discover,
   initialInputs,

@@ -7,8 +7,8 @@
 // Fields: https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItem/
 //         https://developer.atlassian.com/platform/teamwork-graph/api-reference/object-types/JiraWorkItemComment/
 import api, { route } from '@forge/api';
-import { idsSuffix, twgRequest } from './twg-request';
-import { buildQueryDocument, findCuratedQuery } from './curated';
+import { idsSuffix, twgRequest } from '../adapters/twg/request';
+import { buildQueryDocument, findCuratedQuery } from '../adapters/twg/curated';
 import {
   adfToText,
   ariTail,

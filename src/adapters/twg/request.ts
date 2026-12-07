@@ -8,7 +8,7 @@
 // requestTeamworkGraph(query, variables, operationName, extensions, headers): @forge/api 8.5.1 typings.
 // https://developer.atlassian.com/platform/forge/call-the-teamwork-graph-api/
 import api, { __getRuntime } from '@forge/api';
-import type { GraphQLResponse } from './twg';
+import type { GraphQLResponse } from './paging';
 
 /** Jira site ARI used as the query context, e.g. `ari:cloud:jira::site/<cloudId>`. */
 export const siteAri = (cloudId: string) => `ari:cloud:jira::site/${cloudId}`;

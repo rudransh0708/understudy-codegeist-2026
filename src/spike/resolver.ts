@@ -1,15 +1,15 @@
 import { makeResolver } from '@forge/resolver';
 import { pushSpikeEvent } from './async';
 import type { Defs } from './contract';
-import { findCuratedQuery } from './curated';
+import { findCuratedQuery } from '../adapters/twg/curated';
 import { llmTest } from './llm-test';
 import { NORTHWIND_EXPECTED, NORTHWIND_SITE } from './northwind-expected';
 import { listSpikePlans } from './rovo-actions';
 import { readSpikeKeys, storageTest } from './storage';
 import { timedScan } from './timed-scan';
-import { runCuratedQuery, type CuratedRunResult } from './twg';
+import { runCuratedQuery, type CuratedRunResult } from '../adapters/twg/paging';
 import { twgContextProbe } from './twg-probe';
-import { twgTransport } from './twg-request';
+import { twgTransport } from '../adapters/twg/request';
 
 const empty = (query: string, error: string): CuratedRunResult => ({
   query,

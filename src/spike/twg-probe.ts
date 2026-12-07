@@ -1,10 +1,10 @@
 // Blocker probe: the proven PAY-1 comments query, sent three ways in ONE invocation, plus the
 // context ARI the SDK would use. Separates "client sends the wrong/no query context" from
 // "the app's grant is missing" (which would fail in every mode).
-import { buildQueryDocument, findCuratedQuery } from './curated';
+import { buildQueryDocument, findCuratedQuery } from '../adapters/twg/curated';
 import { NORTHWIND_SITE } from './northwind-expected';
 import { elapsed } from './spike-keys';
-import { runtimeContextAri, siteAri, twgRequest, type TwgMode } from './twg-request';
+import { runtimeContextAri, siteAri, twgRequest, type TwgMode } from '../adapters/twg/request';
 
 export async function twgContextProbe(cloudId: string, installContext: string | undefined) {
   const q = findCuratedQuery('jiraWorkItemComments_P3650D');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estimateRequests, mapLimit, timedScan, type ScanRunner } from '../src/spike/timed-scan';
-import type { CuratedRunResult } from '../src/spike/twg';
+import type { CuratedRunResult } from '../src/adapters/twg/paging';
 
 const result = (
   query: string,
