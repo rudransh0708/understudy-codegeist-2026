@@ -11,6 +11,8 @@ import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { collectSnapshot } from '../src/scan/collect';
 import { evaluate, keyOf, type StandaloneItem, type Truth } from './score';
 import { liveConditions } from './live';
+import { evaluatePick, type PickTruth } from './pick';
+import type { Snapshot } from '../src/engine/types';
 import { toMarkdown } from './report';
 
 /** The seed date: offsets make any date work; a fixed one keeps the report byte-stable. */
@@ -22,6 +24,7 @@ async function main(): Promise<boolean> {
   const reports: Record<string, TeamReport> = {};
   const liveLike: Record<string, TeamReport> = {};
   const standalone: StandaloneItem[] = [];
+  const teams: Record<string, { snap: Snapshot; report: TeamReport }> = {};
   for (const t of truth.teams) {
     const src = new FixtureGraphSource(fixture as GraphSnapshot, REFERENCE);
     const snap = await collectSnapshot(
@@ -29,7 +32,9 @@ async function main(): Promise<boolean> {
       { teamId: `nw:team:${t.key}` },
       { fetchedAt: REFERENCE.toISOString(), referenceDate: src.referenceDate },
     );
-    reports[t.key] = analyzeTeam(snap, DEFAULT_SETTINGS);
+    const report = analyzeTeam(snap, DEFAULT_SETTINGS);
+    reports[t.key] = report;
+    teams[t.key] = { snap, report };
     liveLike[t.key] = analyzeTeam(liveConditions(snap), DEFAULT_SETTINGS);
     const teamSpaces = new Set(snap.teams.find((x) => x.id === snap.scope.teamId)?.spaceIds);
     for (const w of snap.workItems)
@@ -37,9 +42,15 @@ async function main(): Promise<boolean> {
         standalone.push({ key: keyOf(w.id), team: t.key });
   }
   const result = evaluate(reports, truth, standalone, liveLike);
-  const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS);
+  const picks = evaluatePick(
+    teams,
+    truthJson as unknown as PickTruth,
+    DEFAULT_SETTINGS,
+    REFERENCE.toISOString(),
+  );
+  const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS, picks);
 
-  for (const c of result.checks)
+  for (const c of [...result.checks, ...picks.checks])
     console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}: ${c.value} (≥ ${c.threshold})`);
   for (const b of result.busFactors)
     console.log(
@@ -61,7 +72,7 @@ async function main(): Promise<boolean> {
     writeFileSync(OUT, markdown);
     console.log(`wrote ${OUT}`);
   }
-  return result.pass && !stale;
+  return result.pass && picks.pass && !stale;
 }
 
 main().then(

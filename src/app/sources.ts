@@ -9,7 +9,9 @@ export const fallbackCount = (fs: readonly Fallback[]) =>
   fs.filter((f) => f.kind === 'fallback').reduce((n, f) => n + f.count, 0);
 
 export function sourcesLine(meta: SnapshotMeta): string {
+  // Consent edges are the app's own records: shown, but outside the graph share (D10).
   const { twg, rest, fixture } = meta.sourceCounts;
+  const consent = meta.sourceCounts.consent ?? 0;
   const total = twg + rest + fixture;
   const fallbacks = fallbackCount(meta.fallbacks);
   const restWhy = fallbacks ? 'fields not in the graph, and fallbacks' : 'fields not in the graph';
@@ -19,7 +21,9 @@ export function sourcesLine(meta: SnapshotMeta): string {
     fixture && `${fixture} sample data`,
     fixture ? '' : `${fallbacks} ${fallbacks === 1 ? 'fallback' : 'fallbacks'}`,
   ].filter(Boolean);
-  return `${total} signals: ${parts.join(' · ')}${total ? ` (graph share ${pct(twg / total)})` : ''}`;
+  const share = total ? ` (graph share ${pct(twg / total)})` : '';
+  const pledges = consent ? ` · ${consent} from backups’ consent` : '';
+  return `${total} signals: ${parts.join(' · ')}${share}${pledges}`;
 }
 
 /** One line per logged REST use: what, how many, and why. */

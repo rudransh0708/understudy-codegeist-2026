@@ -5,7 +5,7 @@ import type { Fallback, SnapshotMeta } from '../src/engine/types';
 const meta = (fallbacks: Fallback[], twg = 134, rest = 40, fixture = 0): SnapshotMeta => ({
   fetchedAt: '2026-12-07T09:00:00Z',
   referenceDate: '2026-12-07',
-  sourceCounts: { twg, rest, fixture },
+  sourceCounts: { twg, rest, fixture, consent: 0 },
   fallbacks,
   durationMs: 0,
   failedRequestIds: [],

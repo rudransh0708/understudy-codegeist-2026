@@ -12,6 +12,9 @@ export interface EngineSettings {
     goalOwner: number;
     contributor: number;
     reporter: number;
+    /** Consent edges (D10): a pledged backup, and one who finished the learn-by-doing plan. */
+    pledged: number;
+    trained: number;
   };
   broadcaster: {
     /** Commented on at least this share of the live items in scope… */
@@ -54,6 +57,8 @@ export const DEFAULT_SETTINGS: EngineSettings = {
     goalOwner: 0.7,
     contributor: 0.6,
     reporter: 0.2,
+    pledged: 0.5,
+    trained: 1.0,
   },
   broadcaster: { minItemShare: 0.5, minCommentShare: 0.8 },
   knowerShare: 0.2,

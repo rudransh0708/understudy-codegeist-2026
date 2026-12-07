@@ -112,6 +112,9 @@ The documented cases are in [spike-teamwork-graph.md](spike-teamwork-graph.md).
   creator; page comments). A **fallback** is a graph call that failed. The page shows both, and
   counts only the second as fallbacks (7 Dec, after live run 2). Signal counts per source are
   unchanged by the split.
+- **Consent edges (added 7 Dec, D10)** carry the source `consent`: they are the app's own
+  records of a pledged or trained backup, not graph or REST signals. They are counted on their
+  own line and left out of the graph share, so the share still means graph against REST.
 - Each scan reports the share of signals that came from the graph. The submission quotes that
   number, not a claim.
 - Space roles, permissions, followers and watchers are never signals from any source (rule R8 in
@@ -370,3 +373,67 @@ until it is measured. Switching needs approval.
   scope at once: `read:page:confluence` for page content in briefs and the REST page fallback,
   and `read:comment:confluence` for page comments. DRAFT needs page content there anyway.
 - The R3 overload cap is stored (default 15) and used in Step 3.
+
+## D10 — PICK: understudy score, consent loop and the one write (Step 3)
+
+**Date:** 2026-12-07 · **Status:** proposed · **Evidence:** [evaluation.md](evaluation.md)
+
+**Candidates.**
+
+- Humans in the team or a linked team: the R6/R7 pool. Bots and apps never count.
+- Never a current knower of the item (**R9**, added to the seed on 7 Dec): its knowers already
+  count as cover, and a backup is someone who doesn't know the item yet.
+- Never someone who is out (an absence), and never comment-only (**R2**: at least one created,
+  assigned, edited or owner edge on live work, in any team).
+- At or over the overload cap (**R3**, default 15 open assigned items) is never picked. Such a
+  person is listed as "over capacity" only if they would otherwise have made the top 3.
+- A decline hides the candidate for that item for **30 days**.
+
+**Score.**
+
+`score(c) = closeness(c) + 0.25 · sameTeam(c) − 0.5 · min(1, open(c) / overloadCap)`
+
+- `closeness(c)` is Personalized PageRank from the item, divided by the best candidate's, so it
+  lies in [0, 1]. The graph has people and items:
+  - person–item edges carry the Step 2 knowledge weights with recency decay (owner 1.0 …
+    reporter 0.2; comments never count), plus consent edges (below);
+  - item–item edges are parent–child, issue links and page → documented item, each weight 1.
+  - Restart 0.15, 20 iterations, nodes in sorted order: the same snapshot always gives the same
+    picks.
+- `sameTeam`: the candidate shares a team with a covered knower.
+- `open(c)`: open assigned work items, site-wide, from the Teamwork Graph
+  (`atlassianUserAssignedJiraWorkItems`, D3). If that fails, it is counted in the scanned
+  spaces, as a logged fallback.
+- Why these constants: closeness ranges over [0, 1], so the same-team bonus is a quarter of
+  that range. At the cap, the workload penalty takes away half of it; an empty plate takes away
+  nothing. Northwind's overload case (Ledger reconciliation: Priya is closer to Ali but has 11
+  open items against Sam's 7) is picked correctly by closeness alone. The penalty is the
+  documented tie-breaker, not tuned to the data.
+- **Goal links are left out of the walk.** With them in at weight 1, absence B (Priya and Sam
+  out) picked Omar, the goal's owner, at 0.80 over Mei at 0.73. But Mei owns the item linked
+  directly to Billing retries, which is the ground truth. A goal makes work important (I); it
+  doesn't make the people under one goal know each other's work. That is D9's rule that goals
+  are context. With goals left out, Mei leads 0.80 to 0.46.
+
+**Reason.** Plain words built from the same data, e.g. "Sam: works on 2 items linked to
+Billing retries (Refund webhooks and Rule simulator) · co-worked with Priya on 4 items · same
+team · 7 open items".
+
+**Consent loop** (stored in SQL, D5; asked of the candidate themselves, as themselves).
+
+- States: requested → pledged or declined; pledged → trained (learn-by-doing plan done). An
+  unanswered request expires after 14 days.
+- A pledge adds a consent edge of weight **0.5** on the item; training adds **1.0**. Both count
+  toward K on the next scan, so a backup visibly lowers F. A pledge alone never makes a knower
+  (R6 stays honest); training can.
+- Consent edges carry source `consent` (D3 note).
+
+**Learn-by-doing plan.** 3–5 steps built only from the graph: pair on the next open child
+with its knower, read the documenting pages, walk through a linked item the backup already
+knows, read the knower's latest comments, then take the next child with review. The LLM may
+polish the wording; it never adds steps.
+
+**The one write.** `create_handover_plan(issueKey, backupAccountId)`, confirmed by the user,
+from the app (a confirm modal) or Rovo (CREATE). Idempotency follows D5: the key
+`(issueKey, backupAccountId, date)` is the PRIMARY KEY. The plan stays in the app for Step 3;
+`write:jira-work` joins Step 4's single major upgrade (decided 7 Dec).

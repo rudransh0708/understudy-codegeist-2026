@@ -7,18 +7,21 @@
 // Only knowledge edges (owns, created, assigned, edited, reported) carry weight. Comments are
 // context: they are counted and named in the reason, but never raise K or make a knower (R2;
 // decision of 7 Dec, D9). A knower has s ≥ knowerShare and is not a broadcaster (R1: someone who
-// comments on most of the scope's live work and does little else).
+// comments on most of the scope's live work and does little else). Consent edges (D10) carry
+// weight too: a pledge alone never makes a knower, training can.
 import type { Scope } from './scope';
 import type { EngineSettings } from './settings';
-import type { Edge, EdgeType } from './types';
+import type { ConsentEdgeType, Edge, EdgeType } from './types';
 
 export interface Contribution {
   personId: string;
   weight: number;
   share: number;
-  /** Edge counts by type, comments included. */
-  edges: Partial<Record<EdgeType, number>>;
+  /** Edge counts by type, comments and consent included. */
+  edges: Partial<Record<EdgeType | ConsentEdgeType, number>>;
   commentOnly: boolean;
+  /** Only a pledge (and maybe comments): weight toward K, but never a knower yet (D10). */
+  pledgeOnly: boolean;
   /** Most recent activity (ISO date). */
   lastAt: string;
 }
@@ -54,6 +57,10 @@ export function baseWeight(e: Edge, settings: EngineSettings, isGoal: boolean): 
       return 0;
     case 'reported':
       return w.reporter;
+    case 'pledged':
+      return w.pledged;
+    case 'trained':
+      return w.trained;
   }
 }
 
@@ -102,12 +109,14 @@ export function knowledgeOf(
       share: 0,
       edges: {},
       commentOnly: true,
+      pledgeOnly: true,
       lastAt: e.at,
     };
     if (e.type !== 'commented') {
       const b = baseWeight(e, settings, ctx.goalIds?.has(e.targetId) ?? false);
       c.weight += b * Math.exp(-ageDays(e.at, referenceDate) / settings.tauDays);
       c.commentOnly = false;
+      if (e.type !== 'pledged') c.pledgeOnly = false;
     }
     c.edges[e.type] = (c.edges[e.type] ?? 0) + 1;
     if (e.at > c.lastAt) c.lastAt = e.at;
@@ -130,7 +139,11 @@ export function knowledgeOf(
     K: sumSq > 0 ? 1 / sumSq : 0,
     knowerIds: contributions
       .filter(
-        (c) => c.share >= settings.knowerShare && !c.commentOnly && !broadcasters.has(c.personId),
+        (c) =>
+          c.share >= settings.knowerShare &&
+          !c.commentOnly &&
+          !c.pledgeOnly &&
+          !broadcasters.has(c.personId),
       )
       .map((c) => c.personId),
   };

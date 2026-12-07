@@ -383,6 +383,7 @@ describe('plumbing', () => {
       twg: 1,
       rest: 0,
       fixture: 1,
+      consent: 0,
     });
   });
 

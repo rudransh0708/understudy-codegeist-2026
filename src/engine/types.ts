@@ -1,9 +1,12 @@
 // The domain model every GraphSource adapter returns (Teamwork Graph, REST, fixture), and the
 // engine reads. Pure data: no Forge imports. Dates are ISO strings (YYYY-MM-DD or full ISO).
 
-/** Where a fact came from (D3). Every edge and fallback carries one. */
-export type Source = 'twg' | 'rest' | 'fixture';
-export const SOURCES: readonly Source[] = ['twg', 'rest', 'fixture'];
+/**
+ * Where a fact came from (D3). Every edge carries one. `consent` marks the app's own records (a
+ * pledged or trained backup, D10): counted on their own, never in the graph share.
+ */
+export type Source = 'twg' | 'rest' | 'fixture' | 'consent';
+export const SOURCES: readonly Source[] = ['twg', 'rest', 'fixture', 'consent'];
 
 export type AccountType = 'atlassian' | 'app' | 'customer';
 export type StatusCategory = 'todo' | 'in_progress' | 'done';
@@ -23,6 +26,14 @@ export const EDGE_TYPES = [
   'reported',
 ] as const;
 export type EdgeType = (typeof EDGE_TYPES)[number];
+
+/**
+ * Consent edges (D10): recorded by the app, not observed in Jira or Confluence. A pledged backup
+ * adds a little knowledge weight and a trained one (learn-by-doing plan done) adds more, so a
+ * backup visibly lowers K. They are kept apart from EDGE_TYPES, which stays the R8 list.
+ */
+export const CONSENT_EDGE_TYPES = ['pledged', 'trained'] as const;
+export type ConsentEdgeType = (typeof CONSENT_EDGE_TYPES)[number];
 
 export interface Person {
   id: string;
@@ -82,7 +93,7 @@ export interface Goal {
 }
 
 export interface Edge {
-  type: EdgeType;
+  type: EdgeType | ConsentEdgeType;
   personId: string;
   /** A WorkItem, Page or Goal id. */
   targetId: string;
@@ -140,7 +151,12 @@ export interface Snapshot {
   meta: SnapshotMeta;
 }
 
-export const emptySourceCounts = (): Record<Source, number> => ({ twg: 0, rest: 0, fixture: 0 });
+export const emptySourceCounts = (): Record<Source, number> => ({
+  twg: 0,
+  rest: 0,
+  fixture: 0,
+  consent: 0,
+});
 
 export function countSources(edges: readonly Edge[]): Record<Source, number> {
   const counts = emptySourceCounts();

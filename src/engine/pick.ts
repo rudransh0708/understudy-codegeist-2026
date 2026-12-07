@@ -1,0 +1,434 @@
+// PICK: the best backup ("understudy") for one unit of work, from the knowledge graph (D10).
+//
+//   score(c) = closeness(c) + sameTeamBonus · [c shares a team with a covered knower]
+//                           − workloadPenalty · min(1, open(c) / overloadCap)
+//
+//   closeness(c) = ppr(c) / max ppr over the evaluated candidates, where ppr is Personalized
+//   PageRank seeded at the unit, on a graph of people and items:
+//     person–item: Σ b · e^(−age/τ) over knowledge edges (Step 2 weights; never comments),
+//                  plus consent edges (pledged / trained), the same weights K uses
+//     item–item:   parent–child, issue links, page → documented item (weight 1). Goal links
+//                  are left out: a goal makes work important (I), it doesn't make the people
+//                  under one goal know each other's work (D10).
+//   restart 0.15, 20 iterations from the unit, nodes in sorted order: deterministic.
+//
+// Who can be picked: humans of the team or a linked team (the R6/R7 pool), never a current
+// knower of the unit (R9: knowers already count as cover), never someone who is out, never
+// comment-only (R2). Over the overload cap (R3) is never picked, only shown as "over capacity";
+// a declined candidate is suppressed for that unit for 30 days.
+import { ageDays, baseWeight, findBroadcasters } from './knowledge';
+import { list } from './reasons';
+import { buildScope, type Scope, type Unit } from './scope';
+import type { EngineSettings } from './settings';
+import type { Edge, Snapshot } from './types';
+
+export type ConsentState = 'requested' | 'pledged' | 'trained' | 'declined' | 'expired';
+
+/** The latest consent record for a unit and a candidate (stored in SQL, D5). */
+export interface Consent {
+  unitId: string;
+  personId: string;
+  state: ConsentState;
+  /** ISO time of the last change. */
+  at: string;
+}
+
+export type CandidateStatus = 'eligible' | 'over capacity' | 'declined';
+
+export interface Candidate {
+  id: string;
+  name: string;
+  score: number;
+  closeness: number;
+  sameTeam: boolean;
+  open: number;
+  status: CandidateStatus;
+  consent: ConsentState | null;
+  /** Items near this unit that the candidate works on, by title (most relevant first). */
+  linkedItems: string[];
+  /** Other units the candidate and a covered knower both work on. */
+  sharedWith: { knower: string; items: string[] } | null;
+  reasons: string[];
+  reason: string;
+}
+
+export interface Pick {
+  unitId: string;
+  /** The people being covered: the unit's knowers, plus anyone marked out. */
+  covering: { id: string; name: string }[];
+  /** Best first: eligible candidates, then over-capacity and declined ones for context. */
+  candidates: Candidate[];
+  /** Why nobody qualifies, or null when there is at least one eligible candidate. */
+  noSafeBackup: string | null;
+  plan: string[];
+}
+
+export interface PickOptions {
+  settings: EngineSettings;
+  /** Open assigned work items per person, site-wide (graph); missing → counted in the snapshot. */
+  workload?: Record<string, number>;
+  consents?: readonly Consent[];
+  /** People who are out (an absence); they and the knowers are covered, never picked. */
+  out?: readonly string[];
+  /** "Now" for the 30-day decline window. */
+  now: string;
+  /** How many eligible candidates to keep. */
+  top?: number;
+}
+
+export const PICK = {
+  restart: 0.15,
+  iterations: 20,
+  linkWeight: 1,
+  sameTeamBonus: 0.25,
+  workloadPenalty: 0.5,
+  declineDays: 30,
+} as const;
+
+const KNOWLEDGE = new Set<Edge['type']>(['owns', 'created', 'assigned', 'edited', 'reported']);
+const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
+
+/** Open assigned work items per person, from the snapshot alone (the fallback). */
+export function snapshotWorkload(s: Snapshot): Record<string, number> {
+  const open = new Set(s.workItems.filter((w) => w.status !== 'done').map((w) => w.id));
+  const out: Record<string, number> = {};
+  const seen = new Set<string>();
+  for (const e of s.edges)
+    if (e.type === 'assigned' && open.has(e.targetId) && !seen.has(`${e.personId}|${e.targetId}`)) {
+      seen.add(`${e.personId}|${e.targetId}`);
+      out[e.personId] = (out[e.personId] ?? 0) + 1;
+    }
+  return out;
+}
+
+type Graph = Map<string, Map<string, number>>;
+
+function addEdge(g: Graph, a: string, b: string, w: number) {
+  if (a === b || w <= 0) return;
+  for (const [x, y] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const m = g.get(x) ?? new Map<string, number>();
+    m.set(y, (m.get(y) ?? 0) + w);
+    g.set(x, m);
+  }
+}
+
+const P = (id: string) => `p:${id}`;
+const I = (id: string) => `i:${id}`;
+
+/** The people–items graph PICK walks. Exported for tests. */
+export function buildGraph(s: Snapshot, scope: Scope, settings: EngineSettings): Graph {
+  const g: Graph = new Map();
+  const goalIds = new Set(s.goals.map((x) => x.id));
+  for (const e of s.edges) {
+    if (!scope.pool.has(e.personId)) continue;
+    if (!KNOWLEDGE.has(e.type) && e.type !== 'pledged' && e.type !== 'trained') continue;
+    const b = baseWeight(e, settings, goalIds.has(e.targetId));
+    addEdge(
+      g,
+      P(e.personId),
+      I(e.targetId),
+      b * Math.exp(-ageDays(e.at, s.meta.referenceDate) / settings.tauDays),
+    );
+  }
+  const w = PICK.linkWeight;
+  for (const it of s.workItems) {
+    if (it.parentId) addEdge(g, I(it.id), I(it.parentId), w);
+    for (const l of it.links) addEdge(g, I(it.id), I(l.targetId), w);
+  }
+  for (const p of s.pages) for (const d of p.documents) addEdge(g, I(p.id), I(d), w);
+  return g;
+}
+
+/** Personalized PageRank from `seed`; dangling mass returns to the seed. */
+export function personalizedPageRank(g: Graph, seed: string): Map<string, number> {
+  const nodes = [...new Set([seed, ...g.keys()])].sort();
+  const out = new Map<string, number>(
+    [...g].map(([n, m]) => [n, [...m.values()].reduce((a, b) => a + b, 0)]),
+  );
+  let r = new Map<string, number>([[seed, 1]]);
+  for (let it = 0; it < PICK.iterations; it++) {
+    const next = new Map<string, number>([[seed, PICK.restart]]);
+    for (const n of nodes) {
+      const mass = (r.get(n) ?? 0) * (1 - PICK.restart);
+      if (!mass) continue;
+      const nbrs = g.get(n);
+      const total = out.get(n) ?? 0;
+      if (!nbrs || !total) {
+        next.set(seed, (next.get(seed) ?? 0) + mass);
+        continue;
+      }
+      for (const [m, w] of [...nbrs].sort(([a], [b]) => a.localeCompare(b)))
+        next.set(m, (next.get(m) ?? 0) + (mass * w) / total);
+    }
+    r = next;
+  }
+  return r;
+}
+
+/** R2: people with a created, assigned, edited or owner edge on live work, in any team. */
+function doersOf(s: Snapshot, scope: Scope): Set<string> {
+  const live = new Set(scope.allUnits.filter((u) => u.live).map((u) => u.id));
+  return new Set(
+    s.edges
+      .filter((e) => KNOWLEDGE.has(e.type) && live.has(scope.unitOf.get(e.targetId) ?? ''))
+      .map((e) => e.personId),
+  );
+}
+
+const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+
+export function pickUnderstudies(
+  snapshot: Snapshot,
+  unitId: string,
+  knowerIds: readonly string[],
+  opts: PickOptions,
+): Pick {
+  const { settings } = opts;
+  const scope = buildScope(snapshot);
+  const unit = scope.allUnits.find((u) => u.id === unitId);
+  if (!unit) throw new Error(`unknown unit ${unitId}`);
+  const names = new Map(
+    [...scope.pool.values()].map((p) => [p.id, p.name.split(' ')[0] ?? p.name]),
+  );
+  const nameOf = (id: string) => names.get(id) ?? id;
+  const covered = [...new Set([...knowerIds, ...(opts.out ?? [])])];
+  const workload = { ...snapshotWorkload(snapshot), ...(opts.workload ?? {}) };
+  const broadcasters = findBroadcasters(scope, settings);
+  const doers = doersOf(snapshot, scope);
+  const consentOf = new Map(
+    (opts.consents ?? []).filter((c) => c.unitId === unitId).map((c) => [c.personId, c]),
+  );
+
+  const graph = buildGraph(snapshot, scope, settings);
+  const ppr = personalizedPageRank(graph, I(unitId));
+  const pool = [...scope.pool.values()].filter(
+    (p) => !covered.includes(p.id) && doers.has(p.id) && !broadcasters.has(p.id),
+  );
+  const maxPpr = Math.max(0, ...pool.map((p) => ppr.get(P(p.id)) ?? 0));
+  const coveredTeams = new Set(
+    (covered.length ? covered : scope.members.map((m) => m.id)).flatMap(
+      (id) => snapshot.people.find((p) => p.id === id)?.teamIds ?? [],
+    ),
+  );
+  if (!covered.length) coveredTeams.add(scope.team.id);
+  const ctx = neighbourhood(snapshot, scope, unit);
+
+  const candidates = pool.map((p): Candidate => {
+    const closeness = maxPpr > 0 ? (ppr.get(P(p.id)) ?? 0) / maxPpr : 0;
+    const sameTeam = p.teamIds.some((t) => coveredTeams.has(t));
+    const open = workload[p.id] ?? 0;
+    const score =
+      closeness +
+      (sameTeam ? PICK.sameTeamBonus : 0) -
+      PICK.workloadPenalty * Math.min(1, open / settings.overloadCap);
+    const consent = consentOf.get(p.id);
+    const declined =
+      consent?.state === 'declined' && daysBetween(consent.at, opts.now) < PICK.declineDays;
+    const status: CandidateStatus =
+      open >= settings.overloadCap ? 'over capacity' : declined ? 'declined' : 'eligible';
+    const linkedItems = ctx.linkedTitles(p.id);
+    const sharedWith = ctx.sharedWith(p.id, covered, nameOf);
+    const reasons = candidateReasons(
+      { linkedItems, sharedWith, sameTeam, open, status, unit },
+      settings,
+    );
+    return {
+      id: p.id,
+      name: nameOf(p.id),
+      score: round(score),
+      closeness: round(closeness),
+      sameTeam,
+      open,
+      status,
+      consent: consent?.state ?? null,
+      linkedItems,
+      sharedWith,
+      reasons,
+      reason: reasons.join(' · '),
+    };
+  });
+  candidates.sort(
+    (a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+  );
+  const top = opts.top ?? 3;
+  const eligible = candidates.filter((c) => c.status === 'eligible').slice(0, top);
+  // Ineligible people are shown only if they would otherwise have made the list.
+  const cutoff = eligible.at(-1)?.score ?? -Infinity;
+  const shown = [
+    ...eligible,
+    ...candidates.filter(
+      (c) => c.status !== 'eligible' && (c.score >= cutoff || eligible.length < top),
+    ),
+  ];
+  const coveringPeople = covered.map((id) => ({ id, name: nameOf(id) }));
+  const best = eligible[0];
+  return {
+    unitId,
+    covering: coveringPeople,
+    candidates: shown,
+    noSafeBackup: best ? null : noBackupReason(candidates, scope, covered, nameOf),
+    plan: best ? learnByDoing(snapshot, unit, best, covered, nameOf) : [],
+  };
+}
+
+function candidateReasons(
+  c: {
+    linkedItems: string[];
+    sharedWith: Candidate['sharedWith'];
+    sameTeam: boolean;
+    open: number;
+    status: CandidateStatus;
+    unit: Unit;
+  },
+  settings: EngineSettings,
+): string[] {
+  const parts: string[] = [];
+  const n = c.linkedItems.length;
+  if (n)
+    parts.push(
+      `works on ${n === 1 ? 'an item' : `${n} items`} linked to ${c.unit.title} (${list(c.linkedItems.slice(0, 3))})`,
+    );
+  if (c.sharedWith) {
+    const m = c.sharedWith.items.length;
+    parts.push(
+      m === 1
+        ? `co-worked with ${c.sharedWith.knower} on ${c.sharedWith.items[0]}`
+        : `co-worked with ${c.sharedWith.knower} on ${m} items`,
+    );
+  }
+  if (!n && !c.sharedWith) parts.push('no shared or linked work; nearest in the team’s work graph');
+  if (c.sameTeam) parts.push('same team');
+  parts.push(`${c.open} open ${c.open === 1 ? 'item' : 'items'}`);
+  if (c.status === 'over capacity')
+    parts.push(`over capacity: at or above the cap of ${settings.overloadCap} open items (R3)`);
+  if (c.status === 'declined') parts.push('declined in the last 30 days');
+  return parts;
+}
+
+/** What is near the unit, for reasons and the plan. */
+function neighbourhood(s: Snapshot, scope: Scope, unit: Unit) {
+  const items = new Map(s.workItems.map((w) => [w.id, w]));
+  const pages = new Map(s.pages.map((p) => [p.id, p]));
+  const titleOf = (id: string) => items.get(id)?.title ?? pages.get(id)?.title ?? id;
+  const own = new Set(unit.itemIds);
+  // Items one link away from the unit: issue links either way, and pages documenting it.
+  const near = new Set<string>();
+  for (const w of s.workItems)
+    for (const l of w.links) {
+      if (own.has(w.id) && !own.has(l.targetId)) near.add(l.targetId);
+      if (own.has(l.targetId) && !own.has(w.id)) near.add(w.id);
+    }
+  for (const p of s.pages) if (p.documents.some((d) => own.has(d))) near.add(p.id);
+  const knows = (person: string, ids: Set<string>) =>
+    s.edges.some((e) => e.personId === person && KNOWLEDGE.has(e.type) && ids.has(e.targetId));
+  const unitsOf = (person: string) =>
+    new Set(
+      scope.edges
+        .filter((e) => e.personId === person && KNOWLEDGE.has(e.type) && e.unitId !== unit.id)
+        .map((e) => e.unitId),
+    );
+  const unitTitle = new Map(scope.allUnits.map((u) => [u.id, u.title]));
+  return {
+    linkedTitles: (person: string) =>
+      [...near]
+        .filter((id) => knows(person, new Set([id])))
+        .map(titleOf)
+        .sort(),
+    sharedWith: (
+      person: string,
+      covered: readonly string[],
+      nameOf: (id: string) => string,
+    ): Candidate['sharedWith'] => {
+      const mine = unitsOf(person);
+      let best: Candidate['sharedWith'] = null;
+      for (const k of covered) {
+        const both = [...unitsOf(k)]
+          .filter((u) => mine.has(u))
+          .map((u) => unitTitle.get(u) ?? u)
+          .sort();
+        if (both.length > (best?.items.length ?? 0)) best = { knower: nameOf(k), items: both };
+      }
+      return best;
+    },
+  };
+}
+
+function noBackupReason(
+  all: Candidate[],
+  scope: Scope,
+  covered: readonly string[],
+  nameOf: (id: string) => string,
+): string {
+  const over = all.filter((c) => c.status === 'over capacity').map((c) => c.name);
+  const declined = all.filter((c) => c.status === 'declined').map((c) => c.name);
+  const others = [...scope.pool.keys()].filter(
+    (id) => !covered.includes(id) && !all.some((c) => c.id === id),
+  );
+  const parts = [
+    over.length ? `${list(over)} ${over.length === 1 ? 'is' : 'are'} over capacity (R3)` : '',
+    declined.length ? `${list(declined)} declined` : '',
+    others.length ? `${list(others.map(nameOf))} only commented or did no work here (R2)` : '',
+  ].filter(Boolean);
+  return `No safe backup: ${parts.length ? parts.join('; ') : 'nobody else is in the team or a linked team'}.`;
+}
+
+/**
+ * Learn-by-doing plan: 3–5 steps built only from the graph (real items, pages and people).
+ * The LLM may polish the wording later; it never adds steps.
+ */
+export function learnByDoing(
+  s: Snapshot,
+  unit: Unit,
+  backup: Candidate,
+  covered: readonly string[],
+  nameOf: (id: string) => string,
+): string[] {
+  const items = new Map(s.workItems.map((w) => [w.id, w]));
+  const pageTitle = new Map(s.pages.map((p) => [p.id, p.title]));
+  const label = (id: string) => {
+    const w = items.get(id);
+    if (w) return w.key ? `${w.key} ${w.title}` : w.title;
+    return `'${pageTitle.get(id) ?? id}'`;
+  };
+  const unitLabel = label(unit.id);
+  const mentor = covered[0] ? nameOf(covered[0]) : 'the current owner';
+  const assigneeOf = (id: string) =>
+    s.edges.find((e) => e.type === 'assigned' && e.targetId === id)?.personId;
+  // A page is learned through the work it documents.
+  const workIds = unit.kind === 'page' ? unit.documents : [unit.id];
+  const openChildren = s.workItems
+    .filter((w) => w.parentId && workIds.includes(w.parentId) && w.status !== 'done')
+    .sort(
+      (a, b) =>
+        (a.due ?? '9999').localeCompare(b.due ?? '9999') ||
+        Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
+        a.title.localeCompare(b.title),
+    );
+  const steps: string[] = [];
+  if (unit.kind === 'page') steps.push(`Read ${unitLabel} with ${mentor}`);
+  const [first, second] = openChildren;
+  if (first) {
+    const who = assigneeOf(first.id);
+    const pair = who && covered.includes(who) ? nameOf(who) : mentor;
+    steps.push(`Pair with ${pair} on ${label(first.id)} (child of ${label(first.parentId ?? '')})`);
+  }
+  if (unit.kind !== 'page')
+    for (const p of s.pages
+      .filter((x) => x.documents.some((d) => unit.itemIds.includes(d)))
+      .slice(0, 2))
+      steps.push(`Read '${p.title}'`);
+  if (backup.linkedItems[0])
+    steps.push(`Walk through how ${backup.linkedItems[0]} connects to ${unitLabel} with ${mentor}`);
+  const scopeIds = new Set([...unit.itemIds, ...workIds]);
+  const commented = s.comments
+    .filter((c) => scopeIds.has(c.targetId) && covered.includes(c.authorId))
+    .sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id))[0];
+  if (commented)
+    steps.push(`Read ${nameOf(commented.authorId)}'s comments on ${label(commented.targetId)}`);
+  if (second) steps.push(`Take ${label(second.id)} yourself, with ${mentor} reviewing`);
+  else steps.push(`Make the next change to ${unitLabel} yourself, with ${mentor} reviewing`);
+  return steps.slice(0, 5);
+}

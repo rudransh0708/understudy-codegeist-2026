@@ -22,7 +22,7 @@ export function knowledgeReason(k: Knowledge, ctx: ReasonContext): string {
   const { settings, referenceDate, nameOf } = ctx;
   if (!k.contributions.length) return 'No recorded activity from anyone in the team';
   const knowers = k.contributions.filter((c) => k.knowerIds.includes(c.personId));
-  const doers = k.contributions.filter((c) => !c.commentOnly);
+  const doers = k.contributions.filter((c) => !c.commentOnly && !c.pledgeOnly);
   if (!knowers.length)
     return 'Nobody holds a knower’s share: only comments or scattered small edits';
 
