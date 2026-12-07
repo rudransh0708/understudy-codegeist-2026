@@ -21,9 +21,9 @@ Graph.
 ## What Understudy does
 
 Status: **FIND is built** (Step 2): the knowledge map and the fragility score with reasons, on the
-Jira project page "Understudy". It has been tested on the Northwind fixture and on a simulated
-site. The live parity check waits for the open graph issue ([parity](docs/parity.md)). PICK
-and DRAFT come in Step 3.
+Jira project page "Understudy". It passes the eval on the Northwind fixture, the contract tests
+on a simulated site, and live parity in PAY on v5.6.0 ([parity](docs/parity.md)). PICK and
+DRAFT come in Step 3.
 
 | Capability                                                                                                            | Status  |
 | --------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -91,7 +91,9 @@ know scores 0. Epics (with their children), pages and work items without an epic
 classic **truck factor** (R7). The exact definitions and the eval are in
 [docs/evaluation.md](docs/evaluation.md) and [decision D9](docs/decisions.md).
 
-![Fragile work page (screenshot placeholder: added after the live scan)](docs/img/fragile-work.png)
+> **Screenshot to come.** A screenshot of the Fragile work page from a live PAY scan goes in
+> `docs/img/fragile-work.png` before submission, taken after `npm run seed:refresh-dates`
+> (see the demo checklist).
 
 ## Privacy & guardrails
 
@@ -138,7 +140,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     v5.0.0–v5.3.0 eligible. S8 and S10 pass. S7 identity passes, and its graph part is
     inconclusive (open issue). S9 is deferred to Step 5. Decision D8
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
-- [ ] **Step 2 (6–9 Dec)** — knowledge engine:
+- [x] **Step 2 (6–9 Dec)** — knowledge engine:
   - [x] recency-weighted knowledge edges
   - [x] effective number of knowers K = 1/Σs²
   - [x] importance, and fragility F = I·min(1, max(0, 2−K))
@@ -148,8 +150,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] Teamwork Graph / REST / fixture adapters, one contract test suite
   - [x] user-triggered, cached, chunked scan with progress, resume and incremental rescan
   - [x] "Fragile work" Custom UI page
-  - [ ] live parity in PAY (after the graph recheck) ([parity](docs/parity.md))
-  - [ ] End check: deploy, then paste `forge eligibility` output; must still be eligible
+  - [x] live parity in PAY: top 1, top 5, R6 and R7 match ([parity](docs/parity.md))
+  - [x] End check: v5.5.0 and v5.6.0 eligible
 - [ ] **Step 3 (10–13 Dec)** — understudy and handover:
   - understudy pick (personalized PageRank + same-team + workload)
   - consent loop (pledged / trained / declined)

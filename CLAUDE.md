@@ -20,11 +20,12 @@ queries.
   counted, so we can state honestly what share of signals came from the graph
   ([D3](docs/decisions.md)).
 
-**Current step:** Step 2 — knowledge engine
+**Current step:** Step 3 — understudy pick, consent, brief, one approved write
 
-Step 1 is done (tags `step-1a-done`, `step-1b-done`, `step-1c-done`, `step-1-done`).
-The Teamwork Graph issue of 4 Dec was resolved Atlassian-side on 7 Dec (recheck 18/18;
-[spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)). Every step from here on must meet
+Steps 1 and 2 are done (tags `step-1-done`, `step-2-done`). Step 2 passed live parity on v5.6.0
+([parity.md](docs/parity.md)). The Teamwork Graph issue of 4 Dec was resolved Atlassian-side on
+7 Dec ([spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
+Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
 ## Project

@@ -101,7 +101,7 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** Every deployed version, 3.1.0 through **5.5.0**, **development**
+**Result: eligible.** Every deployed version, 3.1.0 through **5.6.0**, **development**
 environment, checked **2026-12-04** and **2026-12-07** with `forge eligibility`. 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
@@ -133,6 +133,7 @@ is stored and processed on Atlassian's platform.
 | 2026-12-04 | 5.2.0   | development | Eligible                                                                     |
 | 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                  |
 | 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables) |
+| 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)    |
 
 ### Planned modules (Step 1C onward): what the docs say
 

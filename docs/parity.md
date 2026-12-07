@@ -1,7 +1,7 @@
 # Fixture vs live parity (Step 2)
 
-**Status: run 1 done (top-1 FAIL, explained and fixed in the engine); run 2 pending** after the
-next deploy, which also brings K from knowledge edges only (D9). The Teamwork Graph issue is resolved
+**Status: PASS (live run 2, v5.6.0, 7 Dec).** Run 1 failed the top 1; the cause is explained below
+and fixed in the engine, not the data. The Teamwork Graph issue is resolved
 ([spike-1c.md](spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
 
 ## Offline parity
@@ -46,14 +46,27 @@ the row ranks by the riskier of the two, with the reason saying so. Pages that d
 keep their own rows. The eval now also checks the top 1 under live conditions (4 days later, no
 page comments): PAY-1 and Search reindex must lead. The eval and the unit test both pass.
 
-## Live run 2 (to do, after the next deploy)
+## Live run 2: v5.6.0, PAY, Full rescan, scored 2026-12-07: PASS
 
-In PAY, **Full rescan**, then record the top 5 (with any attached docs), R6, R7 and the
-data-sources line here.
+v5.6.0 brings the linked-doc rule and K from knowledge edges only (D9). It is eligible for Runs
+on Atlassian.
 
-| Check   | Expected                                                                         | Live run 2 |
-| ------- | -------------------------------------------------------------------------------- | ---------- |
-| Top 1   | PAY-1 Billing retries, Priya, K 1.00, with "+ linked doc · Retry backoff design" |            |
-| Top 5   | PAY-1 (+ doc), PAY-3 (+ runbook), PAY-6, PAY-8, PAY-7 Chargebacks (medium)       |            |
-| R6 / R7 | 1 / 3 (Priya, Ali, Sam)                                                          |            |
-| Sources | graph share ≈ 77%; page comments unavailable (Step 4)                            |            |
+| Check   | Expected                                                                    | Live run 2                                                                                                                                                                                              | Result                                            |
+| ------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Top 1   | PAY-1 Billing retries, Priya, K 1.00, "+ linked doc · Retry backoff design" | PAY-1 high F 0.85, K 1.00, I 0.85, Priya; "+ linked doc · Retry backoff design · only Priya · F 0.77"                                                                                                   | **PASS**                                          |
+| Top 5   | PAY-1 (+ doc), PAY-3 (+ runbook), PAY-6, PAY-8, PAY-7 Chargebacks (medium)  | PAY-1 (+ doc) 0.85; PAY-3 (+ "Ledger reconciliation runbook · only Ali · F 0.42") 0.47; PAY-6 0.11 (K 1.00, Sam); PAY-7 Chargebacks medium 0.08 (K 1.60, Ali 75% / Priya 25%); PAY-8 0.08 (K 1.00, Sam) | **PASS** (same five; PAY-7 and PAY-8 tie at 0.08) |
+| R6      | 1                                                                           | 1: if Priya is out, 'Billing retries' (goal-linked, due in 5 days) has no one else who knows it (1 other group of the same size)                                                                        | **PASS**                                          |
+| R7      | 3 (Priya, Ali, Sam; 100%)                                                   | 3 (Priya, Ali, Sam; 100% of weighted work without a knower)                                                                                                                                             | **PASS**                                          |
+| Sources | graph share ≈ 77%; page comments unavailable (Step 4)                       | 174 signals, 134 graph, 40 REST (graph share 77%), 122 requests; page comments (8): "Authentication Required"                                                                                           | as expected                                       |
+
+- **Below the top 5:** Ali's standalone tasks (low 0.05); PAY-2 with "+ linked doc · Refund
+  webhook contract … (the doc is the riskier part: F 0.02 vs 0.00 for the item)"; the 3DS
+  notes; PAY-5 (K 2.90); Payments team onboarding (K 2.88). The doc-is-riskier wording works
+  live.
+- **Chargebacks** is F 0.08 live against 0.064 in the eval. Its due date (+40 days at the seed)
+  has drifted to 36 days, which raises I; it stays medium either way. That drift is why the demo
+  checklist runs `npm run seed:refresh-dates` first.
+- **Wording fixed after this run:** the 40 REST signals were labelled "fallback", but they are
+  fields `JiraWorkItem` doesn't have in the graph. The page now says "134 graph · 40 REST
+  (fields not in the graph) · 0 fallbacks", and "Fallback" is kept for real graph failures. D3's
+  counts are unchanged. This ships with Step 3's first deploy.

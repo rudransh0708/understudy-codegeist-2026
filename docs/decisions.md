@@ -107,7 +107,11 @@ The documented cases are in [spike-teamwork-graph.md](spike-teamwork-graph.md).
 **Consequences.**
 
 - Each signal the engine stores carries its source: `teamwork-graph`, `rest` or `fixture`.
-- Every fallback call is logged with the reason.
+- Every REST use is logged with its reason and one of two kinds. A **supplement** is a field or
+  query the graph does not have (today: work item parent, priority, links, updated and
+  creator; page comments). A **fallback** is a graph call that failed. The page shows both, and
+  counts only the second as fallbacks (7 Dec, after live run 2). Signal counts per source are
+  unchanged by the split.
 - Each scan reports the share of signals that came from the graph. The submission quotes that
   number, not a claim.
 - Space roles, permissions, followers and watchers are never signals from any source (rule R8 in
