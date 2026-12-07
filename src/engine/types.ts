@@ -101,7 +101,13 @@ export interface Comment {
 }
 
 /** One logged REST fallback (D3): which signal, why, and for how many objects. */
+/**
+ * A REST use, logged with its reason (D3). `fallback`: a graph call failed and REST stood in.
+ * `supplement`: the graph has no such field or query, so REST is the only source. Both count as
+ * REST signals in `sourceCounts`; only fallbacks say anything about graph reliability.
+ */
 export interface Fallback {
+  kind: 'fallback' | 'supplement';
   signal: string;
   reason: string;
   count: number;

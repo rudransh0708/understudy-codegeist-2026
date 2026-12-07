@@ -137,9 +137,10 @@ describe('Teamwork Graph adapter on a simulated Northwind site', () => {
     expect([...restTypes].sort()).toEqual(['commented', 'created']);
     expect(rest.calls).not.toContain('issueComments');
     expect(graph.calls).toContain('atlassianUserWorkQuery');
-    expect(snap.meta.fallbacks.map((f) => f.signal).sort()).toEqual([
-      'page comments',
-      'work item parent, priority, links, updated, creator',
+    // A healthy scan: REST only for what the graph lacks, and no fallback at all.
+    expect(snap.meta.fallbacks.map((f) => [f.kind, f.signal]).sort()).toEqual([
+      ['supplement', 'page comments'],
+      ['supplement', 'work item parent, priority, links, updated, creator'],
     ]);
     expect(snap.goals.map((g) => g.name)).toEqual(['Q1 2027: cut failed payments 30%']);
   });
@@ -147,6 +148,7 @@ describe('Teamwork Graph adapter on a simulated Northwind site', () => {
   it('falls back to REST for comments when the graph call fails, logging the reason and ids', async () => {
     const { snap, report: r } = await report({ failFields: ['jiraWorkItemComments'] });
     const f = snap.meta.fallbacks.find((x) => x.signal === 'comments');
+    expect(f?.kind).toBe('fallback');
     expect(f?.reason).toMatch(/jiraWorkItemComments failed: User is not permitted/);
     expect(f?.count).toBe(snap.workItems.length);
     expect(snap.meta.failedRequestIds.length).toBe(snap.workItems.length);

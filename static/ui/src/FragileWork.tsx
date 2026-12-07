@@ -10,6 +10,7 @@ import SectionMessage from '@atlaskit/section-message';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, Progress, Results } from '../../../src/app/contract';
+import { restUseLine, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
 
 const invoke = makeInvoke<Defs>();
@@ -64,24 +65,17 @@ function BusFactors({ report }: { report: TeamReport }) {
 }
 
 function Sources({ report, reused }: { report: TeamReport; reused: number }) {
-  const { sourceCounts: c, fallbacks, requests, failedRequestIds } = report.meta;
-  const total = c.twg + c.rest + c.fixture;
-  const parts = [
-    c.twg && `${c.twg} from the Teamwork Graph`,
-    c.rest && `${c.rest} from REST (fallback)`,
-    c.fixture && `${c.fixture} from sample data`,
-  ].filter(Boolean);
+  const { fallbacks, requests, failedRequestIds } = report.meta;
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">
-        Data sources: {total} signals, {parts.join(', ')}
-        {total ? ` (graph share ${pct(c.twg / total)})` : ''} · {requests} requests
+        Data sources: {sourcesLine(report.meta)} · {requests} requests
         {reused ? ` · ${reused} items reused from the previous scan` : ''}
         {failedRequestIds.length ? ` · ${failedRequestIds.length} failed graph calls logged` : ''}
       </Text>
       {fallbacks.map((f) => (
-        <Text key={f.signal + f.reason} size="small" color="color.text.subtle">
-          Fallback · {f.signal} ({f.count}): {f.reason}
+        <Text key={f.kind + f.signal + f.reason} size="small" color="color.text.subtle">
+          {restUseLine(f)}
         </Text>
       ))}
     </Stack>

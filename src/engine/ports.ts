@@ -83,12 +83,28 @@ export const emptyLog = (): SourceLog => ({
   durationMs: 0,
 });
 
-/** Adds a fallback, merging counts for the same signal and reason. */
-export function addFallback(log: SourceLog, signal: string, reason: string, count = 1): void {
-  const hit = log.fallbacks.find((f) => f.signal === signal && f.reason === reason);
+/** Logs a REST use, merging counts for the same kind, signal and reason. */
+function addRest(
+  log: SourceLog,
+  kind: Fallback['kind'],
+  signal: string,
+  reason: string,
+  count: number,
+): void {
+  const hit = log.fallbacks.find(
+    (f) => f.kind === kind && f.signal === signal && f.reason === reason,
+  );
   if (hit) hit.count += count;
-  else log.fallbacks.push({ signal, reason, count });
+  else log.fallbacks.push({ kind, signal, reason, count });
 }
+
+/** A graph call failed (or the graph was unavailable) and REST, or nothing, stood in. */
+export const addFallback = (log: SourceLog, signal: string, reason: string, count = 1) =>
+  addRest(log, 'fallback', signal, reason, count);
+
+/** The graph has no such field or query: REST is the only source, not a stand-in. */
+export const addSupplement = (log: SourceLog, signal: string, reason: string, count = 1) =>
+  addRest(log, 'supplement', signal, reason, count);
 
 export function mergeLogs(logs: readonly SourceLog[]): SourceLog {
   const out = emptyLog();
@@ -96,7 +112,7 @@ export function mergeLogs(logs: readonly SourceLog[]): SourceLog {
     out.requests += l.requests;
     out.durationMs += l.durationMs;
     out.failedRequestIds.push(...l.failedRequestIds);
-    for (const f of l.fallbacks) addFallback(out, f.signal, f.reason, f.count);
+    for (const f of l.fallbacks) addRest(out, f.kind, f.signal, f.reason, f.count);
   }
   return out;
 }

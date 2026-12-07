@@ -14,6 +14,16 @@ import { ensureSchema } from './migrations';
 /** Rows cached before docs were attached to their items (7 Dec) have no `docs` or `ownF`. */
 const withDocs = (s: ItemScore): ItemScore => ({ ...s, docs: s.docs ?? [], ownF: s.ownF ?? s.F });
 
+type Summary = Omit<StoredReport['report'], 'ranked'>;
+// Reports cached before 7 Dec log every REST use without a kind: they were all called fallbacks.
+const withKinds = (r: Summary): Summary => ({
+  ...r,
+  meta: {
+    ...r.meta,
+    fallbacks: r.meta.fallbacks.map((f) => ({ ...f, kind: f.kind ?? 'fallback' })),
+  },
+});
+
 const stateKey = (k: ScanKey) => `scan:${k.viewer}:${k.projectId}`;
 /** Rows per multi-row INSERT: far below the 1 MiB request limit for Northwind-sized rows. */
 const CHUNK = 40;
@@ -150,7 +160,7 @@ export class ForgeScanStore implements ScanStore {
       sample: Boolean(Number(row.sample)),
       reused: Number(row.reused),
       report: {
-        ...(JSON.parse(row.body) as Omit<StoredReport['report'], 'ranked'>),
+        ...withKinds(JSON.parse(row.body) as Summary),
         ranked: items.rows.map((x) => withDocs(JSON.parse(x.body) as ItemScore)),
       },
     };

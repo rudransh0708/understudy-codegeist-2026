@@ -13,6 +13,7 @@
 // ids. People are human only if the graph says AtlassianUser; any other user type is an app.
 import {
   addFallback,
+  addSupplement,
   emptyLog,
   type Budget,
   type Details,
@@ -209,7 +210,7 @@ export class TwgGraphSource implements GraphSource {
         r = await rest.jiraItems(s.key, s.id, meter);
       } catch (err) {
         if (err instanceof BudgetExhausted || !g.ok) throw err;
-        addFallback(
+        addSupplement(
           log,
           'work item parent, priority, links, updated, creator',
           `Jira REST failed (${(err as Error).message}): items scored without them`,
@@ -261,7 +262,7 @@ export class TwgGraphSource implements GraphSource {
       const seen = new Set(workItems.map((w) => w.id));
       edges.push(...r.edges.filter((e) => e.type === 'created' && seen.has(e.targetId)));
       if (r.items.length)
-        addFallback(
+        addSupplement(
           log,
           'work item parent, priority, links, updated, creator',
           'not fields of JiraWorkItem in the Teamwork Graph: Jira REST search',
@@ -477,14 +478,14 @@ export class TwgGraphSource implements GraphSource {
       const r = await rest.pageComments(id, meter);
       out.comments.push(...r.comments);
       out.edges.push(...r.edges);
-      addFallback(
+      addSupplement(
         log,
         'page comments',
         'no curated query returns Confluence comments: Confluence REST',
       );
     } catch (err) {
       if (err instanceof BudgetExhausted) throw err;
-      addFallback(log, 'page comments', `unavailable: ${(err as Error).message}`);
+      addSupplement(log, 'page comments', `unavailable: ${(err as Error).message}`);
     }
   }
 }

@@ -374,7 +374,9 @@ describe('plumbing', () => {
     addFallback(a, 'comments', 'graph failed', 2);
     const merged = mergeLogs([a, { ...emptyLog(), requests: 3, failedRequestIds: ['r1'] }]);
     expect(merged).toMatchObject({ requests: 3, failedRequestIds: ['r1'] });
-    expect(merged.fallbacks).toEqual([{ signal: 'comments', reason: 'graph failed', count: 3 }]);
+    expect(merged.fallbacks).toEqual([
+      { kind: 'fallback', signal: 'comments', reason: 'graph failed', count: 3 },
+    ]);
     expect(
       countSources([edge('created', 'a', 'x'), { ...edge('created', 'a', 'x'), source: 'twg' }]),
     ).toEqual({
