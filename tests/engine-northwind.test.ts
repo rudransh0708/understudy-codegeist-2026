@@ -1,0 +1,112 @@
+// Step 2 end check 2: on the fixture, PAY-1 "Billing retries" is the top fragile item, Priya its
+// sole knower, and R6/R7 match docs/northwind.md and seed/ground-truth.json.
+import { describe, expect, it } from 'vitest';
+import truth from '../seed/ground-truth.json';
+import { analyzeTeam } from '../src/engine/analyze';
+import { northwind } from './helpers/build';
+
+const nw = (k: string) => `nw:item:${k}`;
+const reports = async () => ({
+  payments: analyzeTeam(await northwind('nw:team:payments')),
+  platform: analyzeTeam(await northwind('nw:team:platform')),
+});
+
+describe('Northwind, against the ground truth', async () => {
+  const { payments, platform } = await reports();
+
+  it('ranks Billing retries first, with Priya its sole knower', () => {
+    const top = payments.ranked[0];
+    expect(top?.id).toBe(nw('billing-retries'));
+    expect(top?.knowers.map((k) => k.name)).toEqual(['Priya']);
+    expect(top?.reason).toMatch(/^Only Priya has worked on this in the last 45 days/);
+    expect(top?.reason).toContain("linked to goal 'Q1 2027: cut failed payments 30%'");
+    expect(top?.reason).toContain('due in 9 days');
+  });
+
+  it('labels every live tracked item as the ground truth does', () => {
+    const scored = new Map([...payments.ranked, ...platform.ranked].map((s) => [s.id, s]));
+    for (const t of truth.items.filter((i) => i.live))
+      expect({ id: t.id, label: scored.get(nw(t.id))?.label }).toEqual({
+        id: t.id,
+        label: t.fragility,
+      });
+    // R4: done work is never ranked.
+    expect(scored.has(nw('old-dashboard'))).toBe(false);
+  });
+
+  it('puts every high item above every medium one, and mediums above lows', () => {
+    const order = { high: 0, medium: 1, low: 2 } as const;
+    for (const r of [payments, platform]) {
+      const labels = r.ranked.map((s) => order[s.label]);
+      expect(labels).toEqual([...labels].sort((a, b) => a - b));
+    }
+  });
+
+  it('finds the knowers of the ground truth, except where comment-only edges disagree (R2)', () => {
+    const scored = new Map([...payments.ranked, ...platform.ranked].map((s) => [s.id, s]));
+    const mismatches = truth.items
+      .filter((t) => t.live)
+      .filter((t) => {
+        const mine = (scored.get(nw(t.id))?.knowers ?? []).map((k) => k.id.split(':').pop());
+        return [...mine].sort().join() !== [...t.knowers].sort().join();
+      })
+      .map((t) => t.id);
+    // Ali only commented twice on Fraud rules v2: R2 says comments never make a knower.
+    expect(mismatches).toEqual(['fraud-rules']);
+  });
+
+  it('computes R6 = 1 for both teams, naming the people and the items', () => {
+    const p = truth.busFactors.find((b) => b.team === 'payments');
+    expect(payments.critical.value).toBe(p?.critical.value);
+    expect(
+      payments.critical.groups.map((g) => [g.people.map((m) => m.name), g.stalls[0]?.title]),
+    ).toEqual([
+      [['Priya'], 'Billing retries'],
+      [['Ali'], 'Ledger reconciliation'],
+    ]);
+    expect(platform.critical.value).toBe(1);
+    expect(platform.critical.groups[0]?.people.map((m) => m.name)).toEqual(['Mei']);
+  });
+
+  it('computes R7 exactly as the ground truth: removal order, share and weight', () => {
+    for (const [r, team] of [
+      [payments, 'payments'],
+      [platform, 'platform'],
+    ] as const) {
+      const t = truth.busFactors.find((b) => b.team === team)?.classic;
+      expect(r.classic.value).toBe(t?.value);
+      expect(r.classic.removed.map((m) => m.id.split(':').pop())).toEqual(t?.removed);
+      expect(r.classic.orphanedShare).toBe(t?.orphanedShare);
+      expect(r.classic.totalWeight).toBe(t?.totalWeight);
+    }
+  });
+
+  it('contrasts the two bus factors in one sentence, as northwind.md does', () => {
+    expect(payments.contrast).toBe(
+      'The classic truck factor says Northwind Payments survives losing 2 people. But one ' +
+        'absence stalls a goal-linked epic due in 9 days, and that is what decides whether a ' +
+        'release slips.',
+    );
+  });
+
+  it('dampens Lena as a broadcaster and never counts her as a knower (R1, R2)', () => {
+    expect(payments.broadcasters.map((b) => b.name)).toEqual(['Lena']);
+    for (const s of payments.ranked) expect(s.knowers.map((k) => k.name)).not.toContain('Lena');
+    const design = payments.ranked.find((s) => s.id === nw('retry-backoff-design'));
+    expect(design?.knowers.map((k) => k.name)).toEqual(['Priya']);
+    expect(design?.reason).toContain("documents 'Billing retries'");
+  });
+
+  it('is deterministic: the same snapshot gives byte-identical reports', async () => {
+    const again = await reports();
+    expect(JSON.stringify(again.payments)).toBe(JSON.stringify(payments));
+  });
+
+  it('still reads "due in 9 days" when the fixture loads on another day', async () => {
+    const later = analyzeTeam(
+      await northwind('nw:team:payments', new Date('2027-01-12T09:00:00Z')),
+    );
+    expect(later.ranked[0]?.id).toBe(nw('billing-retries'));
+    expect(later.ranked[0]?.reason).toContain('due in 9 days');
+  });
+});

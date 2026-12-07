@@ -1,0 +1,100 @@
+// The GraphSource port: how the scan gets data, whatever the source. Adapters live in
+// src/adapters (Teamwork Graph, REST, fixture). The scan is two-phase (D1):
+//
+//   1. discover(): one call. Team, members, spaces, work items, pages, people, and the edges
+//      that come with the items (creator, assignee, reporter).
+//   2. details(): per-item queries (comments, goals, page authors and links), run in batches of
+//      at most 90 requests / 12.5 s, each batch a separate user-invoked resolver call. It stops
+//      when the budget runs out and reports which ids it finished, so the scan can resume.
+import type {
+  Comment,
+  Edge,
+  Fallback,
+  Goal,
+  Page,
+  Person,
+  Source,
+  Space,
+  Team,
+  WorkItem,
+} from './types';
+
+/** D1 batch limits, whichever comes first. */
+export const BATCH_BUDGET = { maxRequests: 90, maxMs: 12_500 } as const;
+
+export interface Budget {
+  maxRequests: number;
+  maxMs: number;
+}
+
+/** Start from a team, or from a Jira space (a project page) whose linked team is looked up. */
+export type ScanTarget = { teamId: string } | { jiraSpaceId: string; jiraSpaceKey: string };
+
+/** What each call cost and what fell back (D3). */
+export interface SourceLog {
+  requests: number;
+  fallbacks: Fallback[];
+  failedRequestIds: string[];
+  durationMs: number;
+}
+
+export interface Discovery {
+  teamId: string;
+  teams: Team[];
+  people: Person[];
+  spaces: Space[];
+  workItems: WorkItem[];
+  pages: Page[];
+  edges: Edge[];
+  log: SourceLog;
+}
+
+export interface Details {
+  edges: Edge[];
+  comments: Comment[];
+  goals: Goal[];
+  /** Work item id → goal ids. */
+  goalLinks: Record<string, string[]>;
+  /** Page id → work item ids it documents. */
+  documents: Record<string, string[]>;
+  /** Ids (work items and pages) fully fetched in this call. */
+  done: string[];
+  log: SourceLog;
+}
+
+export interface GraphSource {
+  readonly source: Source;
+  discover(target: ScanTarget): Promise<Discovery>;
+  details(discovery: Discovery, ids: readonly string[], budget: Budget): Promise<Details>;
+}
+
+/** Ids phase 2 must visit: every work item and page found in phase 1. */
+export const detailIds = (d: Discovery): string[] => [
+  ...d.workItems.map((w) => w.id),
+  ...d.pages.map((p) => p.id),
+];
+
+export const emptyLog = (): SourceLog => ({
+  requests: 0,
+  fallbacks: [],
+  failedRequestIds: [],
+  durationMs: 0,
+});
+
+/** Adds a fallback, merging counts for the same signal and reason. */
+export function addFallback(log: SourceLog, signal: string, reason: string, count = 1): void {
+  const hit = log.fallbacks.find((f) => f.signal === signal && f.reason === reason);
+  if (hit) hit.count += count;
+  else log.fallbacks.push({ signal, reason, count });
+}
+
+export function mergeLogs(logs: readonly SourceLog[]): SourceLog {
+  const out = emptyLog();
+  for (const l of logs) {
+    out.requests += l.requests;
+    out.durationMs += l.durationMs;
+    out.failedRequestIds.push(...l.failedRequestIds);
+    for (const f of l.fallbacks) addFallback(out, f.signal, f.reason, f.count);
+  }
+  return out;
+}

@@ -1,0 +1,85 @@
+// Every tunable number of the engine, with its default and a one-line reason. The method is
+// documented in docs/evaluation.md; changing a default must keep `npm run eval` green.
+
+export interface EngineSettings {
+  /** Recency decay: an edge's weight is multiplied by e^(−age/τ). */
+  tauDays: number;
+  /** Base weight per edge kind. */
+  weights: {
+    owner: number;
+    creator: number;
+    assignee: number;
+    goalOwner: number;
+    contributor: number;
+    comment: number;
+    reporter: number;
+  };
+  /** Comments counted per person per item (the most recent ones). */
+  commentCap: number;
+  broadcaster: {
+    /** Commented on at least this share of the live items in scope… */
+    minItemShare: number;
+    /** …and at least this share of their edges in scope are comments. */
+    minCommentShare: number;
+    /** Their comment weight is multiplied by this. */
+    dampening: number;
+  };
+  /** A person with a share s ≥ this (and a non-comment edge) is a knower. */
+  knowerShare: number;
+  /** "Critical" (R6): live and goal-linked, or due within this many days (or overdue). */
+  criticalDueDays: number;
+  /** Importance weights; they sum to 1 so I ∈ [0, 1]. */
+  importance: { goal: number; due: number; priority: number; scope: number; blocking: number };
+  /** Open children at which the scope factor saturates. */
+  scopeChildren: number;
+  /** A page inherits this share of the importance of the item it documents. */
+  documentsInheritance: number;
+  /**
+   * Rank work items that have no epic as their own units. Off by default: docs/northwind.md
+   * tracks epics (with their children) and pages, and the bus factors are defined on those.
+   * Standalone items still count as workload (R3).
+   */
+  rankStandaloneItems: boolean;
+  /** F at or above these is labelled high / medium. */
+  fragilityLabels: { high: number; medium: number };
+  /** R7 item weight, as docs/northwind.md defines the classic truck factor. */
+  classicWeights: { base: number; goalLinked: number; dueSoon: number };
+  /** R3: open assigned items at or above this exclude a person as an understudy (Step 3). */
+  overloadCap: number;
+}
+
+export const DEFAULT_SETTINGS: EngineSettings = {
+  tauDays: 45,
+  weights: {
+    owner: 1.0,
+    creator: 0.9,
+    assignee: 0.8,
+    goalOwner: 0.7,
+    contributor: 0.6,
+    comment: 0.3,
+    reporter: 0.2,
+  },
+  commentCap: 3,
+  broadcaster: { minItemShare: 0.5, minCommentShare: 0.8, dampening: 0.5 },
+  knowerShare: 0.2,
+  criticalDueDays: 14,
+  importance: { goal: 0.35, due: 0.3, priority: 0.1, scope: 0.15, blocking: 0.1 },
+  scopeChildren: 5,
+  documentsInheritance: 0.9,
+  rankStandaloneItems: false,
+  fragilityLabels: { high: 0.25, medium: 0.06 },
+  classicWeights: { base: 1, goalLinked: 1, dueSoon: 1 },
+  overloadCap: 15,
+};
+
+/** Stored settings are partial; anything missing or invalid falls back to the default. */
+export function withDefaults(partial: { overloadCap?: unknown } = {}): EngineSettings {
+  const cap = partial.overloadCap;
+  return {
+    ...DEFAULT_SETTINGS,
+    overloadCap:
+      typeof cap === 'number' && Number.isInteger(cap) && cap >= 1 && cap <= 100
+        ? cap
+        : DEFAULT_SETTINGS.overloadCap,
+  };
+}

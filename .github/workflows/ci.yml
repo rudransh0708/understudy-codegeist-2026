@@ -18,4 +18,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run typecheck:ui
       - run: npm run build:ui
-      - run: npm test
+      - run: npm run format:check
+      - run: npm run test:coverage
+      - run: npm run eval -- --check

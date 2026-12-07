@@ -1,17 +1,13 @@
 // The snapshot shape every GraphSource adapter returns (Teamwork Graph, REST, fixture).
 // Dates are stored as day offsets from a reference date, so a fixture built today still reads
 // "due in 9 days" when it is loaded in January. resolveSnapshot turns offsets into dates.
+import type { EdgeType } from './types';
 
 export type AccountType = 'atlassian' | 'app' | 'customer';
 export type ItemKind = 'epic' | 'workItem' | 'page' | 'goal';
 export type ItemStatus = 'todo' | 'in_progress' | 'done';
-/**
- * The only knowledge signals (rule R8). Space roles, permissions, project leadership,
- * followers/watchers and views are deliberately absent: access and attention are not
- * understanding. Goal updates are context for the brief, not knowledge edges.
- */
-export const EDGE_TYPES = ['created', 'assigned', 'edited', 'commented', 'owns'] as const;
-export type EdgeType = (typeof EDGE_TYPES)[number];
+// The only knowledge signals (rule R8) are defined once, in types.ts.
+export { EDGE_TYPES, type EdgeType } from './types';
 export type LinkType = 'relates' | 'contributesTo' | 'documents';
 
 export interface GraphPerson {
@@ -44,7 +40,8 @@ export interface GraphItem {
   dueOffsetDays: number | null;
 }
 export interface GraphEdge {
-  type: EdgeType;
+  /** The fixture records no reporter: FixtureGraphSource derives it from the creator, as Jira does. */
+  type: Exclude<EdgeType, 'reported'>;
   personId: string;
   itemId: string;
   /** Day offset from the reference date (usually <= 0). */

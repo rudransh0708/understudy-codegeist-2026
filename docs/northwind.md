@@ -148,7 +148,7 @@ in-team cover. Tests show the consistency check rejects both.
   PAY, NWPLAT, NWP or the two Northwind teams, so the leftovers can't reach the results.
 - **The admin role isn't a signal.** Priya holds the **Administrator** role in PAY and NWPLAT
   only so `npm run reset` can delete seed items. The role creates no activity, and rule R8
-  (enforced by `EDGE_TYPES` in `src/engine/graph.ts`, with a test) means the engine never treats
+  (enforced by `EDGE_TYPES` in `src/engine/types.ts`, with a test) means the engine never treats
   roles, permissions, project leadership, followers or watchers as knowledge.
 - **No bots.** All seed accounts are `accountType = atlassian`, which the seed preflight
   checks. The engine must still exclude app and bot accounts on real sites.
