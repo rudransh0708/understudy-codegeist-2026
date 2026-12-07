@@ -4,7 +4,7 @@
 // SQL API:    https://developer.atlassian.com/platform/forge/storage-reference/sql-api/
 import { kvs, WhereConditions } from '@forge/kvs';
 import { sql } from '@forge/sql';
-import { runSpikeMigrations } from './migrations';
+import { runMigrations } from '../storage/migrations';
 import { NORTHWIND_EXPECTED } from './northwind-expected';
 import { elapsed, spikeKey, SPIKE_PREFIX } from './spike-keys';
 
@@ -36,7 +36,7 @@ export async function storageTest() {
     bytes: Object.fromEntries(sizes.map((s) => [`x${s.times}`, s.body.length])),
   };
 
-  out.migration = await timed(() => runSpikeMigrations());
+  out.migration = await timed(() => runMigrations());
 
   for (const { times, body } of sizes) {
     const key = spikeKey('scan', `northwind-x${times}`);

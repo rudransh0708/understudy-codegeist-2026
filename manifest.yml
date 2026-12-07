@@ -14,24 +14,26 @@ app:
       - bus-factor
 
 modules:
+  # The product page: Custom UI + Atlaskit (D6), built by `npm run build:ui` into static/ui/build.
+  # forge lint allows one jira:projectPage per app; later screens are routes of this one.
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
   jira:projectPage:
+    - key: understudy-page
+      resource: main-ui
+      resolver:
+        function: understudy-resolver
+      title: Understudy
+
+  # The Step 1 spike page (UI Kit), kept reachable for the graph recheck. The docs allow one
+  # jira:globalPage per app, so it replaced the finished S5 Custom UI spike page (D6).
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/
+  jira:globalPage:
     - key: understudy-spike-page
       resource: spike-ui
       render: native
       resolver:
         function: spike-resolver
       title: Understudy (spike)
-
-  # S5: Custom UI + Atlaskit, built by `npm run build:ui` into static/spike-ui/build.
-  # A global page because forge lint allows only one jira:projectPage per app (valid-module-required).
-  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/
-  jira:globalPage:
-    - key: understudy-cui-spike
-      resource: cui-spike
-      resolver:
-        function: spike-resolver
-      title: Understudy (Custom UI spike)
 
   # S2: async queue. https://developer.atlassian.com/platform/forge/manifest-reference/modules/consumer/
   consumer:
@@ -134,6 +136,8 @@ modules:
       engine: mysql
 
   function:
+    - key: understudy-resolver
+      handler: app/resolver.handler
     - key: spike-resolver
       handler: spike/resolver.handler
     # timeoutSeconds applies to consumers and scheduled triggers (max 900).
@@ -153,8 +157,8 @@ modules:
 resources:
   - key: spike-ui
     path: src/spike/frontend.tsx
-  - key: cui-spike
-    path: static/spike-ui/build
+  - key: main-ui
+    path: static/ui/build
 
 permissions:
   # Teamwork Graph per-object scopes, only for the object types the spike's curated queries

@@ -54,14 +54,6 @@ export const handler = makeResolver<Defs>({
   readSpike: ({ payload }) => readSpikeKeys(payload.prefix),
   storageTest: () => storageTest(),
 
-  cuiTable: () => ({
-    rows: Object.entries(NORTHWIND_EXPECTED.spaceWorkItems).map(([space, keys]) => ({
-      space,
-      workItems: keys.length,
-    })),
-  }),
-  cuiPing: () => ({ at: Date.now() }),
-
   spikePlans: () => listSpikePlans(),
   llmTest: ({ context }) => llmTest(String(context.cloudId)),
   twgProbe: ({ context }) =>

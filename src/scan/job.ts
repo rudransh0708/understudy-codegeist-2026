@@ -1,0 +1,231 @@
+// The chunked scan (D1): phase 1 in startScan, phase 2 one batch per scanBatch call, each a
+// separate user-invoked resolver call driven by the Custom UI. State and pointers live in KVS,
+// discovery, per-id rows and reports in SQL (D5); both behind ScanStore so this file has no
+// Forge imports and is tested with an in-memory store.
+import { analyzeTeam, type TeamReport } from '../engine/analyze';
+import {
+  BATCH_BUDGET,
+  detailIds,
+  mergeLogs,
+  type Budget,
+  type Discovery,
+  type GraphSource,
+  type ScanTarget,
+  type SourceLog,
+  emptyLog,
+} from '../engine/ports';
+import type { EngineSettings } from '../engine/settings';
+import { assembleSnapshot } from '../engine/snapshot';
+import { rowsToDetails, splitDetails, type DetailRow } from './split';
+
+/** One cache per viewer and project: a scan only shows what its viewer could see (D1). */
+export interface ScanKey {
+  viewer: string;
+  projectId: string;
+}
+
+export type ScanStatus = 'details' | 'done' | 'failed';
+
+export interface ScanState {
+  scanId: string;
+  projectKey: string;
+  status: ScanStatus;
+  total: number;
+  pending: string[];
+  /** Ids whose rows were copied from the previous scan (incremental rescan). */
+  reused: number;
+  startedAt: string;
+  finishedAt: string | null;
+  previousScanId: string | null;
+  /** Phase-2 log (phase 1's is stored with the discovery). */
+  log: SourceLog;
+  batches: number;
+  stalls: number;
+  error: string | null;
+}
+
+export interface StoredReport {
+  scanId: string;
+  report: TeamReport;
+  reused: number;
+  sample: boolean;
+}
+
+export interface ScanStore {
+  getState(k: ScanKey): Promise<ScanState | null>;
+  setState(k: ScanKey, s: ScanState): Promise<void>;
+  putDiscovery(scanId: string, d: Discovery): Promise<void>;
+  getDiscovery(scanId: string): Promise<Discovery | null>;
+  putRows(scanId: string, rows: Map<string, DetailRow>): Promise<void>;
+  /** Copies the rows of `ids` from one scan to another; returns how many were copied. */
+  copyRows(from: string, to: string, ids: readonly string[]): Promise<number>;
+  getRows(scanId: string): Promise<Map<string, DetailRow>>;
+  putReport(k: ScanKey, r: StoredReport): Promise<void>;
+  getReport(k: ScanKey): Promise<StoredReport | null>;
+  deleteScan(scanId: string): Promise<void>;
+}
+
+export interface Progress {
+  scanId: string;
+  status: ScanStatus;
+  total: number;
+  done: number;
+  reused: number;
+  batches: number;
+  requests: number;
+  startedAt: string;
+  finishedAt: string | null;
+  error: string | null;
+}
+
+export interface JobDeps {
+  source: GraphSource;
+  store: ScanStore;
+  settings: EngineSettings;
+  now: () => Date;
+  newId: () => string;
+  budget?: Budget;
+}
+
+/** Failed request ids kept per scan: enough for a support ticket, small enough for KVS. */
+const MAX_FAILED_IDS = 100;
+/** Batches in a row that finish no id before the scan is marked failed. */
+const MAX_STALLS = 3;
+
+export const progressOf = (s: ScanState): Progress => ({
+  scanId: s.scanId,
+  status: s.status,
+  total: s.total,
+  done: s.total - s.pending.length,
+  reused: s.reused,
+  batches: s.batches,
+  requests: s.log.requests,
+  startedAt: s.startedAt,
+  finishedAt: s.finishedAt,
+  error: s.error,
+});
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Ids an incremental rescan must fetch again: new ids, and ids changed since the previous scan
+ * started (Jira `updated` from REST, page `lastUpdatedAt` from the graph). A new comment updates
+ * the work item, so its comments are refetched; a goal link or a page comment does not, so a
+ * full rescan is the way to pick those up.
+ */
+export function changedIds(next: Discovery, prev: Discovery, since: string): string[] {
+  const before = new Set(detailIds(prev));
+  const updated = new Map<string, string | null>([
+    ...next.workItems.map((w) => [w.id, w.updated] as const),
+    ...next.pages.map((p) => [p.id, p.updated] as const),
+  ]);
+  return detailIds(next).filter((id) => {
+    const u = updated.get(id);
+    return !before.has(id) || !u || u >= since;
+  });
+}
+
+/** Phase 1: one resolver call. `incremental` reuses unchanged rows of the last finished scan. */
+export async function startScan(
+  deps: JobDeps,
+  key: ScanKey,
+  target: ScanTarget & { jiraSpaceKey?: string },
+  incremental = false,
+): Promise<Progress> {
+  const { source, store, now, newId } = deps;
+  const startedAt = now().toISOString();
+  const discovery = await source.discover(target);
+  const scanId = newId();
+  // An unfinished earlier scan is abandoned; the last finished one stays until this one ends.
+  const running = await store.getState(key);
+  if (running && running.status !== 'done') await store.deleteScan(running.scanId);
+  const last = await store.getReport(key);
+  let pending = detailIds(discovery);
+  let reused = 0;
+  const previousScanId = last && !last.sample ? last.scanId : null;
+  if (previousScanId && incremental) {
+    const prevDiscovery = await store.getDiscovery(previousScanId);
+    // Never mix graph and REST-only scans: their ids and teams differ.
+    if (prevDiscovery && prevDiscovery.teamId === discovery.teamId) {
+      const since = last?.report.meta.fetchedAt ?? '';
+      const changed = new Set(changedIds(discovery, prevDiscovery, since));
+      const keep = pending.filter((id) => !changed.has(id));
+      reused = await store.copyRows(previousScanId, scanId, keep);
+      pending = pending.filter((id) => changed.has(id));
+    }
+  }
+  await store.putDiscovery(scanId, discovery);
+  const state: ScanState = {
+    scanId,
+    projectKey: target.jiraSpaceKey ?? '',
+    status: 'details',
+    total: pending.length + reused,
+    pending,
+    reused,
+    startedAt,
+    finishedAt: null,
+    previousScanId,
+    log: emptyLog(),
+    batches: 0,
+    stalls: 0,
+    error: null,
+  };
+  if (!pending.length) return finish(deps, key, state, discovery);
+  await store.setState(key, state);
+  return progressOf(state);
+}
+
+/** Phase 2: one batch of ≤ 90 requests / 12.5 s, then finish when nothing is pending. */
+export async function scanBatch(deps: JobDeps, key: ScanKey): Promise<Progress> {
+  const { source, store } = deps;
+  const state = await store.getState(key);
+  if (!state) throw new Error('No scan in progress: start one first');
+  if (state.status !== 'details') return progressOf(state);
+  const discovery = await store.getDiscovery(state.scanId);
+  if (!discovery) return fail(deps, key, state, 'The scan’s phase-1 data is missing');
+
+  const batch = await source.details(discovery, state.pending, deps.budget ?? BATCH_BUDGET);
+  const done = new Set(batch.done);
+  if (done.size) await store.putRows(state.scanId, splitDetails(batch));
+  const log = mergeLogs([state.log, batch.log]);
+  log.failedRequestIds = [...new Set(log.failedRequestIds)].slice(0, MAX_FAILED_IDS);
+  const next: ScanState = {
+    ...state,
+    pending: state.pending.filter((id) => !done.has(id)),
+    log,
+    batches: state.batches + 1,
+    stalls: done.size ? 0 : state.stalls + 1,
+  };
+  if (next.stalls >= MAX_STALLS)
+    return fail(deps, key, next, `${MAX_STALLS} batches in a row fetched nothing`);
+  if (!next.pending.length) return finish(deps, key, next, discovery);
+  await store.setState(key, next);
+  return progressOf(next);
+}
+
+async function fail(deps: JobDeps, key: ScanKey, state: ScanState, error: string) {
+  const next: ScanState = { ...state, status: 'failed', error, finishedAt: null };
+  await deps.store.setState(key, next);
+  return progressOf(next);
+}
+
+async function finish(
+  deps: JobDeps,
+  key: ScanKey,
+  state: ScanState,
+  discovery: Discovery,
+): Promise<Progress> {
+  const { store, now, settings } = deps;
+  const rows = await store.getRows(state.scanId);
+  const details = { ...rowsToDetails(rows), log: state.log };
+  const snapshot = assembleSnapshot(discovery, [details], {
+    fetchedAt: state.startedAt,
+    referenceDate: isoDay(now()),
+  });
+  const report = analyzeTeam(snapshot, settings);
+  await store.putReport(key, { scanId: state.scanId, report, reused: state.reused, sample: false });
+  const next: ScanState = { ...state, status: 'done', finishedAt: now().toISOString() };
+  await store.setState(key, next);
+  if (state.previousScanId) await store.deleteScan(state.previousScanId);
+  return progressOf(next);
+}

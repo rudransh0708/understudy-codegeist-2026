@@ -2,7 +2,7 @@
 // Events: https://developer.atlassian.com/platform/forge/events-reference/life-cycle/
 // D7: install/upgrade is also where the SQL schema is brought up to date.
 import { kvs } from '@forge/kvs';
-import { ensureSpikeSchema } from './migrations';
+import { ensureSchema } from '../storage/migrations';
 import { describeLifecycle, elapsed, spikeKey } from './spike-keys';
 
 export async function handler(event: Record<string, unknown>, context: Record<string, unknown>) {
@@ -10,7 +10,7 @@ export async function handler(event: Record<string, unknown>, context: Record<st
   const record: Record<string, unknown> = { ...describeLifecycle(event, context, at) };
   const start = Date.now();
   try {
-    await ensureSpikeSchema(true);
+    await ensureSchema(true);
     record.schema = { ok: true, ms: elapsed(start) };
   } catch (err) {
     record.schema = { ok: false, ms: elapsed(start), error: String(err) };

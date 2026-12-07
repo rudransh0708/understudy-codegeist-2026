@@ -7,7 +7,7 @@ import { sql } from '@forge/sql';
 import { candidatesFrom, type GraphAttempt, type ItemComment, type People } from './item';
 import { fetchGraphComments, fetchGraphPeople, fetchIssue, myAccountId } from './item-fetch';
 import { idTail, invokerAccountId, isIssueKey, planStatus, planKey, redact } from './handover';
-import { ensureSpikeSchema } from './migrations';
+import { ensureSchema } from '../storage/migrations';
 import { cloudIdFromInstallContext, elapsed, spikeKey } from './spike-keys';
 import { runtimeContextAri } from '../adapters/twg/request';
 
@@ -129,7 +129,7 @@ export async function createHandoverPlan(payload: ActionPayload, context: Action
     const issueKey = id.split('|')[0] as string;
     evidence.issueKey = issueKey;
     const schema = Date.now();
-    await ensureSpikeSchema();
+    await ensureSchema();
     evidence.schemaMs = elapsed(schema);
     const findPlan = async () =>
       (
@@ -188,7 +188,7 @@ export async function createHandoverPlan(payload: ActionPayload, context: Action
 
 /** For the "Check spike plans" button. */
 export async function listSpikePlans() {
-  await ensureSpikeSchema();
+  await ensureSchema();
   const r = await sql
     .prepare<{ id: string; issue_key: string; created_at: string }>(
       'SELECT id, issue_key, created_at FROM spike_plans ORDER BY created_at DESC LIMIT 20',

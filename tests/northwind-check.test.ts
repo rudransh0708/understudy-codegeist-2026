@@ -162,6 +162,13 @@ describe('Northwind check', () => {
     expect(rows[0]?.status).toBe('INFO');
   });
 
+  it('checks the work items of every Northwind space on the global page (no project)', async () => {
+    const { run } = fakeGraph();
+    const rows = await runNorthwindCheck(run, { cloudId: CLOUD }, EXP);
+    const spaces = rows.filter((r) => r.query === 'jiraSpaceWorkItems').map((r) => r.check);
+    expect(spaces).toEqual(Object.keys(EXP.site.projects).map((k) => `Work items in ${k}`));
+  });
+
   it('renders Markdown with the minutes since the seed and manual steps', async () => {
     const { run } = fakeGraph();
     const rows = await runNorthwindCheck(run, { cloudId: CLOUD, projectId: PAY }, EXP);

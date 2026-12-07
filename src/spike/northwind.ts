@@ -28,7 +28,7 @@ export interface NorthwindExpected {
 
 export interface CheckContext {
   cloudId: string;
-  /** Jira project id of the page the spike is open in. */
+  /** Jira project id of the page the spike is open in; none on the global page. */
   projectId?: string;
 }
 
@@ -114,10 +114,12 @@ export async function runNorthwindCheck(
   };
   const { cloudId } = ctx;
 
-  // 1. Work items of the space the page is open in.
-  const spaceKey = Object.entries(exp.site.projects).find(([, id]) => id === ctx.projectId)?.[0];
-  if (ctx.projectId) {
-    const r = await run('jiraSpaceWorkItems', projectAri(cloudId, ctx.projectId));
+  // 1. Work items of the space the page is open in; on the global page (no project context),
+  // of every Northwind space.
+  const projectIds = ctx.projectId ? [ctx.projectId] : Object.values(exp.site.projects);
+  for (const projectId of projectIds) {
+    const spaceKey = Object.entries(exp.site.projects).find(([, id]) => id === projectId)?.[0];
+    const r = await run('jiraSpaceWorkItems', projectAri(cloudId, projectId));
     if (spaceKey) {
       add(
         compare(
@@ -133,7 +135,7 @@ export async function runNorthwindCheck(
       add({
         check: 'Work items in this space',
         query: 'jiraSpaceWorkItems',
-        input: `project ${ctx.projectId}`,
+        input: `project ${projectId}`,
         expected: 'n/a (not a Northwind space)',
         found: `${r.rows} rows`,
         status: 'INFO',

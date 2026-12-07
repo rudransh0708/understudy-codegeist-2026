@@ -1,4 +1,4 @@
-// Builds the S5 Custom UI spike into static/spike-ui/build, the manifest resource path.
+// Builds the Understudy page into static/ui/build, the manifest resource path.
 // base './' because Custom UI assets must use relative paths
 // (https://developer.atlassian.com/platform/forge/extend-ui-with-custom-options/).
 import react from '@vitejs/plugin-react';

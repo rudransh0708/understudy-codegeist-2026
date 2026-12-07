@@ -171,6 +171,16 @@ export const CURATED_QUERIES: readonly CuratedQuery[] = [
     nodeTypes: ['AtlassianUser'],
     scopes: [S.page, S.user],
   },
+  // Step 2 finds a team's pages through its members' work: no curated query lists a space's
+  // pages. It returns many types; the scan selects pages only (and their space).
+  {
+    key: 'atlassianUserWorkQuery',
+    field: 'atlassianUserWorkQuery',
+    argName: 'userId',
+    input: 'user',
+    nodeTypes: ['ConfluencePage'],
+    scopes: [S.user, S.page, S.confluenceSpace],
+  },
 ];
 
 export function findCuratedQuery(key: string): CuratedQuery | undefined {

@@ -1,0 +1,244 @@
+// "Fragile work": scan with progress, the ranked table, R6 vs R7, and where the data came from.
+// Scores work, never people (principle 1): people appear only as an item's knowers.
+import Button from '@atlaskit/button/new';
+import DynamicTable from '@atlaskit/dynamic-table';
+import Heading from '@atlaskit/heading';
+import Lozenge from '@atlaskit/lozenge';
+import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
+import ProgressBar from '@atlaskit/progress-bar';
+import SectionMessage from '@atlaskit/section-message';
+import { makeInvoke } from '@forge/bridge';
+import { useCallback, useEffect, useState } from 'react';
+import type { Defs, Progress, Results } from '../../../src/app/contract';
+import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
+
+const invoke = makeInvoke<Defs>();
+
+const panel = xcss({
+  padding: 'space.200',
+  borderRadius: 'radius.medium',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
+  flex: '1 1 0',
+});
+
+const LABEL = { high: 'removed', medium: 'moved', low: 'default' } as const;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+function BusFactors({ report }: { report: TeamReport }) {
+  const { critical, classic, contrast } = report;
+  return (
+    <Stack space="space.150">
+      <Inline space="space.200" shouldWrap>
+        <Box xcss={panel}>
+          <Stack space="space.100">
+            <Text weight="bold">Critical bus factor (R6): {critical.value ?? 'none found'}</Text>
+            <Text>{critical.sentence}</Text>
+          </Stack>
+        </Box>
+        <Box xcss={panel}>
+          <Stack space="space.100">
+            <Text weight="bold">Classic truck factor (R7): {classic.value}</Text>
+            <Text color="color.text.subtle">
+              Removing {classic.removed.map((m) => m.name).join(', ') || 'nobody'} leaves{' '}
+              {pct(classic.orphanedShare)} of the weighted work without a knower.
+            </Text>
+          </Stack>
+        </Box>
+      </Inline>
+      {contrast && <SectionMessage appearance="warning">{contrast}</SectionMessage>}
+    </Stack>
+  );
+}
+
+function Sources({ report, reused }: { report: TeamReport; reused: number }) {
+  const { sourceCounts: c, fallbacks, requests, failedRequestIds } = report.meta;
+  const total = c.twg + c.rest + c.fixture;
+  const parts = [
+    c.twg && `${c.twg} from the Teamwork Graph`,
+    c.rest && `${c.rest} from REST (fallback)`,
+    c.fixture && `${c.fixture} from sample data`,
+  ].filter(Boolean);
+  return (
+    <Stack space="space.050">
+      <Text size="small" color="color.text.subtle">
+        Data sources: {total} signals, {parts.join(', ')}
+        {total ? ` (graph share ${pct(c.twg / total)})` : ''} · {requests} requests
+        {reused ? ` · ${reused} items reused from the previous scan` : ''}
+        {failedRequestIds.length ? ` · ${failedRequestIds.length} failed graph calls logged` : ''}
+      </Text>
+      {fallbacks.map((f) => (
+        <Text key={f.signal + f.reason} size="small" color="color.text.subtle">
+          Fallback · {f.signal} ({f.count}): {f.reason}
+        </Text>
+      ))}
+    </Stack>
+  );
+}
+
+const head = {
+  cells: [
+    { key: 'item', content: 'Item', width: 22 },
+    { key: 'f', content: 'Fragility F', width: 10 },
+    { key: 'k', content: 'K', width: 5 },
+    { key: 'knowers', content: 'Knowers', width: 10 },
+    { key: 'i', content: 'Importance', width: 8 },
+    { key: 'reason', content: 'Why', width: 45 },
+  ],
+};
+
+const row = (s: ItemScore) => ({
+  key: s.id,
+  cells: [
+    {
+      key: 'item',
+      content: <Text weight="medium">{s.key ? `${s.key} · ${s.title}` : s.title}</Text>,
+    },
+    {
+      key: 'f',
+      content: (
+        <Inline space="space.075" alignBlock="center">
+          <Lozenge appearance={LABEL[s.label]}>{s.label}</Lozenge>
+          <Text>{s.F.toFixed(2)}</Text>
+        </Inline>
+      ),
+    },
+    { key: 'k', content: s.K.toFixed(2) },
+    { key: 'knowers', content: s.knowers.map((k) => k.name).join(', ') || 'nobody' },
+    { key: 'i', content: s.I.toFixed(2) },
+    { key: 'reason', content: s.reason },
+  ],
+});
+
+export function FragileWork() {
+  const [results, setResults] = useState<Results | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await invoke('getResults');
+    setResults(r);
+    return r;
+  }, []);
+
+  // Phase 2 runs as one resolver call per batch, so each stays inside the limits (D1).
+  const drive = useCallback(
+    async (first: Progress) => {
+      let p = first;
+      setProgress(p);
+      while (p.status === 'details') {
+        p = await invoke('scanBatch');
+        setProgress(p);
+      }
+      if (p.status === 'failed') setError(p.error ?? 'The scan failed');
+      await load();
+    },
+    [load],
+  );
+
+  const run = (kind: 'startScan' | 'rescan' | 'scanBatch') => async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await drive(await invoke(kind));
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    invoke('getResults').then(setResults, (e: unknown) => setError(message(e)));
+  }, []);
+
+  const report = results?.report;
+  const unfinished = !busy && results?.progress?.status === 'details';
+  const shown = busy ? progress : null;
+
+  return (
+    <Box padding="space.300">
+      <Stack space="space.300">
+        <Stack space="space.100">
+          <Heading size="large">Fragile work</Heading>
+          <Text color="color.text.subtle">
+            Work only one person understands, most fragile first. F = I · min(1, max(0, 2 − K)): I
+            is how much the item matters, K how many people effectively know it.
+          </Text>
+        </Stack>
+
+        <Inline space="space.100" alignBlock="center">
+          <Button appearance="primary" isDisabled={busy} onClick={() => void run('startScan')()}>
+            {results?.report && !results.sample
+              ? 'Full rescan'
+              : `Scan ${results?.project.key ?? ''}`}
+          </Button>
+          {results?.report && !results.sample && (
+            <Button isDisabled={busy} onClick={() => void run('rescan')()}>
+              Rescan changes
+            </Button>
+          )}
+          {unfinished && (
+            <Button isDisabled={busy} onClick={() => void run('scanBatch')()}>
+              Resume scan
+            </Button>
+          )}
+        </Inline>
+
+        {shown && (
+          <Stack space="space.075">
+            <ProgressBar
+              ariaLabel="Scan progress"
+              value={shown.total ? shown.done / shown.total : 0}
+              isIndeterminate={shown.batches === 0 && shown.done === 0}
+            />
+            <Text size="small" color="color.text.subtle">
+              {shown.done} of {shown.total} items · batch {shown.batches} · {shown.requests}{' '}
+              requests
+            </Text>
+          </Stack>
+        )}
+
+        {error && (
+          <SectionMessage appearance="error" title="Something went wrong">
+            {error}
+          </SectionMessage>
+        )}
+        {results?.sample && (
+          <SectionMessage title="Sample data">
+            This is the bundled Northwind sample team. Scan {results.project.key} to see your own
+            work, read as you from the Teamwork Graph.
+          </SectionMessage>
+        )}
+        {results?.staleSince && (
+          <SectionMessage appearance="warning" title={`Stale since ${results.staleSince}`}>
+            These scores come from a scan more than a week old. Rescan to refresh them.
+          </SectionMessage>
+        )}
+
+        {report && (
+          <>
+            <Text weight="bold">
+              {report.team.name} · scored {report.referenceDate}
+            </Text>
+            <BusFactors report={report} />
+            <DynamicTable
+              caption="Ranked work"
+              head={head}
+              rows={report.ranked.map(row)}
+              isLoading={busy && !results}
+              emptyView={<Text>No live epics or pages found for this team.</Text>}
+            />
+            <Sources report={report} reused={results?.reused ?? 0} />
+          </>
+        )}
+        {!report && results && !busy && (
+          <Text>No scan yet. Press Scan to find the work only one person understands.</Text>
+        )}
+      </Stack>
+    </Box>
+  );
+}

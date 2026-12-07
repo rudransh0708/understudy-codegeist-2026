@@ -25,9 +25,6 @@ export type Defs = {
   }) => SpikeRecords;
   /** S4: write + read one cached scan in KVS and in Forge SQL. */
   storageTest: () => Record<string, unknown>;
-  /** S5: Custom UI table data and a no-op round trip. */
-  cuiTable: () => { rows: { space: string; workItems: number }[] };
-  cuiPing: () => { at: number };
   /** S8: rows in spike_plans (account ids shortened). */
   spikePlans: () => { id: string; issueKey: string; createdAt: string }[];
   /** S10: one validated handover brief for PAY-1 with Forge LLMs. */
