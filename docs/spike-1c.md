@@ -424,7 +424,7 @@ does it run as?
 **What was built.**
 
 - `rovo:agent` "Understudy": its prompt says to always call the action and never guess.
-- `action` `get_backup_for_item` (GET, input `issueKey`) → `spike/rovo-actions.getBackupForItem`:
+- `action` `get_backup_for_item` (GET, input `issueKey`) → `spike/rovo-actions.getBackupForItem` (moved to `actions/rovo.getBackupForItem` in Step 3):
   - REST `GET /rest/api/3/issue/{key}` (assignee, reporter, comments) as the user;
   - one graph call, `jiraWorkItemComments` (`since: P3650D`) with `content`, `createdAt` and an
     `author` fragment, falling back to ids and content if `author` fails validation;

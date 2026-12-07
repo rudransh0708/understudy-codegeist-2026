@@ -56,26 +56,29 @@ modules:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
 
-  # S7/S8: Rovo agent + actions. https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
+  # The Rovo agent: the chat surface for PICK and the one write (D8). It answers only from its
+  # actions. https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent/
   rovo:agent:
     - key: understudy-agent
       name: Understudy
-      description: Answers "who else knows this work item?" from the Teamwork Graph (spike).
+      description: Answers "who covers this work item if someone is out?" from your Understudy scan.
       prompt: >
-        You are Understudy. You answer one question: who else knows a Jira work item, for
-        example "Who else knows PAY-1?".
+        You are Understudy. You answer one kind of question: who could cover a Jira work item if
+        someone is out, for example "Who covers PAY-1 if Priya is out?".
 
-        Always call the get_backup_for_item action with the issue key. Never guess, and never
-        use other knowledge about people. Report the people and reasons the action returns,
-        exactly, and say that this is a Step 1C spike stub. If the action returns an error,
-        show it.
+        Always call get_backup_for_item with the issue key. If the user names people who are out,
+        pass their first names in `absent`. Answer only from the action's result: never guess,
+        never use other knowledge about people, and never rank or judge people beyond what the
+        result says. Name the top understudy with its reason exactly as given, then the others,
+        their open items and consent state. Say the result comes from the user's last Understudy
+        scan. If `noSafeBackup` is set, say it. If the result has an error, show it.
 
-        If the user asks you to create a handover plan for a person, call create_handover_plan
-        with the issue key and that person's accountId from the get_backup_for_item result.
-        Never invent an accountId. If it returns "already done", tell the user that a plan
-        already exists and nothing new was written.
+        If the user asks to create a handover plan, call create_handover_plan with the issue key
+        and the accountId of the chosen understudy from the get_backup_for_item result. Never
+        invent an accountId. If it returns "already done", say a plan already exists for that
+        person today and nothing new was written. If it returns an error, show it.
       conversationStarters:
-        - Who else knows PAY-1?
+        - Who covers PAY-1 if Priya is out?
       actions:
         - get_backup_for_item
         - create_handover_plan
@@ -84,26 +87,31 @@ modules:
   action:
     - key: get_backup_for_item
       name: Get backup for work item
-      function: spike-rovo-get
+      function: understudy-rovo-get
       actionVerb: GET
       description: >
-        Returns the people directly linked to a Jira work item (assignee, reporter, commenters)
-        with the reason for each, read live as the current user. Use it to answer who else knows
-        a work item.
+        Suggested backups (understudies) for a Jira work item from the user's last Understudy
+        scan, with reasons, open items, consent and a learn-by-doing plan. Use it to answer who
+        could cover the item if someone is out.
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: true
           description: The Jira work item key, for example PAY-1.
+        absent:
+          title: People who are out
+          type: string
+          required: false
+          description: First names of people who are out, comma separated, for example "Priya, Sam".
     - key: create_handover_plan
       name: Create handover plan
-      function: spike-rovo-plan
-      # CREATE writes data. The docs don't say which verb makes Rovo confirm; S8 observes it.
+      function: understudy-rovo-plan
+      # CREATE: Rovo asks the user to confirm before it runs (S8).
       actionVerb: CREATE
       description: >
-        Records a handover plan naming a backup person for a Jira work item. Only call it when
-        the user explicitly asks to create a handover plan.
+        Records a handover plan naming a backup person for a Jira work item, with the
+        learn-by-doing steps. Only call it when the user explicitly asks to create a handover plan.
       inputs:
         issueKey:
           title: Issue key
@@ -149,10 +157,10 @@ modules:
       timeoutSeconds: 60
     - key: spike-lifecycle-fn
       handler: spike/lifecycle.handler
-    - key: spike-rovo-get
-      handler: spike/rovo-actions.getBackupForItem
-    - key: spike-rovo-plan
-      handler: spike/rovo-actions.createHandoverPlan
+    - key: understudy-rovo-get
+      handler: actions/rovo.getBackupForItem
+    - key: understudy-rovo-plan
+      handler: actions/rovo.createHandoverPlan
 
 resources:
   - key: spike-ui
