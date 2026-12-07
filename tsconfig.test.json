@@ -1,5 +1,5 @@
 {
   // Type-checks app sources, tests and tooling config together (used by `npm run typecheck`).
   "extends": "./tsconfig.json",
-  "include": ["src", "tests", "seed", "*.config.ts"]
+  "include": ["src", "tests", "seed", "eval", "*.config.ts"]
 }
