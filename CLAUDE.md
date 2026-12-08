@@ -113,6 +113,20 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 | 4    | 12–16 Dec (freeze 16 Dec) | Custom UI Resilience page + absence simulator, one major upgrade adding all Confluence REST scopes (page read for brief content + comments), issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                |
 | 5    | 17–21 Dec (submit 21 Dec) | Resilience trend (14 Dec → 18 Dec before/after rescans), two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost. MCP end check (S9): production deploy, "Sharing within organization", only `get_backup_for_item` on under Connected apps → Tools, Claude Code test on PAY-1 with asUser identity recorded. **End:** deploy, then paste `forge eligibility` output; must still be eligible. |
 
+## Key findings and decisions (Step 4)
+
+- v6.0.0 is the one major upgrade (`read:page:confluence`, `read:comment:confluence`,
+  `write:jira-work`); live 8 Dec: eligible, graph 3/3, Northwind 18/18. Page comments make Lena
+  a broadcaster, as the ground truth says (recorded in data-handling).
+- Absence simulator: a pure engine function on the last good scan; a unit stalls when all its
+  knowers are out; the backup is PICK with the absent out. Eval absences A and B exact.
+- Briefs read linked pages as the viewer, split into sections `<pageId>#<n>`, verified like
+  comments (≥ 30%). Page comments are fetched with `body-format=atlas_doc_format`.
+- The plan's one Jira item: child task (epic) / sub-task (story, task) / comment, as the user;
+  label `understudy-plan-<hash>` searched before writing; outcome on the plan row; Retry by id.
+- Rovo: `simulate_absence` (GET), skill `understudy-absence-planning` (skills/), MCP exposes
+  both read-only tools. Skill descriptions ≤ 255 chars (forge lint), names ≤ 55.
+
 ## Key findings and decisions (Step 3)
 
 - PICK (D10, accepted): personalized PageRank + 0.25·same team − 0.5·workload; candidates are

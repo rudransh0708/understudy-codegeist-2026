@@ -165,9 +165,16 @@ the backup only once they have pledged. A label derived from the plan key is sea
 writing, so a retry never creates a second item. If Jira refuses, the plan row says "Jira write
 failed" and **Retry** (Plans tab, item panel, or the Rovo action again) writes it once.
 
-> **Screenshot to come.** A screenshot of the Fragile work page from a live PAY scan goes in
-> `docs/img/fragile-work.png` before submission, taken after `npm run seed:refresh-dates`
-> (see the demo checklist).
+> **Screenshots to come** (taken after the Step 4 deploy and `npm run seed:refresh-dates`, see
+> the demo checklist):
+>
+> - `docs/img/fragile-work.png`: the Fragile work tab from a live PAY scan
+> - `docs/img/absence-simulator.png`: Priya out 15–31 Dec, Billing retries stalling with Sam
+> - `docs/img/issue-panel.png`: the Understudy panel on PAY-1
+> - `docs/img/confluence-byline.png`: "Known only by Priya · documents Billing retries"
+> - `docs/img/brief-page-citation.png`: the PAY-1 brief citing the page for the retry cap
+> - `docs/img/jira-handover.png`: the handover child task in Jira
+> - `docs/img/rovo-absence.png`: Rovo answering "What stalls if Priya is out 15–31 Dec?"
 
 ## Privacy & guardrails
 

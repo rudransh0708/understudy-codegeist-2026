@@ -138,13 +138,35 @@ and replaced when the sources change. The plan row gains the Jira key it created
 unchanged: app data lives in Forge SQL (data-residency enabled) until the app is uninstalled.
 
 **Modules, no major version:** `jira:issueContext` (issue panel) and
-`confluence:contentBylineItem` (page byline) are placeholders until Part C. Adding modules and
+`confluence:contentBylineItem` (page byline), built in Part C, read only the viewer's cached
+scan. Adding modules and
 declaring Confluence as an optional app (`compatibility`) are minor changes
 ([App versions](https://developer.atlassian.com/platform/forge/versions/),
 [multi-app versioning table](https://developer.atlassian.com/platform/forge/migrating-a-forge-app-to-support-multiple-atlassian-apps/)).
 Jira stays the required app, so storage and data residency follow the Jira installation, and
 the installation ID (and the SQL store) is shared with Confluence. No egress: neither module
 declares an icon URL.
+
+### Part A live (v6.0.0, 8 Dec)
+
+After the deploy, the Jira upgrade and the Confluence install:
+
+- `forge eligibility`: v6.0.0 on development is eligible.
+- Graph probe 3/3 ok and the Northwind check 18 PASS, 0 FAIL: the graph survived the major
+  upgrade; no permission re-save was needed.
+- Full PAY rescan: good, not degraded. 183 signals: 134 graph · 49 REST (fields not in the
+  graph) · 0 fallbacks (graph share 73%), 2 from backups' consent, 128 requests. Page comments
+  (8) now come from Confluence REST (they failed with "Authentication Required" before the
+  scopes); no curated query returns Confluence comments, so this is a documented REST
+  supplement, not a fallback.
+- **Side effect, as designed:** with page comments counted, Lena is flagged as a broadcaster
+  (R1: she only comments, on most of the team's work). This matches the seed and the ground
+  truth (`broadcaster: true` for Lena only), which were not changed. The eval now checks
+  broadcasters exactly, with page comments included in the fixture: PASS
+  ([evaluation.md](evaluation.md)). Her two comments on "Retry backoff design" stay dampened,
+  so the page remains known only by Priya.
+- Linked work items in other spaces are fetched through one REST supplement (JQL `id in (…)`,
+  at most 100), logged as "linked work items in other spaces" ([parity.md](parity.md)).
 
 ## "Runs on Atlassian" eligibility
 
@@ -180,21 +202,22 @@ is stored and processed on Atlassian's platform.
   its effect on eligibility. Anything that would break eligibility needs the project owner's
   approval and a decision in [decisions.md](decisions.md) first.
 
-| Date       | Version | Environment | `forge eligibility` result                                                   |
-| ---------- | ------- | ----------- | ---------------------------------------------------------------------------- |
-| 2026-12-03 | 3.1.0   | development | Eligible                                                                     |
-| 2026-12-03 | 3.2.0   | development | Eligible                                                                     |
-| 2026-12-03 | 4.0.0   | development | Eligible                                                                     |
-| 2026-12-03 | 4.1.0   | development | Eligible                                                                     |
-| 2026-12-04 | 5.0.0   | development | Eligible                                                                     |
-| 2026-12-04 | 5.1.0   | development | Eligible                                                                     |
-| 2026-12-04 | 5.2.0   | development | Eligible                                                                     |
-| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                  |
-| 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables) |
-| 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)    |
-| 2026-12-08 | 5.7.0   | development | Eligible (Step 3: PICK, consent, briefs, the one write; Rovo handlers moved) |
-| 2026-12-08 | 5.8.0   | development | Eligible (Step 3: degraded scans, graph retries, cited open questions)       |
-| 2026-12-08 | 5.10.0  | development | Eligible (Step 3: rate-limit pacing, multi-id citations, live brief replay)  |
+| Date       | Version | Environment | `forge eligibility` result                                                      |
+| ---------- | ------- | ----------- | ------------------------------------------------------------------------------- |
+| 2026-12-03 | 3.1.0   | development | Eligible                                                                        |
+| 2026-12-03 | 3.2.0   | development | Eligible                                                                        |
+| 2026-12-03 | 4.0.0   | development | Eligible                                                                        |
+| 2026-12-03 | 4.1.0   | development | Eligible                                                                        |
+| 2026-12-04 | 5.0.0   | development | Eligible                                                                        |
+| 2026-12-04 | 5.1.0   | development | Eligible                                                                        |
+| 2026-12-04 | 5.2.0   | development | Eligible                                                                        |
+| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                     |
+| 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables)    |
+| 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)       |
+| 2026-12-08 | 5.7.0   | development | Eligible (Step 3: PICK, consent, briefs, the one write; Rovo handlers moved)    |
+| 2026-12-08 | 5.8.0   | development | Eligible (Step 3: degraded scans, graph retries, cited open questions)          |
+| 2026-12-08 | 5.10.0  | development | Eligible (Step 3: rate-limit pacing, multi-id citations, live brief replay)     |
+| 2026-12-08 | 6.0.0   | development | Eligible (Step 4 Part A: the one major upgrade, Confluence + `write:jira-work`) |
 
 ### Planned modules (Step 1C onward): what the docs say
 
