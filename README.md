@@ -172,7 +172,7 @@ joins Step 4's single major upgrade.
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v5.7.0, with `forge eligibility` on
+**Runs on Atlassian:** eligible. The latest check was app v5.8.0, with `forge eligibility` on
 2026-12-08 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 
@@ -205,8 +205,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     done; v4.0.0 and v4.1.0 eligible
     ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
   - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): done;
-    v5.0.0–v5.3.0 eligible. S8 and S10 pass. S7 identity passes, and its graph part is
-    inconclusive (open issue). S9 is deferred to Step 5. Decision D8
+    v5.0.0–v5.3.0 eligible. S7, S8 and S10 pass (S7's graph part on 8 Dec). S9 is deferred
+    to Step 5. Decision D8
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [x] **Step 2 (6–9 Dec)** — knowledge engine:
   - [x] recency-weighted knowledge edges
@@ -220,7 +220,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] "Fragile work" Custom UI page
   - [x] live parity in PAY: top 1, top 5, R6 and R7 match ([parity](docs/parity.md))
   - [x] End check: v5.5.0 and v5.6.0 eligible
-- [ ] **Step 3 (10–13 Dec)** — understudy and handover (built; live check pending):
+- [x] **Step 3 (10–13 Dec)** — understudy and handover:
   - [x] understudy pick (personalized PageRank + same-team + workload), top 3 with reasons
   - [x] consent loop (requested / pledged / trained / declined / expired), answered by the
         candidate
@@ -233,8 +233,10 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] live check on v5.7.0: PICK, consent from Sam's own account, brief, write and Rovo pass
         ([step3-live.md](docs/step3-live.md)); the graph was down, so the scan was degraded
   - [x] degraded scans: retries with backoff, the last good scan kept, no fake "before → after"
-  - [ ] once the graph is back: F drops after Sam's pledge, and S7 (graph from the action)
-  - [x] End check: v5.7.0 eligible
+  - [x] live run 2 on v5.8.0, graph back: Sam's pledge lowered PAY-1's F (0.85 → 0.77),
+        "was 0.47" on PAY-3 after Sam's consent, S7 graph from the Rovo action passes, and
+        degraded rescans keep the last good scan ([step3-live.md](docs/step3-live.md))
+  - [x] End check: v5.7.0 and v5.8.0 eligible
 - [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief

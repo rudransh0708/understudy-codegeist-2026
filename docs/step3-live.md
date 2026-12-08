@@ -45,9 +45,40 @@ PICK, consent, DRAFT and the write, but not the graph-dependent parts.
 4. **Open questions showed "[comment 84921]".** Comment markers in the summary, open questions
    and risks are now links, like decisions.
 
-### Still to run, once the graph is back
+## Live run 2: v5.8.0, PAY, 2026-12-08 ~16:00–16:20Z: ALL PASS
 
-- A good full rescan of PAY: PAY-1's F lower than 0.85 with Sam's pledge, Priya still the only
-  knower, and "was 0.85" shown.
-- S7: `get_backup_for_item`'s `liveCheck` with `graph: ok`.
-- The real PAY-1 brief's raw output, as the CI recording.
+v5.8.0 is eligible: "The version of your app [5.8.0] that was just deployed to [development]
+is eligible for the Runs on Atlassian program." The graph was back: probe at 16:01:19Z 3/3,
+Northwind check 18/18.
+
+| Check                              | Expected                                                                 | Live run 2                                                                                                                                                                                                                                                                                                                                               | Result   |
+| ---------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| F drops after Sam's pledge (PAY-1) | Lower than 0.85 (parity run 2, a good scan), Priya still the only knower | Good rescan ~16:04Z: high **0.77**, K 1.10, knowers Priya only; the reason keeps the goal and the linked 'Retry backoff design' (F 0.77). R6 = 1, R7 = 3                                                                                                                                                                                                 | **PASS** |
+| "Was → now" in the UI (PAY-3)      | Shown between two good scans after a consent                             | Lead asked Sam on PAY-3 → Sam accepted in his own profile → good rescan ~16:12Z: "high 0.42 · was 0.47", K 1.00 → 1.12, Ali still the only knower; the runbook is now the riskier part ("F 0.42 vs 0.42 for the item")                                                                                                                                   | **PASS** |
+| S7: graph from the Rovo action     | `liveCheck.graph = ok`                                                   | "Who covers PAY-1 if Priya is out?" → Sam (pledged, 7 open), then Omar and Mei (6 open, not asked). `liveCheck`: `{graph: ok, comments: 3, requestIds: [], ms: 263}`                                                                                                                                                                                     | **PASS** |
+| Rovo's source line                 | The scan's real mix                                                      | "Your Understudy scan of PAY scored 2026-12-08 (174 signals: 134 graph · 40 REST (fields not in the graph) · 0 fallbacks (graph share 77%) · 1 from backups' consent, 77% from the Teamwork Graph, read as you)"                                                                                                                                         | **PASS** |
+| Degraded scans                     | Banner, last good scan kept                                              | Two rescans hit "confluencePageContributors failed: Rate limit exceeded for this request. Please reduce your request rate and try again." (2 calls, then 4). The first showed the degraded banner; the second "The scan on 2026-12-08 was degraded and not used … Showing your last good scan … compared like with like". A retry ~2 min later was clean | **PASS** |
+
+- **Rovo actions read the Teamwork Graph as the user.** S7 passes in full; D1 revision 3.
+- PAY-1's F with the pledge (0.77) is compared with parity run 2 (0.85), both good scans.
+
+### Fixed after run 2
+
+1. **Rate limits.** A rate-limited graph call waits Retry-After if sent, else 2 s, 5 s, 10 s
+   with ±20% jitter. Each rate limit widens the gap between calls (0.5 s doubling to 4 s);
+   successes narrow it. Calls are sequential (the "concurrency 8" was the Step 1C spike
+   harness, not the product scan), so the gap is how the scan slows down. Page-contributor
+   queries are at least 250 ms apart. A wait that doesn't fit the D1 budget ends a phase-2
+   batch, and the rest runs in the next one. In discovery, which can't be resumed half-way,
+   only that query fails and the scan is flagged degraded with Retry. Tested with a 429
+   burst on every page query during a full scan: it finishes, not degraded, over more
+   batches.
+2. **Ali in Rovo.** With three eligible picks, Ali (16 open, over capacity) was cut from
+   Rovo's list because flagged people were cut by score, which already carries the workload
+   penalty. Now one rule serves the app and Rovo: up to 3 picks, then everyone flagged who
+   works as close to the item as the picks.
+
+### Still open
+
+- The real PAY-1 brief's raw output as the CI recording: not received yet. The CI
+  recordings stay synthetic, and labelled so, until it arrives.

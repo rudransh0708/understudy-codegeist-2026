@@ -20,11 +20,13 @@ queries.
   counted, so we can state honestly what share of signals came from the graph
   ([D3](docs/decisions.md)).
 
-**Current step:** Step 3 — understudy pick, consent, brief, one approved write
+**Current step:** Step 4 — surfaces: Resilience page + absence simulator, one major upgrade
+(Confluence scopes + `write:jira-work`), issue panel, Confluence badge, Rovo skill, `rovo:mcp`
+tools, resilience trend
 
-Steps 1 and 2 are done (tags `step-1-done`, `step-2-done`). Step 2 passed live parity on v5.6.0
-([parity.md](docs/parity.md)). The Teamwork Graph issue of 4 Dec was resolved Atlassian-side on
-7 Dec ([spike-1c.md](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
+Steps 1–3 are done (tags `step-1-done`, `step-2-done`, `step-3-done`). Step 3 passed live on
+v5.8.0 ([step3-live.md](docs/step3-live.md)), including S7: Rovo actions read the graph as the
+user. One open item: replace the synthetic CI brief recordings with the real PAY-1 output.
 Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
@@ -109,6 +111,22 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 | 3    | 10–13 Dec                 | Understudy pick (personalized PageRank + same-team + workload), consent loop, learn-by-doing plan, grounded brief with "Decisions & why", one approval-gated write with an idempotency key. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                         |
 | 4    | 14–17 Dec (freeze 17 Dec) | Custom UI Resilience page + absence simulator, one major upgrade adding all Confluence REST scopes (page read for brief content + comments), issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools, resilience trend. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                       |
 | 5    | 18–21 Dec (submit 21 Dec) | Two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost. MCP end check (S9): production deploy, "Sharing within organization", only `get_backup_for_item` on under Connected apps → Tools, Claude Code test on PAY-1 with asUser identity recorded. **End:** deploy, then paste `forge eligibility` output; must still be eligible.   |
+
+## Key findings and decisions (Step 3)
+
+- PICK (D10, accepted): personalized PageRank + 0.25·same team − 0.5·workload; candidates are
+  never current knowers (R9), never over the cap (R3: listed flagged, the same in app and
+  Rovo). Consent is answered only by the candidate, as themselves; pledges add a 0.5 edge
+  (source `consent`, outside the graph share).
+- The one write is an in-app handover plan, PK `(issueKey, backupAccountId, date)` (D5);
+  Jira tasks need `write:jira-work` in Step 4's major upgrade. One code path for the app
+  button and the Rovo CREATE action.
+- Briefs: forced tool call, citations verified (exists + ≥ 30% term overlap), one retry;
+  `notIncluded` is filled by the app, never the model. CI replays recordings only.
+- The graph can be down or rate-limited (8 Dec): retries and pacing in `twg/pacing.ts`,
+  within D1. A degraded scan never replaces the last good one; "was → now" only compares
+  good scans; every surface states the scan's real source mix.
+- Run `npm run typecheck:ui` as well as `typecheck`: CI checks both.
 
 ## Key findings and decisions (Step 1C)
 

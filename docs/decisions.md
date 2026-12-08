@@ -80,6 +80,18 @@ read the graph.
   with v5.0.0 (open issue in spike-1c.md). The decision stands: graph first, logged REST
   fallback. We recheck before Step 2.
 
+**Revision 3 (2026-12-08, Step 3; [step3-live.md](step3-live.md) run 2).**
+
+- **Rovo actions can read the Teamwork Graph as the user: proven.** On v5.8.0,
+  `get_backup_for_item` ran a curated query as the invoker: `{graph: ok, comments: 3,
+requestIds: [], ms: 263}`. S7 now passes in full. Rovo actions and resolvers are both valid
+  graph callers; consumers and scheduled triggers still are not.
+- **The graph can be briefly unavailable or rate-limited.** Seen live on 8 Dec: "Permission
+  checks are temporarily unavailable" and "Rate limit exceeded". Calls are retried (rate
+  limits: Retry-After, else 2 s, 5 s, 10 s with jitter; pacing between calls), within the D1
+  budget: a wait that doesn't fit ends a phase-2 batch and the rest runs in the next one. A
+  scan that still lost graph data is degraded and never replaces the last good scan.
+
 ## D2 — Curated Teamwork Graph queries only
 
 **Date:** 2026-12-02 · **Status:** accepted
