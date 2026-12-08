@@ -75,6 +75,8 @@ export interface ScanStore {
   getRows(scanId: string): Promise<Map<string, DetailRow>>;
   putReport(k: ScanKey, r: StoredReport): Promise<void>;
   getReport(k: ScanKey): Promise<StoredReport | null>;
+  /** The projects this viewer has their own (non-sample) scan of. */
+  projectsOf(viewer: string): Promise<string[]>;
   deleteScan(scanId: string): Promise<void>;
 }
 

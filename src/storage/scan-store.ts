@@ -140,6 +140,17 @@ export class ForgeScanStore implements ScanStore {
     }
   }
 
+  async projectsOf(viewer: string) {
+    await ensureSchema();
+    const r = await sql
+      .prepare<{ project_id: string }>(
+        'SELECT project_id FROM scan_reports WHERE viewer = ? AND sample = FALSE ORDER BY project_id',
+      )
+      .bindParams(viewer)
+      .execute();
+    return r.rows.map((x) => x.project_id);
+  }
+
   async getReport(k: ScanKey) {
     await ensureSchema();
     const head = await sql

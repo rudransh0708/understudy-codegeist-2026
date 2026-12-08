@@ -3,14 +3,18 @@
 // https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/view/#theme
 // https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/view/#getcontext
 import '@atlaskit/css-reset';
-import { Text } from '@atlaskit/primitives';
 import { view } from '@forge/bridge';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { Byline } from './Byline';
+import { IssuePanel } from './IssuePanel';
 
-// The issue context panel and the Confluence byline arrive in Step 4 Part C.
-const PLACEHOLDER = new Set(['jira:issueContext', 'confluence:contentBylineItem']);
+// One resource, three modules: the module type picks the screen.
+const SCREENS: Record<string, () => JSX.Element> = {
+  'jira:issueContext': IssuePanel,
+  'confluence:contentBylineItem': Byline,
+};
 
 void Promise.all([view.theme.enable(), view.getContext()]).then(([, ctx]) => {
   const root = document.getElementById('root');
@@ -18,7 +22,10 @@ void Promise.all([view.theme.enable(), view.getContext()]).then(([, ctx]) => {
   if (root)
     createRoot(root).render(
       <StrictMode>
-        {PLACEHOLDER.has(type) ? <Text>Understudy: this view is coming soon.</Text> : <App />}
+        {(() => {
+          const Screen = SCREENS[type] ?? App;
+          return <Screen />;
+        })()}
       </StrictMode>,
     );
 });

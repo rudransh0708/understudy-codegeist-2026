@@ -156,6 +156,23 @@ export interface AbsenceRequest {
   to?: string;
 }
 
+/** The Jira issue panel: the item's view, or why there is none yet. */
+export type IssueItem =
+  { status: 'scanned'; view: PickView } | { status: 'not scanned'; message: string };
+
+/** The Confluence byline: one line on pages the viewer's scans know. Read-only. */
+export interface PageBadge {
+  known: boolean;
+  /** "Known only by Priya · documents Billing retries". */
+  line: string;
+  tooltip: string;
+  page: { title: string; F: number; label: string; knowers: string[] } | null;
+  /** The Jira item the page documents, to link to. */
+  item: { key: string; title: string } | null;
+  backup: { name: string; consent: ConsentState | null } | null;
+  scoredOn: string | null;
+}
+
 export type PlanResult =
   | { status: 'created'; plan: Plan }
   | { status: 'already done'; plan: Plan; note: string }
@@ -363,6 +380,69 @@ export class HandoverService {
       throw new Error('That person is not the suggested backup for this item in this absence');
     const view = await this.view(viewer, project, unitId);
     return { view, c: backup };
+  }
+
+  /** The issue panel: the same view as the project page's item panel, by issue key. */
+  async issueItem(viewer: string, project: Project, issueKey: string): Promise<IssueItem> {
+    let unitId: string;
+    try {
+      unitId = await this.unitFor(viewer, project, issueKey);
+    } catch (err) {
+      return { status: 'not scanned', message: err instanceof Error ? err.message : String(err) };
+    }
+    try {
+      return { status: 'scanned', view: await this.view(viewer, project, unitId) };
+    } catch (err) {
+      // The item belongs to a unit that is not ranked (for example a done epic).
+      return { status: 'not scanned', message: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  /** The byline for a Confluence page: found in any of the viewer's own scans. */
+  async pageBadge(viewer: string, pageId: string): Promise<PageBadge> {
+    const none: PageBadge = {
+      known: false,
+      line: 'Understudy',
+      tooltip: 'This page is not in your Understudy scans',
+      page: null,
+      item: null,
+      backup: null,
+      scoredOn: null,
+    };
+    for (const projectId of await this.d.scans.projectsOf(viewer)) {
+      const r = await this.d.scans.getReport({ viewer, projectId });
+      if (!r || r.sample) continue;
+      for (const row of r.report.ranked) {
+        const page = row.id === pageId ? row : row.docs.find((d) => d.id === pageId);
+        if (!page) continue;
+        const host = page === row ? null : row;
+        const names = page.knowers.map((k) => k.name);
+        const who =
+          names.length === 1
+            ? `Known only by ${names[0]}`
+            : names.length
+              ? `Known by ${names.join(' and ')}`
+              : 'Nobody holds a knower’s share';
+        const pick = page.pick ?? host?.pick;
+        const consents = await this.consents(projectId);
+        const best = pick
+          ? presentPick(pick, consents, this.d.now().toISOString()).candidates.find(
+              (c) => c.status === 'eligible',
+            )
+          : undefined;
+        const item = host?.key ? { key: host.key, title: host.title } : null;
+        return {
+          known: true,
+          line: `${who}${host ? ` · documents ${host.title}` : ''}`,
+          tooltip: `Understudy: ${page.label} fragility (F ${page.F.toFixed(2)})${item ? `, linked to ${item.key}` : ''}`,
+          page: { title: page.title, F: page.F, label: page.label, knowers: names },
+          item,
+          backup: best ? { name: best.name, consent: best.consent } : null,
+          scoredOn: r.report.referenceDate,
+        };
+      }
+    }
+    return none;
   }
 
   /** The project's handover plans, newest first, with the backup's progress. */

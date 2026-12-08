@@ -313,3 +313,46 @@ describe('the absence simulator (service)', () => {
     );
   });
 });
+
+describe('where people already work: the issue panel and the Confluence byline', () => {
+  it('the issue panel shows exactly the project page’s item view', async () => {
+    const { handover, scan, service } = await setup();
+    await service.results(LEAD, PAY);
+    expect(await handover.issueItem(LEAD, PAY, 'PAY-1')).toMatchObject({
+      status: 'not scanned',
+      message: expect.stringMatching(/Scan PAY first/),
+    });
+    const report = await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const page = await handover.view(LEAD, PAY, unit);
+    const panel = await handover.issueItem(LEAD, PAY, 'PAY-1');
+    expect(panel).toEqual({ status: 'scanned', view: page });
+    // A child item opens its epic's view; the fragility matches the ranked row.
+    const child = await handover.issueItem(LEAD, PAY, 'PAY-10');
+    expect(child.status === 'scanned' && child.view.item.key).toBe('PAY-1');
+    const row = report?.ranked.find((r) => r.key === 'PAY-1');
+    expect(page.item).toMatchObject({ F: row?.F, label: row?.label });
+    expect(await handover.issueItem(LEAD, PAY, 'PAY-999')).toMatchObject({
+      status: 'not scanned',
+    });
+  });
+
+  it('the byline names the page’s only knower and the work it documents, read-only', async () => {
+    const { handover, scan } = await setup();
+    const report = await scan();
+    const doc = report?.ranked
+      .flatMap((r) => r.docs)
+      .find((d) => d.title === 'Retry backoff design');
+    const b = await handover.pageBadge(LEAD, doc?.id ?? '');
+    expect(b).toMatchObject({
+      known: true,
+      line: 'Known only by Priya · documents Billing retries',
+      item: { key: 'PAY-1', title: 'Billing retries' },
+      backup: { name: 'Sam', consent: null },
+    });
+    expect(b.tooltip).toMatch(/^Understudy: high fragility \(F 0\.\d\d\), linked to PAY-1$/);
+    expect((await handover.pageBadge(LEAD, 'no-such-page')).known).toBe(false);
+    // Another person's scans are never read for you.
+    expect((await handover.pageBadge(SAM, doc?.id ?? '')).known).toBe(false);
+  });
+});

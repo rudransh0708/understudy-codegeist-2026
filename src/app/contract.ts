@@ -9,6 +9,8 @@ import type {
   AbsenceRequest,
   AbsenceView,
   ConsentRecord,
+  IssueItem,
+  PageBadge,
   PickView,
   PlanListing,
   PlanResult,
@@ -21,6 +23,8 @@ export type {
   ConsentRecord,
   ConsentState,
   DegradedRun,
+  IssueItem,
+  PageBadge,
   PickView,
   PlanListing,
   PlanResult,
@@ -84,6 +88,10 @@ export type Defs = {
   simulateAbsence: (args: AbsenceRequest) => AbsenceView;
   /** The project's handover plans with the backup's progress. */
   listPlans: () => PlanListing[];
+  /** The Jira issue panel: this issue's item from the viewer's last good scan. */
+  getIssueItem: () => IssueItem;
+  /** The Confluence byline popup for this page. */
+  getPageBadge: () => PageBadge;
 };
 
 export function staleSince(fetchedAt: string, now: Date): string | null {

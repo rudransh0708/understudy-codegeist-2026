@@ -55,6 +55,9 @@ modules:
         function: understudy-resolver
       title: Understudy
       tooltip: Who else knows this page's work
+      # Title and tooltip per viewer, from their cached scans (read-only).
+      dynamicProperties:
+        function: understudy-byline-props
 
   # The Step 1 spike page (UI Kit), kept reachable for the graph recheck. The docs allow one
   # jira:globalPage per app, so it replaced the finished S5 Custom UI spike page (D6).
@@ -194,6 +197,8 @@ modules:
       handler: actions/rovo.getBackupForItem
     - key: understudy-rovo-plan
       handler: actions/rovo.createHandoverPlan
+    - key: understudy-byline-props
+      handler: app/byline.properties
 
 resources:
   - key: spike-ui

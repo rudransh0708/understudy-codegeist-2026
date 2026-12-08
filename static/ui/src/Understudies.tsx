@@ -186,7 +186,14 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
   );
 }
 
-export function ItemPanel({ unitId, onClose }: { unitId: string; onClose: () => void }) {
+export function ItemPanel({
+  unitId,
+  onClose,
+}: {
+  unitId: string;
+  /** Absent in the Jira issue panel, which Jira itself collapses. */
+  onClose?: () => void;
+}) {
   const [view, setView] = useState<PickView | null>(null);
   const [brief, setBrief] = useState<(StoredBrief & { cached?: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -248,9 +255,11 @@ export function ItemPanel({ unitId, onClose }: { unitId: string; onClose: () => 
             {item.key ? `${item.key} · ` : ''}
             {item.title}
           </Heading>
-          <Button appearance="subtle" onClick={onClose}>
-            Close
-          </Button>
+          {onClose && (
+            <Button appearance="subtle" onClick={onClose}>
+              Close
+            </Button>
+          )}
         </Inline>
         <Stack space="space.050">
           <BeforeAfter item={item} />

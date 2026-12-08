@@ -17,7 +17,13 @@ import { Service, type Project } from './service';
 interface Ctx {
   accountId?: string;
   cloudId?: string;
-  extension?: { project?: { id?: string; key?: string } };
+  extension?: {
+    project?: { id?: string; key?: string };
+    /** jira:issueContext. https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-context/ */
+    issue?: { key?: string };
+    /** confluence:contentBylineItem. https://developer.atlassian.com/platform/forge/manifest-reference/modules/confluence-content-byline-item/ */
+    content?: { id?: string };
+  };
 }
 
 function who(context: Ctx): { viewer: string; project: Project; cloudId: string } {
@@ -154,4 +160,16 @@ export const handler = makeResolver<Defs>({
     const c = who(context as Ctx);
     return handover().plans(c.project);
   },
+  // The Jira issue panel: the issue comes from the module's context, never the payload.
+  getIssueItem: ({ context }) => {
+    const c = who(context as Ctx);
+    const key = (context as Ctx).extension?.issue?.key;
+    return handover().issueItem(c.viewer, c.project, str(key, 'issue key'));
+  },
+  // The Confluence byline popup: read-only, from the viewer's own scans.
+  getPageBadge: ({ context }) =>
+    handover().pageBadge(
+      viewerOf(context as Ctx),
+      str((context as Ctx).extension?.content?.id, 'page id'),
+    ),
 });
