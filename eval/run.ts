@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { collectSnapshot } from '../src/scan/collect';
 import { evaluate, keyOf, type StandaloneItem, type Truth } from './score';
 import { liveConditions } from './live';
+import { evaluateAbsences, type AbsenceTruth } from './absence';
 import { evaluateDraft } from './draft';
 import { evaluatePick, type PickTruth } from './pick';
 import type { Snapshot } from '../src/engine/types';
@@ -49,10 +50,16 @@ async function main(): Promise<boolean> {
     DEFAULT_SETTINGS,
     REFERENCE.toISOString(),
   );
+  const absences = evaluateAbsences(
+    teams,
+    truthJson as unknown as AbsenceTruth,
+    DEFAULT_SETTINGS,
+    REFERENCE,
+  );
   const draft = await evaluateDraft(teams, DEFAULT_SETTINGS, REFERENCE.toISOString());
-  const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS, picks, draft);
+  const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS, picks, draft, absences);
 
-  for (const c of [...result.checks, ...picks.checks, ...draft.checks])
+  for (const c of [...result.checks, ...picks.checks, ...absences.checks, ...draft.checks])
     console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}: ${c.value} (≥ ${c.threshold})`);
   for (const b of result.busFactors)
     console.log(
@@ -74,7 +81,7 @@ async function main(): Promise<boolean> {
     writeFileSync(OUT, markdown);
     console.log(`wrote ${OUT}`);
   }
-  return result.pass && picks.pass && draft.pass && !stale;
+  return result.pass && picks.pass && absences.pass && draft.pass && !stale;
 }
 
 main().then(

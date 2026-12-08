@@ -28,6 +28,8 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Understudy top-3 hit rate | 1 | ≥ 1 | PASS | 13 of 13 |
 | Pick reasons name linked or shared work | 1 | ≥ 1 | PASS | 13 of 13 |
 | Consent-loop rules | 1 | ≥ 1 | PASS | all 4 hold |
+| Absence scenarios (exact) | 1 | ≥ 1 | PASS | 2/2. Stalled items, backups and cross-team cover, as the seed states them. |
+| Broadcasters (R1), page comments included | 1 | ≥ 1 | PASS | payments: lena; platform: none |
 | Brief citations shown that verify | 1 | ≥ 1 | PASS | 10/10. Every decision shown cites a comment that exists and shares ≥ 30% of its terms. |
 | Briefs that say what is not included | 1 | ≥ 1 | PASS | 3/3. Stated by the app from retrieval; linked pages arrive in Step 4. |
 | Recordings that yield a brief | 1 | ≥ 1 | PASS | 3/3. Within the one retry. |
@@ -69,6 +71,22 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | A decline suppresses the candidate for 30 days, then not | PASS | 10 of 10 fragile items |
 | Over capacity (R3) is never picked | PASS | 1 overloaded person(s); 38 eligible picks checked |
 | Comment-only (R2) is never picked | PASS | 1 comment-only person(s); 38 eligible picks checked |
+
+## Absence simulator (must match exactly)
+
+`simulateAbsence` on the stored report and snapshot, the code the app and Rovo run. A unit
+stalls when every knower is out; its backup is PICK with the absent people out.
+
+| Absence | Out | Window | Expected stalls | Engine stalls | Backups | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | priya | 2026-12-15 → 2026-12-31 | billing-retries, retry-backoff-design | billing-retries, retry-backoff-design | billing-retries → sam; retry-backoff-design → sam | PASS |
+| B | priya + sam | 2026-12-15 → 2026-12-31 | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries → mei (cross-team); retry-backoff-design → mei (cross-team); fraud-rules → mei (cross-team); settlement-reports → mei (cross-team); refund-webhook-contract → omar (cross-team); refund-webhooks → omar (cross-team) | PASS |
+
+- **A.** If Priya is out 15 Dec–31 Dec, 2 items stall (1 goal at risk); Sam can cover Billing retries.
+- **B.** If Priya and Sam are out 15 Dec–31 Dec, 6 items stall (1 goal at risk); Mei can cover Billing retries (from another team).
+
+**Broadcasters (R1).** The fixture includes Confluence page comments, as the live scan has read
+them since the Step 4 scopes (v6.0.0, 8 Dec). payments: expected lena, engine lena (PASS); platform: expected none, engine none (PASS).
 
 ## DRAFT: briefs on recorded outputs
 
@@ -217,6 +235,8 @@ the cap (R3) is shown as over capacity, never picked; a decline hides the candid
 | Standalone items | 1 | Every live item without an epic is ranked, with a reason naming its knower. |
 | Top-1 under live conditions | 1 | Scored 4 days later with no page comments, as in the first live scan (docs/parity.md), PAY-1 and Search reindex still lead. |
 | R6, R7 | exact | They are the headline numbers. |
+| Absence scenarios | exact | The simulator is the demo: what stalls, and who covers it. |
+| Broadcasters (R1) | exact | The seed designs one broadcaster; a wrong one hides or invents knowers. |
 | Understudy top-1 | 1 | Every expected understudy is designed with a reason in the seed, including the absences. |
 | Understudy top-3 | 1 | The expected person must at least be offered. |
 | Pick reasons | 1 | Every top pick names the linked or shared work behind it, not only "same team". |

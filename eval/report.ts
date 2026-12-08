@@ -2,6 +2,7 @@
 import type { TeamReport } from '../src/engine/analyze';
 import type { EngineSettings } from '../src/engine/settings';
 import { PICK } from '../src/engine/pick';
+import type { AbsenceEvaluation } from './absence';
 import { DRAFT_THRESHOLDS, type DraftEvaluation } from './draft';
 import { PICK_THRESHOLDS, type PickEvaluation } from './pick';
 import { keyOf, THRESHOLDS, type Evaluation } from './score';
@@ -15,6 +16,7 @@ export function toMarkdown(
   s: EngineSettings,
   p: PickEvaluation,
   d: DraftEvaluation,
+  a: AbsenceEvaluation,
 ): string {
   const w = s.weights;
   const iw = s.importance;
@@ -29,13 +31,13 @@ export function toMarkdown(
     '`npm run truth:build` derives from [`seed/northwind.yaml`](../seed/northwind.yaml). CI runs',
     '`npm run eval -- --check`: it fails if a threshold fails or this file is out of date.',
     '',
-    `**Result: ${e.pass && p.pass && d.pass ? 'PASS' : 'FAIL'}.**`,
+    `**Result: ${e.pass && p.pass && a.pass && d.pass ? 'PASS' : 'FAIL'}.**`,
     '',
     '## Scores',
     '',
     '| Check | Value | Threshold | Result | Detail |',
     '| --- | --- | --- | --- | --- |',
-    ...[...e.checks, ...p.checks, ...d.checks].map(
+    ...[...e.checks, ...p.checks, ...a.checks, ...d.checks].map(
       (c) => `| ${c.name} | ${c.value} | ≥ ${c.threshold} | ${yes(c.pass)} | ${esc(c.detail)} |`,
     ),
     '',
@@ -66,6 +68,30 @@ export function toMarkdown(
     '| Rule | Result | Detail |',
     '| --- | --- | --- |',
     ...p.consent.map((c) => `| ${c.name} | ${yes(c.pass)} | ${esc(c.detail)} |`),
+    '',
+    '## Absence simulator (must match exactly)',
+    '',
+    '`simulateAbsence` on the stored report and snapshot, the code the app and Rovo run. A unit',
+    'stalls when every knower is out; its backup is PICK with the absent people out.',
+    '',
+    '| Absence | Out | Window | Expected stalls | Engine stalls | Backups | Result |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...a.cases.map(
+      (c) =>
+        `| ${c.id} | ${c.out.join(' + ')} | ${c.window} | ${c.expectedStalls.join(', ')} | ${c.stalls.join(', ')} | ${esc(c.backups)} | ${yes(c.pass)}${c.problems.length ? ` (${esc(c.problems.join('; '))})` : ''} |`,
+    ),
+    '',
+    ...a.cases.map((c) => `- **${c.id}.** ${c.headline}`),
+    '',
+    '**Broadcasters (R1).** The fixture includes Confluence page comments, as the live scan has read',
+    'them since the Step 4 scopes (v6.0.0, 8 Dec). ' +
+      a.broadcasters
+        .map(
+          (b) =>
+            `${b.team}: expected ${b.expected.join(', ') || 'none'}, engine ${b.got.join(', ') || 'none'} (${yes(b.pass)})`,
+        )
+        .join('; ') +
+      '.',
     '',
     '## DRAFT: briefs on recorded outputs',
     '',
@@ -191,6 +217,8 @@ export function toMarkdown(
     `| Standalone items | ${THRESHOLDS.standaloneRanked} | Every live item without an epic is ranked, with a reason naming its knower. |`,
     `| Top-1 under live conditions | ${THRESHOLDS.liveTop1} | Scored 4 days later with no page comments, as in the first live scan (docs/parity.md), PAY-1 and Search reindex still lead. |`,
     '| R6, R7 | exact | They are the headline numbers. |',
+    '| Absence scenarios | exact | The simulator is the demo: what stalls, and who covers it. |',
+    '| Broadcasters (R1) | exact | The seed designs one broadcaster; a wrong one hides or invents knowers. |',
     `| Understudy top-1 | ${PICK_THRESHOLDS.top1} | Every expected understudy is designed with a reason in the seed, including the absences. |`,
     `| Understudy top-3 | ${PICK_THRESHOLDS.top3} | The expected person must at least be offered. |`,
     `| Pick reasons | ${PICK_THRESHOLDS.reasons} | Every top pick names the linked or shared work behind it, not only "same team". |`,
