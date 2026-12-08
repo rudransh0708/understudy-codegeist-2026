@@ -7,6 +7,7 @@ import SectionMessage from '@atlaskit/section-message';
 import { makeInvoke } from '@forge/bridge';
 import { useEffect, useState } from 'react';
 import type { Defs, PlanListing } from '../../../src/app/contract';
+import { JiraStatus } from './JiraStatus';
 
 const invoke = makeInvoke<Defs>();
 
@@ -23,6 +24,7 @@ const head = {
     { key: 'backup', content: 'Backup' },
     { key: 'status', content: 'Status' },
     { key: 'steps', content: 'Steps' },
+    { key: 'jira', content: 'In Jira' },
     { key: 'created', content: 'Created' },
   ],
 };
@@ -30,17 +32,35 @@ const head = {
 export function Plans() {
   const [plans, setPlans] = useState<PlanListing[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () =>
     invoke('listPlans').then(setPlans, (e: unknown) =>
       setError(e instanceof Error ? e.message : String(e)),
     );
+  useEffect(() => {
+    void load();
   }, []);
+
+  const retry = async (planId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await invoke('retryJira', { planId });
+      if (r.status === 'error') setError(r.error);
+      else setNote(r.status === 'already done' ? r.note : null);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Stack space="space.200">
       <Heading size="medium">Handover plans</Heading>
       {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+      {note && <SectionMessage appearance="information">{note}</SectionMessage>}
       <DynamicTable
         caption="Plans in this space, newest first"
         head={head}
@@ -55,6 +75,10 @@ export function Plans() {
               content: <Lozenge appearance={STATUS[p.status]}>{p.status}</Lozenge>,
             },
             { key: 'steps', content: `${p.steps.length} steps` },
+            {
+              key: 'jira',
+              content: <JiraStatus plan={p} busy={busy} onRetry={() => void retry(p.id)} />,
+            },
             { key: 'created', content: p.createdAt.slice(0, 10) },
           ],
         }))}

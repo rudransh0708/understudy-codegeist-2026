@@ -3,6 +3,7 @@
 // https://developer.atlassian.com/platform/forge/storage-reference/sql-api/
 import { sql } from '@forge/sql';
 import { randomUUID } from 'node:crypto';
+import type { JiraArtifact } from '../app/jira-artifact';
 import type {
   BriefStore,
   ConsentRecord,
@@ -95,6 +96,15 @@ export class SqlPlanStore implements PlanStore {
       .bindParams(projectId)
       .execute();
     return bodies<Plan>(r.rows);
+  }
+  /** UPDATE of the row's body only: the key, project and unit never change (D5). */
+  async setJira(id: string, jira: JiraArtifact) {
+    const plan = await this.find(id);
+    if (!plan) throw new Error(`No handover plan ${id}`);
+    await sql
+      .prepare('UPDATE handover_plans SET body = ? WHERE id = ?')
+      .bindParams(JSON.stringify({ ...plan, jira }), id)
+      .execute();
   }
 }
 

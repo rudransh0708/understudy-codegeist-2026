@@ -60,7 +60,7 @@ flowchart LR
   REST --> SCAN
   SNAP --> SCAN
   BRIEF --> PAGE & PANEL & BADGE & AGENT & MCP
-  BRIEF -->|"lead confirms<br/>(the one write)"| TASKS["Handover plan<br/>(in-app; Jira tasks in Step 4)"]
+  BRIEF -->|"lead confirms<br/>(the one write)"| TASKS["Handover plan<br/>(saved + one Jira item)"]
 ```
 
 - The **graph scan runs as the user who triggers it**, and the result is cached. This is
@@ -156,8 +156,12 @@ only regenerated when they change. CI replays recorded outputs and never calls t
 `create_handover_plan`, which Rovo confirms) saves the backup, the steps, the brief, who asked
 and when. Both go through one code path. The key `(issueKey, backupAccountId, date)` is the
 table's primary key, so asking twice the same day says "already done" and writes nothing.
-The plan is stored in Understudy for now; creating Jira tasks needs `write:jira-work`, which
-joins Step 4's single major upgrade.
+The plan is then written to Jira as the person who confirmed it, as **one** item: a child task
+"Handover: <item> → <backup>" under an epic, a sub-task under a story or task, or a comment
+where neither type exists. It carries the steps, the brief and a link back, and is assigned to
+the backup only once they have pledged. A label derived from the plan key is searched before
+writing, so a retry never creates a second item. If Jira refuses, the plan row says "Jira write
+failed" and **Retry** (Plans tab, item panel, or the Rovo action again) writes it once.
 
 > **Screenshot to come.** A screenshot of the Fragile work page from a live PAY scan goes in
 > `docs/img/fragile-work.png` before submission, taken after `npm run seed:refresh-dates`

@@ -12,6 +12,7 @@ import type {
   IssueItem,
   PageBadge,
   PickView,
+  Plan,
   PlanListing,
   PlanResult,
   StoredBrief,
@@ -26,6 +27,7 @@ export type {
   IssueItem,
   PageBadge,
   PickView,
+  Plan,
   PlanListing,
   PlanResult,
   Progress,
@@ -84,6 +86,8 @@ export type Defs = {
   generateBrief: (args: { unitId: string }) => StoredBrief & { cached: boolean };
   /** The one write, after the user confirms. Idempotent per item, backup and day (D5). */
   createPlan: (args: { unitId: string; backupAccountId: string }) => PlanResult;
+  /** Writes a plan's Jira item again after a failure; never a second one. */
+  retryJira: (args: { planId: string }) => PlanResult;
   /** "If these people are out from → to, what stalls?" On the last good scan; read-only. */
   simulateAbsence: (args: AbsenceRequest) => AbsenceView;
   /** The project's handover plans with the backup's progress. */

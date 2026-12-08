@@ -5,7 +5,7 @@
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { randomUUID } from 'node:crypto';
-import { issueBasics, liveSource, pageBody } from '../adapters/forge';
+import { forgeJira, issueBasics, liveSource, pageBody } from '../adapters/forge';
 import type { ConsentState } from '../engine/pick';
 import { forgeBriefModel } from '../llm/forge-model';
 import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
@@ -57,6 +57,7 @@ export const handover = () =>
     model: () => forgeBriefModel(),
     description: async (key) => (await issueBasics(key)).description,
     page: pageBody,
+    jira: forgeJira,
     now: () => new Date(),
   });
 
@@ -152,6 +153,10 @@ export const handler = makeResolver<Defs>({
       str(payload.unitId, 'unitId'),
       str(payload.backupAccountId, 'backupAccountId'),
     );
+  },
+  retryJira: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().retryJira(c.viewer, c.project, str(payload.planId, 'planId'));
   },
   simulateAbsence: ({ payload, context }) => {
     const c = who(context as Ctx);

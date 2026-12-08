@@ -34,7 +34,7 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | PAY-1 briefs with page sources that state the retry cap from the page | 1 | ≥ 1 | PASS | 1/1. Billing retries briefs whose recording cites the linked page: the cap (4 attempts over 72 hours) is a decision cited to the page’s decision section and verified. |
 | Briefs that say what is not included | 1 | ≥ 1 | PASS | 0/0. Stated by the app from retrieval: a linked page that could not be read. Linked pages are read since the Step 4 scopes. |
 | Recordings that yield a brief | 1 | ≥ 1 | PASS | 4/4. Within the one retry. |
-| Handover plan write rules | 1 | ≥ 1 | PASS | 5/5. Idempotent by row existence (D5). |
+| Handover plan write rules | 1 | ≥ 1 | PASS | 7/7. Idempotent by row existence (D5); one Jira item per plan, found by its label on retry. |
 
 ## Bus factors (must match exactly)
 
@@ -112,8 +112,10 @@ decision section (replaced by a live recording after the Step 4 deploy).
 | --- | --- | --- |
 | First request creates the plan | PASS | created; 1 row |
 | The same request again says "already done" | PASS | already done; 1 row |
-| A lost insert race is "already done" only because the row exists | PASS | already done; 2 rows (next day, the other insert won) |
-| An ineligible backup is refused and nothing is written | PASS | error; 2 rows |
+| The plan is one Jira item: a child task of the epic, and a repeat adds none | PASS | created task PAY-100; 1 Jira item |
+| A failed Jira write is recorded, and Retry never duplicates the Jira item | PASS | failed → created; 2 Jira items for 2 plans |
+| A lost insert race is "already done" only because the row exists | PASS | already done; 3 rows (next day, the other insert won) |
+| An ineligible backup is refused and nothing is written | PASS | error; 3 rows |
 | The plan carries the backup, steps, requester and time | PASS | PAY-1 → Sam, 5 steps |
 
 ## Ranking (both teams, by F)

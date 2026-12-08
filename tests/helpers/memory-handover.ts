@@ -1,4 +1,5 @@
 // In-memory consent, plan and brief stores, with JSON round trips like SQL.
+import type { JiraArtifact } from '../../src/app/jira-artifact';
 import type {
   BriefStore,
   ConsentRecord,
@@ -49,6 +50,11 @@ export class MemoryPlans implements PlanStore {
   }
   async forProject(projectId: string) {
     return [...this.rows.values()].filter((p) => p.projectId === projectId).map(clone);
+  }
+  async setJira(id: string, jira: JiraArtifact) {
+    const p = this.rows.get(id);
+    if (!p) throw new Error(`No handover plan ${id}`);
+    this.rows.set(id, clone({ ...p, jira }));
   }
 }
 

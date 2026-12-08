@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MemoryJira } from './helpers/memory-jira';
 import { sourceOf } from '../src/actions/inputs';
 import { RestGraphSource } from '../src/adapters/rest';
 import { Pacer, type CallPolicy } from '../src/adapters/twg/pacing';
@@ -94,6 +95,7 @@ function site() {
     model: () => Promise.reject(new Error('unused')),
     description: async () => '',
     page: () => Promise.reject(new Error('no pages in this test')),
+    jira: new MemoryJira(),
     now: () => now,
   });
   const scan = async () => {

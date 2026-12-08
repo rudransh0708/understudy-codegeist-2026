@@ -1,5 +1,6 @@
 // Scores DRAFT on recorded model outputs (never the live LLM) and the one write's idempotency,
 // through the same code the app runs: briefInputFrom → generateBrief, and HandoverService.
+import { MemoryJira } from '../tests/helpers/memory-jira';
 import { readdirSync, readFileSync } from 'node:fs';
 import { HandoverService } from '../src/app/handover';
 import { allScores, type TeamReport } from '../src/engine/analyze';
@@ -135,6 +136,7 @@ async function writeCases(
     },
   );
   const plans = new MemoryPlans();
+  const jira = new MemoryJira();
   let clock = new Date(now);
   const svc = new HandoverService({
     scans,
@@ -144,6 +146,7 @@ async function writeCases(
     model: () => Promise.reject(new Error('no model in the write eval')),
     description: async () => '',
     page: async (id) => northwindPage(id),
+    jira,
     now: () => clock,
   });
   const unit = 'nw:item:billing-retries';
@@ -166,19 +169,45 @@ async function writeCases(
     again.status === 'already done' && plans.rows.size === 1,
     `${again.status}; ${plans.rows.size} row`,
   );
+  add(
+    'The plan is one Jira item: a child task of the epic, and a repeat adds none',
+    first.status === 'created' &&
+      first.jira.state === 'created' &&
+      first.jira.kind === 'task' &&
+      again.status === 'already done' &&
+      again.jira?.issueKey === first.jira.issueKey &&
+      jira.created.length === 1,
+    `${first.status === 'created' ? `${first.jira.state} ${first.jira.kind} ${first.jira.issueKey}` : 'no plan'}; ${jira.created.length} Jira item`,
+  );
+  // A Jira write that fails is recorded on the row; the retry after a lost response finds the
+  // item by its label instead of creating a second one.
+  clock = new Date(clock.getTime() + 86_400_000);
+  jira.loseResponseOnce = true;
+  const lost = await create();
+  const retried =
+    lost.status === 'error' ? lost : await svc.retryJira('lead', project, lost.plan.id);
+  add(
+    'A failed Jira write is recorded, and Retry never duplicates the Jira item',
+    lost.status === 'created' &&
+      lost.jira.state === 'failed' &&
+      retried.status === 'already done' &&
+      retried.jira?.state === 'created' &&
+      jira.created.length === 2,
+    `${lost.status === 'created' ? lost.jira.state : lost.status} → ${retried.status === 'error' ? retried.error : retried.jira?.state}; ${jira.created.length} Jira items for 2 plans`,
+  );
   clock = new Date(clock.getTime() + 86_400_000);
   plans.raceOnce = true;
   const race = await create();
   add(
     'A lost insert race is "already done" only because the row exists',
-    race.status === 'already done' && plans.rows.size === 2,
+    race.status === 'already done' && plans.rows.size === 3,
     `${race.status}; ${plans.rows.size} rows (next day, the other insert won)`,
   );
   const over = row?.pick?.candidates.find((c) => c.status !== 'eligible');
   const refused = await create(over?.id ?? 'nw:person:nobody');
   add(
     'An ineligible backup is refused and nothing is written',
-    refused.status === 'error' && plans.rows.size === 2,
+    refused.status === 'error' && plans.rows.size === 3,
     `${refused.status}; ${plans.rows.size} rows`,
   );
   add(
@@ -242,7 +271,7 @@ export async function evaluateDraft(
       writes.filter((w) => w.pass).length,
       writes.length,
       th.idempotency,
-      'Idempotent by row existence (D5).',
+      'Idempotent by row existence (D5); one Jira item per plan, found by its label on retry.',
     ),
   ];
   return { checks, briefs, writes, pass: checks.every((c) => c.pass) };

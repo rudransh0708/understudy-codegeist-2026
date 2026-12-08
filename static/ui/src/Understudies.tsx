@@ -14,6 +14,7 @@ import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke, router } from '@forge/bridge';
+import { JiraStatus } from './JiraStatus';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, PickView, PlanResult, StoredBrief } from '../../../src/app/contract';
 import type { Candidate } from '../../../src/engine/pick';
@@ -385,11 +386,32 @@ export function ItemPanel({
           <Stack space="space.100">
             <Heading size="small">Handover plan</Heading>
             {plans.map((p) => (
-              <Text key={p.id}>
-                Plan for {p.backupName}, created {p.createdAt.slice(0, 10)} ({p.steps.length} steps
-                {p.briefId ? ', with the brief' : ''}).
-              </Text>
+              <Inline key={p.id} space="space.100" alignBlock="center" shouldWrap>
+                <Text>
+                  Plan for {p.backupName}, created {p.createdAt.slice(0, 10)} ({p.steps.length}{' '}
+                  steps
+                  {p.briefId ? ', with the brief' : ''}).
+                </Text>
+                <JiraStatus
+                  plan={p}
+                  busy={busy !== null}
+                  onRetry={
+                    readOnly
+                      ? undefined
+                      : () =>
+                          void act('plan', async () => {
+                            setResult(await invoke('retryJira', { planId: p.id }));
+                            await load();
+                          })
+                  }
+                />
+              </Inline>
             ))}
+            {result?.status === 'created' && result.jira.state === 'failed' && (
+              <SectionMessage appearance="warning" title="Plan saved; the Jira write failed">
+                {result.jira.error} Use Retry: it never creates a second Jira item.
+              </SectionMessage>
+            )}
             {result?.status === 'already done' && (
               <SectionMessage appearance="information">{result.note}</SectionMessage>
             )}
@@ -425,7 +447,8 @@ export function ItemPanel({
                   {brief?.brief ? ' and the brief' : ''}.
                 </Text>
                 <Text color="color.text.subtle">
-                  This is the app’s one write. It is saved in Understudy, not in Jira, and only once
+                  This is the app’s one write: the plan is saved in Understudy and added to Jira as
+                  one handover item (a child task of an epic, a sub-task of a story or task), once
                   per item, backup and day.
                   {confirming.consent === 'pledged' || confirming.consent === 'trained'
                     ? ''

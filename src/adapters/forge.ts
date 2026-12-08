@@ -5,6 +5,7 @@
 // Confluence v2: GET  /wiki/api/v2/spaces/{id}/pages, /pages/{id}, /pages/{id}/footer-comments
 //                (read:page:confluence, read:comment:confluence: the Step 4 upgrade, v6.0.0)
 import api, { route } from '@forge/api';
+import type { JiraIssueType, JiraPort } from '../app/jira-artifact';
 import { adfToText } from './adf';
 import { RestGraphSource, type RestApi, type RestResponse } from './rest';
 import { twgRequest } from './twg/request';
@@ -97,3 +98,99 @@ export async function pageBody(pageId: string): Promise<{ title: string; adf: un
   const value = res.body.body?.atlas_doc_format?.value;
   return { title: res.body.title ?? pageId, adf: value ? (JSON.parse(value) as unknown) : null };
 }
+
+const jiraJson = async <T>(
+  res: { ok: boolean; status: number; json(): Promise<unknown>; text(): Promise<string> },
+  what: string,
+) => {
+  if (!res.ok) {
+    // Jira's errorMessages/errors explain refusals (e.g. no Create permission): keep them short.
+    const detail = (await res.text()).slice(0, 300);
+    throw new Error(`Jira ${what}: HTTP ${res.status}${detail ? ` ${detail}` : ''}`);
+  }
+  return (await res.json()) as T;
+};
+
+/**
+ * The handover plan's Jira artifact, as the user (write:jira-work; reads need read:jira-work).
+ * https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post
+ * https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-createmeta-projectidorkey-issuetypes-get
+ * https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/#api-rest-api-3-issue-issueidorkey-comment-post
+ */
+export const forgeJira: JiraPort = {
+  async item(issueKey) {
+    const b = await jiraJson<{
+      key: string;
+      self: string;
+      fields: {
+        project: { id: string };
+        issuetype: { hierarchyLevel?: number; subtask?: boolean };
+      };
+    }>(
+      await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=issuetype,project`),
+      `GET issue ${issueKey}`,
+    );
+    return {
+      key: b.key,
+      projectId: b.fields.project.id,
+      hierarchyLevel: b.fields.issuetype.hierarchyLevel ?? 0,
+      subtask: b.fields.issuetype.subtask ?? false,
+      baseUrl: b.self.slice(0, b.self.indexOf('/rest/')),
+    };
+  },
+  async issueTypes(projectId) {
+    const b = await jiraJson<{ issueTypes?: JiraIssueType[] }>(
+      await api
+        .asUser()
+        .requestJira(route`/rest/api/3/issue/createmeta/${projectId}/issuetypes?maxResults=200`),
+      'GET create metadata',
+    );
+    return (b.issueTypes ?? []).map((t) => ({
+      id: t.id,
+      name: t.name,
+      subtask: Boolean(t.subtask),
+      hierarchyLevel: t.hierarchyLevel ?? 0,
+    }));
+  },
+  async findByLabel(label) {
+    const res = await forgeRest.searchJql({
+      jql: `labels = "${label}"`,
+      fields: ['key'],
+      maxResults: 1,
+    });
+    if (res.status !== 200 || !res.body) throw new Error(`Jira search: HTTP ${res.status}`);
+    return (res.body.issues?.[0] as { key?: string } | undefined)?.key ?? null;
+  },
+  async createIssue(fields) {
+    const b = await jiraJson<{ key: string }>(
+      await api.asUser().requestJira(route`/rest/api/3/issue`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields }),
+      }),
+      'create issue',
+    );
+    return b.key;
+  },
+  async findComment(issueKey, marker) {
+    for (let startAt = 0; ; startAt += 100) {
+      const res = await forgeRest.issueComments(issueKey, startAt);
+      if (res.status !== 200 || !res.body) throw new Error(`Jira comments: HTTP ${res.status}`);
+      const page = res.body.comments ?? [];
+      const hit = page.find((c) => adfToText(c.body).includes(marker));
+      if (hit) return hit.id;
+      if (page.length < 100) return null;
+    }
+  },
+  async addComment(issueKey, body) {
+    const b = await jiraJson<{ id: string }>(
+      await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+      }),
+      'add comment',
+    );
+    return b.id;
+  },
+};

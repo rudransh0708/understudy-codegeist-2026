@@ -28,6 +28,7 @@ import {
   type Dropped,
 } from '../llm/brief';
 import { briefInputFrom, type PageText } from '../llm/retrieve';
+import { writeArtifact, type JiraArtifact, type JiraPort } from './jira-artifact';
 import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
@@ -61,6 +62,8 @@ export interface Plan {
   briefId: string | null;
   requestedBy: string;
   createdAt: string;
+  /** The plan's one Jira artifact (Step 4): created, or the last failed attempt. */
+  jira?: JiraArtifact | null;
 }
 
 export interface PlanStore {
@@ -69,6 +72,8 @@ export interface PlanStore {
   insert(p: Plan): Promise<void>;
   forUnit(projectId: string, unitId: string): Promise<Plan[]>;
   forProject(projectId: string): Promise<Plan[]>;
+  /** Records the plan's Jira artifact on its row (UPDATE of the body; the key never changes). */
+  setJira(id: string, jira: JiraArtifact): Promise<void>;
 }
 
 /** A plan as listed: its status follows the backup's answer (D10). */
@@ -112,6 +117,8 @@ export interface HandoverDeps {
   description: (issueKey: string) => Promise<string>;
   /** A linked Confluence page's body as ADF (Confluence REST, as the viewer). */
   page: (pageId: string) => Promise<{ title: string; adf: unknown }>;
+  /** Jira REST as the viewer, for the plan's one artifact (write:jira-work). */
+  jira: JiraPort;
   now: () => Date;
 }
 
@@ -176,8 +183,8 @@ export interface PageBadge {
 }
 
 export type PlanResult =
-  | { status: 'created'; plan: Plan }
-  | { status: 'already done'; plan: Plan; note: string }
+  | { status: 'created'; plan: Plan; jira: JiraArtifact }
+  | { status: 'already done'; plan: Plan; note: string; jira: JiraArtifact | null }
   | { status: 'error'; error: string };
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;
@@ -558,7 +565,12 @@ export class HandoverService {
     return unitOf.get(item.id) ?? item.id;
   }
 
-  /** The one write: confirmed by the user (app modal or Rovo CREATE), idempotent per day. */
+  /**
+   * The one write: confirmed by the user (app modal or Rovo CREATE), idempotent per day. The
+   * plan row first (D5), then its one Jira artifact. Calling again with the same key is the
+   * Retry: a created artifact is reported as already done; a failed one is written again,
+   * and the label search inside writeArtifact keeps that from ever duplicating.
+   */
   async createPlan(
     viewer: string,
     project: Project,
@@ -571,18 +583,13 @@ export class HandoverService {
       const issueKey = view.item.key;
       if (!issueKey || !ISSUE_KEY.test(issueKey))
         throw new Error('Handover plans are created for Jira work items');
-      const c: Candidate | undefined = view.pick?.candidates.find((x) => x.id === backupAccountId);
-      if (!c) throw new Error('That person is not a suggested backup for this item');
-      if (c.status !== 'eligible') throw new Error(`${c.name} can’t be the backup: ${c.status}`);
       const now = this.d.now();
       const id = planKey(issueKey, backupAccountId, now);
+      const c: Candidate | undefined = view.pick?.candidates.find((x) => x.id === backupAccountId);
       const before = await this.d.plans.find(id);
-      if (before)
-        return {
-          status: 'already done',
-          plan: before,
-          note: 'A plan for this item, backup and date already exists. Nothing new was written.',
-        };
+      if (before) return await this.existing(before, view);
+      if (!c) throw new Error('That person is not a suggested backup for this item');
+      if (c.status !== 'eligible') throw new Error(`${c.name} can’t be the backup: ${c.status}`);
       const plan: Plan = {
         id,
         projectId: project.id,
@@ -594,10 +601,10 @@ export class HandoverService {
         briefId: view.brief?.id ?? null,
         requestedBy: viewer,
         createdAt: now.toISOString(),
+        jira: null,
       };
       try {
         await this.d.plans.insert(plan);
-        return { status: 'created', plan };
       } catch (err) {
         // A concurrent insert may have won; only the row's existence says "done" (D5).
         const after = await this.d.plans.find(id);
@@ -605,15 +612,82 @@ export class HandoverService {
           return {
             status: 'already done',
             plan: after,
+            jira: after.jira ?? null,
             note: 'Another request created this plan at the same moment. Nothing new was written.',
           };
         throw err;
       }
+      const jira = await this.writeJira(plan, view, c.consent);
+      return { status: 'created', plan: { ...plan, jira }, jira };
     } catch (err) {
       return { status: 'error', error: err instanceof Error ? err.message : String(err) };
     }
   }
+
+  /** "Jira write failed · Retry" in Plans: the plan by its id, on any later day. */
+  async retryJira(viewer: string, project: Project, planId: string): Promise<PlanResult> {
+    try {
+      const plan = await this.d.plans.find(planId);
+      if (!plan || plan.projectId !== project.id) throw new Error('No such plan in this space');
+      return await this.existing(plan, await this.view(viewer, project, plan.unitId));
+    } catch (err) {
+      return { status: 'error', error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  /** A plan that exists: report its Jira item, or write it if the last attempt failed. */
+  private async existing(plan: Plan, view: PickView): Promise<PlanResult> {
+    if (plan.jira?.state === 'created')
+      return {
+        status: 'already done',
+        plan,
+        jira: plan.jira,
+        note: `This plan already exists, with its Jira item ${plan.jira.issueKey}. Nothing new was written.`,
+      };
+    const consent =
+      view.pick?.candidates.find((x) => x.id === plan.backupAccountId)?.consent ?? null;
+    const jira = await this.writeJira(plan, view, consent);
+    return {
+      status: 'already done',
+      plan: { ...plan, jira },
+      jira,
+      note:
+        jira.state === 'created'
+          ? `The plan already existed; its Jira item ${jira.issueKey} is now written.`
+          : 'The plan already exists; the Jira write failed again.',
+    };
+  }
+
+  /** Writes (or finds) the plan's Jira artifact and records the outcome on the row. */
+  private async writeJira(
+    plan: Plan,
+    view: PickView,
+    consent: Candidate['consent'],
+  ): Promise<JiraArtifact> {
+    const b = view.brief?.brief;
+    const jira = await writeArtifact(
+      this.d.jira,
+      {
+        planId: plan.id,
+        item: { key: plan.issueKey, title: view.item.title },
+        backup: { accountId: plan.backupAccountId, name: plan.backupName, consent },
+        steps: plan.steps,
+        brief: b
+          ? {
+              summary: stripCites(b.summary),
+              decisions: b.decisions.map((d) => stripCites(d.text)),
+            }
+          : null,
+      },
+      this.d.now(),
+    );
+    await this.d.plans.setJira(plan.id, jira);
+    return jira;
+  }
 }
+
+/** Citation markers mean nothing outside the app: "[comment 123]" is dropped from Jira text. */
+const stripCites = (t: string) => t.replace(/\s*\[(?:comments?|pages?) [^\]]+\]/g, '').trim();
 
 /** Ids or names (full or first, any case) → team member ids; unknown names are an error. */
 export function resolvePeople(

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MemoryJira } from './helpers/memory-jira';
 import { RestGraphSource } from '../src/adapters/rest';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService, planStatus } from '../src/app/handover';
@@ -73,6 +74,7 @@ async function setup() {
     newId: () => `s${++n}`,
     consents: (projectId) => consents.forProject(projectId),
   });
+  const jira = new MemoryJira();
   const handover = new HandoverService({
     scans,
     consents,
@@ -81,6 +83,7 @@ async function setup() {
     model: async () => model,
     description: async (key) => `Description of ${key}.`,
     page: async (id) => northwindPage(fixturePage.get(id) ?? id),
+    jira,
     now: clock,
   });
   const scan = async () => {
@@ -96,6 +99,7 @@ async function setup() {
     plans,
     briefs,
     model,
+    jira,
     advance: (days: number) => (now = new Date(now.getTime() + days * 86_400_000)),
   };
 }
@@ -156,6 +160,12 @@ describe('PICK, consent and the one write (service)', () => {
     expect(after.knowers).toEqual(['Priya']);
     await handover.answer(SAM, PAY.id, unit, 'trained');
     expect(consents.events.map((e) => e.state)).toEqual(['requested', 'pledged', 'trained']);
+    // "Mark plan done": a trained edge (1.0) drops F further on the next rescan than the pledge.
+    advance(1);
+    await scan();
+    const trained = (await handover.view(LEAD, PAY, unit)).item;
+    expect(trained.F).toBeLessThan(after.F);
+    expect(before.F - trained.F).toBeGreaterThan(before.F - after.F);
   });
 
   it('hides a decline for 30 days and expires unanswered requests after 14', async () => {
@@ -248,6 +258,82 @@ describe('PICK, consent and the one write (service)', () => {
     expect(d?.commentId).toMatch(/^\d+#\d+$/);
     expect(b.citations[d?.commentId ?? '']).toMatch(/^page:\d+$/);
     expect(b.dropped).toEqual([]);
+  });
+
+  it('writes the plan into Jira once: a child task of the epic, then "already done" with its key', async () => {
+    const { handover, scan, plans, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const made = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(made).toMatchObject({ status: 'created', jira: { state: 'created', kind: 'task' } });
+    expect(jira.created).toHaveLength(1);
+    const fields = jira.created[0]?.fields ?? {};
+    expect(fields).toMatchObject({
+      summary: 'Handover: Billing retries → Sam',
+      parent: { key: 'PAY-1' },
+      issuetype: { id: '10002' },
+      labels: ['understudy', expect.stringMatching(/^understudy-plan-[0-9a-f]{12}$/)],
+    });
+    // Sam has not said yes yet: not assigned (D10).
+    expect(fields.assignee).toBeUndefined();
+    const again = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(again).toMatchObject({
+      status: 'already done',
+      jira: { state: 'created', issueKey: made.status === 'created' ? made.jira.issueKey : '' },
+    });
+    expect(jira.created).toHaveLength(1);
+    // Recorded on the plan row.
+    expect([...plans.rows.values()][0]?.jira).toMatchObject({ state: 'created', kind: 'task' });
+  });
+
+  it('records a failed Jira write on the row; Retry writes it once, never twice', async () => {
+    const { handover, scan, plans, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    jira.down = 'Jira GET issue PAY-1: HTTP 503';
+    const made = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(made).toMatchObject({
+      status: 'created',
+      jira: { state: 'failed', error: 'Jira GET issue PAY-1: HTTP 503' },
+    });
+    expect([...plans.rows.values()][0]?.jira?.state).toBe('failed');
+    expect((await handover.plans(PAY))[0]?.jira?.state).toBe('failed');
+    // Retry while Jira creates the issue but the response is lost: recorded as failed again.
+    jira.down = null;
+    jira.loseResponseOnce = true;
+    expect(await handover.createPlan(LEAD, PAY, unit, SAM)).toMatchObject({
+      status: 'already done',
+      jira: { state: 'failed' },
+    });
+    expect(jira.created).toHaveLength(1);
+    // The next Retry finds that issue by its label instead of creating a second one.
+    const retry = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(retry).toMatchObject({
+      status: 'already done',
+      jira: { state: 'created', issueKey: jira.created[0]?.key },
+    });
+    expect(jira.created).toHaveLength(1);
+    expect(plans.rows.size).toBe(1);
+    // Retry from Plans, by id: already written, so nothing new.
+    const id = [...plans.rows.keys()][0] ?? '';
+    expect(await handover.retryJira(LEAD, PAY, id)).toMatchObject({
+      status: 'already done',
+      note: expect.stringMatching(/Nothing new was written/),
+    });
+    expect(await handover.retryJira(LEAD, { id: 'other', key: 'X' }, id)).toMatchObject({
+      status: 'error',
+    });
+    expect(jira.created).toHaveLength(1);
+  });
+
+  it('assigns the backup in Jira only once they have pledged', async () => {
+    const { handover, scan, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    await handover.ask(LEAD, PAY, unit, SAM);
+    await handover.answer(SAM, PAY.id, unit, 'pledged');
+    await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(jira.created[0]?.fields.assignee).toEqual({ accountId: SAM });
   });
 
   it('creates the handover plan once a day; the duplicate says "already done"', async () => {

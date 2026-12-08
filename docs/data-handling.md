@@ -104,8 +104,18 @@ checked against the Forge docs when they are built.
     counts are stored with the last good report.
   - Retention: until uninstall removes the app's storage. Consent rows are only answerable by
     the person they name.
-- **Step 4, Jira tasks.** Turning a saved plan into Jira tasks needs `write:jira-work`, added
-  in Step 4's single major upgrade (with the Confluence scopes).
+- **Step 4, the plan in Jira (built 8 Dec).** After the plan row, one Jira item, as the
+  confirming user (`write:jira-work`, from the v6.0.0 upgrade): a child task of an epic, a
+  sub-task of a story or task, or a comment as the fallback. Reads before writing (all
+  `read:jira-work`): the item's type, the project's create metadata, a JQL search for the
+  plan's label `understudy-plan-<12 hex of sha256(plan key)>` (or the comment marker). The
+  outcome (state, kind, issue key, Jira's error) is stored on the plan row. Nothing else in
+  Jira or Confluence is written.
+- **Step 4, briefs read the linked page.** At brief time, as the viewer: `GET
+/wiki/api/v2/pages/{id}?body-format=atlas_doc_format` (`read:page:confluence`). The page body
+  is sent to Forge LLM with the rest of the brief input and is not stored; only the brief
+  (with page-section citations) is. Page comments now carry their text
+  (`body-format=atlas_doc_format`); scoring never reads comment text.
 
 ### Step 4: the one major upgrade (what it adds, and why each scope)
 

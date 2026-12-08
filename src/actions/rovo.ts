@@ -126,6 +126,16 @@ export async function createHandoverPlan(payload: ActionPayload) {
       backup: r.plan.backupName,
       steps: r.plan.steps,
       createdAt: r.plan.createdAt,
+      // The plan's Jira item (child task, sub-task or comment), or why writing it failed.
+      jira: r.jira
+        ? r.jira.state === 'created'
+          ? { state: 'created', kind: r.jira.kind, issueKey: r.jira.issueKey }
+          : {
+              state: 'failed',
+              error: r.jira.error,
+              retry: 'Run this action again: it never creates a second Jira item.',
+            }
+        : null,
       ...(r.status === 'already done' && { note: r.note }),
     };
   } catch (err) {
