@@ -6,6 +6,7 @@
 //   accountId, and only that person can pledge, decline or mark training done.
 // - The one write, create_handover_plan, is idempotent by row existence (D5): the key
 //   (issueKey, backupAccountId, date) is the plans table's PRIMARY KEY.
+import { simulateAbsence, type AbsenceResult } from '../engine/absence';
 import { allScores, type ItemScore } from '../engine/analyze';
 import { canMove, effectiveState } from '../engine/consent';
 import {
@@ -15,7 +16,9 @@ import {
   type ConsentState,
   type UnderstudyPick,
 } from '../engine/pick';
-import { buildUnits } from '../engine/scope';
+import { buildScope, buildUnits } from '../engine/scope';
+import { withDefaults } from '../engine/settings';
+import type { Snapshot } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
 import {
   generateBrief,
@@ -28,7 +31,7 @@ import { briefInputFrom } from '../llm/retrieve';
 import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
-import { SAMPLE_KEY } from './sample';
+import { SAMPLE_KEY, sampleSnapshot } from './sample';
 import { sourcesLine } from './sources';
 
 export interface ConsentRecord extends Consent {
@@ -132,6 +135,21 @@ export interface PickView {
   };
 }
 
+/** The absence simulator's answer, with the scan it came from and who can be chosen. */
+export interface AbsenceView extends AbsenceResult {
+  sample: boolean;
+  scan: PickView['scan'];
+  /** The team's people, for the picker. */
+  members: { id: string; name: string }[];
+}
+
+export interface AbsenceRequest {
+  /** Account ids or names ("Priya", "Priya Raman"); empty → the critical bus factor's group. */
+  people?: string[];
+  from?: string;
+  to?: string;
+}
+
 export type PlanResult =
   | { status: 'created'; plan: Plan }
   | { status: 'already done'; plan: Plan; note: string }
@@ -175,6 +193,63 @@ export class HandoverService {
     return row;
   }
 
+  private static scanInfo(r: StoredReport): PickView['scan'] {
+    const health = r.sample ? null : scanHealth(r.report.meta);
+    return {
+      scoredOn: r.report.referenceDate,
+      sources: sourcesLine(r.report.meta),
+      graphShare: health?.graphShare ?? null,
+      degraded: health?.degraded ?? false,
+      why: health?.why ?? null,
+      degradedRun: r.degradedRun
+        ? { finishedAt: r.degradedRun.finishedAt, why: r.degradedRun.health.why }
+        : null,
+    };
+  }
+
+  /** The scan's snapshot, rebuilt from its stored discovery and rows (the sample: the fixture). */
+  private async snapshot(r: StoredReport): Promise<Snapshot> {
+    if (r.sample) return sampleSnapshot(this.d.now());
+    const [discovery, rows] = await Promise.all([
+      this.d.scans.getDiscovery(r.scanId),
+      this.d.scans.getRows(r.scanId),
+    ]);
+    if (!discovery) throw new Error('The scan’s data is missing: rescan, then try again');
+    return assembleSnapshot(discovery, [rowsToDetails(rows)], {
+      fetchedAt: r.report.meta.fetchedAt,
+      referenceDate: r.report.referenceDate,
+    });
+  }
+
+  /**
+   * The absence simulator, on the last good scan (a degraded scan never replaces it). Read-only,
+   * so the sample works too. Backups use the scan's settings and today's consent states.
+   */
+  async simulate(viewer: string, project: Project, req: AbsenceRequest = {}): Promise<AbsenceView> {
+    const r = await this.report(viewer, project, true);
+    const snapshot = await this.snapshot(r);
+    const members = buildScope(snapshot)
+      .members.map((m) => ({ id: m.id, name: m.name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const out = req.people?.length
+      ? resolvePeople(req.people, members)
+      : (r.report.critical.groups[0]?.people.map((p) => p.id) ?? []);
+    const { from, to } = defaultWindow(this.d.now(), req);
+    const now = this.d.now().toISOString();
+    const consents = r.sample ? [] : await this.consents(project.id);
+    const result = simulateAbsence(
+      snapshot,
+      r.report,
+      { out, from, to },
+      {
+        settings: withDefaults({ overloadCap: r.report.settings.overloadCap }),
+        now,
+        consents: consents.map((c) => ({ ...c, state: effectiveState(c, now) ?? c.state })),
+      },
+    );
+    return { ...result, sample: r.sample, scan: HandoverService.scanInfo(r), members };
+  }
+
   /** Consents for the project, with unanswered requests past 14 days stored as expired. */
   private async consents(projectId: string): Promise<ConsentRecord[]> {
     const now = this.d.now().toISOString();
@@ -194,7 +269,7 @@ export class HandoverService {
     const row = HandoverService.row(r, unitId);
     const pick = row.pick ?? r.report.ranked.find((x) => x.docs.some((d) => d.id === unitId))?.pick;
     const consents = await this.consents(project.id);
-    const health = r.sample ? null : scanHealth(r.report.meta);
+    const scan = HandoverService.scanInfo(r);
     const [plans, brief] = await Promise.all([
       this.d.plans.forUnit(project.id, unitId),
       this.d.briefs.latest(project.id, unitId),
@@ -209,23 +284,14 @@ export class HandoverService {
         I: row.I,
         label: row.label,
         // A degraded scan's drop is missing data, not cover: no "before → after".
-        before: health?.degraded ? undefined : row.before,
+        before: scan.degraded ? undefined : row.before,
         knowers: row.knowers.map((k) => k.name),
       },
       pick: pick ? presentPick(pick, consents, this.d.now().toISOString()) : null,
       plans,
       brief,
       sample: r.sample,
-      scan: {
-        scoredOn: r.report.referenceDate,
-        sources: sourcesLine(r.report.meta),
-        graphShare: health?.graphShare ?? null,
-        degraded: health?.degraded ?? false,
-        why: health?.why ?? null,
-        degradedRun: r.degradedRun
-          ? { finishedAt: r.degradedRun.finishedAt, why: r.degradedRun.health.why }
-          : null,
-      },
+      scan,
       note: pick
         ? null
         : 'Low fragility: more than one person knows this well enough, so no backup is needed.',
@@ -294,15 +360,7 @@ export class HandoverService {
     const r = await this.report(viewer, project);
     const row = HandoverService.row(r, unitId);
     if (!row.key) throw new Error('Briefs are written for Jira work items');
-    const [discovery, rows] = await Promise.all([
-      this.d.scans.getDiscovery(r.scanId),
-      this.d.scans.getRows(r.scanId),
-    ]);
-    if (!discovery) throw new Error('The scan’s data is missing: rescan, then try again');
-    const snapshot = assembleSnapshot(discovery, [rowsToDetails(rows)], {
-      fetchedAt: r.report.meta.fetchedAt,
-      referenceDate: r.report.referenceDate,
-    });
+    const snapshot = await this.snapshot(r);
     const { input, citations } = briefInputFrom(
       snapshot,
       unitId,
@@ -403,4 +461,38 @@ export class HandoverService {
       return { status: 'error', error: err instanceof Error ? err.message : String(err) };
     }
   }
+}
+
+/** Ids or names (full or first, any case) → team member ids; unknown names are an error. */
+export function resolvePeople(
+  people: readonly string[],
+  members: readonly { id: string; name: string }[],
+): string[] {
+  const ids = people.map((raw) => {
+    const q = raw.trim().toLowerCase();
+    const hit =
+      members.find((m) => m.id === raw.trim()) ??
+      members.find((m) => m.name.toLowerCase() === q) ??
+      members.find((m) => m.name.toLowerCase().split(' ')[0] === q);
+    if (!hit)
+      throw new Error(
+        `${raw} is not in this team's scan. Team: ${members.map((m) => m.name).join(', ')}`,
+      );
+    return hit.id;
+  });
+  return [...new Set(ids)];
+}
+
+/**
+ * The window asked for, else the demo default: 15–31 Dec while that is still ahead, otherwise
+ * the two weeks from a week today.
+ */
+export function defaultWindow(now: Date, req: { from?: string; to?: string }) {
+  if (req.from && req.to) return { from: req.from, to: req.to };
+  const year = now.getUTCFullYear();
+  const today = utcDate(now);
+  const dec15 = `${year}-12-15`;
+  if (today <= dec15) return { from: req.from ?? dec15, to: req.to ?? `${year}-12-31` };
+  const plus = (d: number) => utcDate(new Date(now.getTime() + d * 86_400_000));
+  return { from: req.from ?? plus(7), to: req.to ?? plus(21) };
 }

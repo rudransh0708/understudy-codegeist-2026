@@ -70,3 +70,20 @@ on Atlassian.
   fields `JiraWorkItem` doesn't have in the graph. The page now says "134 graph · 40 REST
   (fields not in the graph) · 0 fallbacks", and "Fallback" is kept for real graph failures. D3's
   counts are unchanged. This ships with Step 3's first deploy.
+
+## Linked items in other spaces (found 8 Dec, Step 4 Part B)
+
+The fixture source returns every Northwind item; a live scan lists only the team's own Jira
+spaces. So the eval saw "Retry metrics dashboard" (NWPLAT, Mei's, linked from Billing retries)
+and a live PAY scan did not. On the simulated site, absence B (Priya and Sam out) named Omar
+for Billing retries ("no shared or linked work") instead of Mei, the ground truth.
+
+Fix, in the scan, not the ground truth: discovery now fetches the items the team's work links
+to in other spaces (outward links, one hop, at most 100) with one Jira REST search,
+`id in (…)`. No curated Teamwork Graph query fetches one work item by id, so it is logged as
+the supplement "linked work items in other spaces" and its edges count as REST. These items are
+never ranked (not the team's units); PICK walks the link. Their parents are not fetched, so
+each stands on its own. Inward links from other spaces are still not walked.
+
+The simulated site now gives Mei for absence B, as the eval does. The next live rescan
+should show the new supplement line and a slightly lower graph share.

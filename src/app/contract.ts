@@ -5,9 +5,18 @@ import type { TeamReport } from '../engine/analyze';
 import type { ConsentState } from '../engine/pick';
 import type { ScanHealth } from '../scan/health';
 import type { DegradedRun, Progress } from '../scan/job';
-import type { ConsentRecord, PickView, PlanResult, StoredBrief } from './handover';
+import type {
+  AbsenceRequest,
+  AbsenceView,
+  ConsentRecord,
+  PickView,
+  PlanResult,
+  StoredBrief,
+} from './handover';
 
 export type {
+  AbsenceRequest,
+  AbsenceView,
   ConsentRecord,
   ConsentState,
   DegradedRun,
@@ -64,6 +73,8 @@ export type Defs = {
   generateBrief: (args: { unitId: string }) => StoredBrief & { cached: boolean };
   /** The one write, after the user confirms. Idempotent per item, backup and day (D5). */
   createPlan: (args: { unitId: string; backupAccountId: string }) => PlanResult;
+  /** "If these people are out from → to, what stalls?" On the last good scan; read-only. */
+  simulateAbsence: (args: AbsenceRequest) => AbsenceView;
 };
 
 export function staleSince(fetchedAt: string, now: Date): string | null {

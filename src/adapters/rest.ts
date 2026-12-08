@@ -60,6 +60,7 @@ export interface JiraIssueJson {
     }[];
     updated?: string;
     created?: string;
+    project?: { id?: string };
     creator?: JiraUserJson | null;
     reporter?: JiraUserJson | null;
     assignee?: JiraUserJson | null;
@@ -190,6 +191,35 @@ export class RestGraphSource implements GraphSource {
 
   /** Every work item in a Jira space with the fields the graph lacks. */
   async jiraItems(spaceKey: string, spaceId: string, meter: Meter): Promise<JiraItems> {
+    return this.search(
+      `project = "${spaceKey}" ORDER BY key ASC`,
+      JQL_FIELDS,
+      () => spaceId,
+      meter,
+    );
+  }
+
+  /**
+   * Work items by id, in any space: the items the team's work links to elsewhere. No curated
+   * Teamwork Graph query fetches one work item by id, so this is a REST supplement (D3).
+   */
+  async jiraItemsById(ids: readonly string[], meter: Meter): Promise<JiraItems> {
+    const safe = ids.filter((id) => /^\d+$/.test(id));
+    if (!safe.length) return { items: [], people: [], edges: [] };
+    return this.search(
+      `id in (${safe.join(',')}) ORDER BY key ASC`,
+      [...JQL_FIELDS, 'project'],
+      (i) => i.fields.project?.id ?? '',
+      meter,
+    );
+  }
+
+  private async search(
+    jql: string,
+    fields: string[],
+    spaceOf: (i: JiraIssueJson) => string,
+    meter: Meter,
+  ): Promise<JiraItems> {
     const out: JiraItems = { items: [], people: [], edges: [] };
     const people = new Map<string, Person>();
     let token: string | undefined;
@@ -197,14 +227,14 @@ export class RestGraphSource implements GraphSource {
       if (!meter.fits()) throw new BudgetExhausted();
       meter.count();
       const res = await this.api.searchJql({
-        jql: `project = "${spaceKey}" ORDER BY key ASC`,
-        fields: JQL_FIELDS,
+        jql,
+        fields,
         maxResults: 100,
         ...(token && { nextPageToken: token }),
       });
       if (res.status !== 200 || !res.body) throw new Error(`Jira search: ${failed(res.status)}`);
       for (const i of res.body.issues ?? []) {
-        out.items.push(mapIssue(i, spaceId));
+        out.items.push(mapIssue(i, spaceOf(i)));
         const at = i.fields.created ?? '';
         for (const [type, u] of [
           ['created', i.fields.creator],

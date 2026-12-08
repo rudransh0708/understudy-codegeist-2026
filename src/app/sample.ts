@@ -12,13 +12,18 @@ import type { ScanKey, StoredReport } from '../scan/job';
 /** Where the sample report is stored: no real viewer or project has these ids. */
 export const SAMPLE_KEY: ScanKey = { viewer: 'sample', projectId: 'northwind-payments' };
 
-export async function sampleReport(now: Date, settings: EngineSettings): Promise<StoredReport> {
+/** The sample's snapshot (it is not stored: the fixture is bundled). */
+export async function sampleSnapshot(now: Date) {
   const source = new FixtureGraphSource(fixture as GraphSnapshot, now);
-  const snapshot = await collectSnapshot(
+  return collectSnapshot(
     source,
     { teamId: 'nw:team:payments' },
     { fetchedAt: now.toISOString(), referenceDate: source.referenceDate },
   );
+}
+
+export async function sampleReport(now: Date, settings: EngineSettings): Promise<StoredReport> {
+  const snapshot = await sampleSnapshot(now);
   const report = analyzeTeam(snapshot, settings);
   // Sample picks are shown read-only: nobody can be asked on the sample team.
   const picks = picksForReport(snapshot, report.ranked, {

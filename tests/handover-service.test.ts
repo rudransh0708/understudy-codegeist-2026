@@ -241,3 +241,56 @@ describe('PICK, consent and the one write (service)', () => {
     expect(planStatus(false, { ok: false, rowAfter: false })).toBe('error');
   });
 });
+
+describe('the absence simulator (service)', () => {
+  it('works on the sample, then on the lead’s scan: Priya by default, 15–31 Dec', async () => {
+    const { handover, scan, service } = await setup();
+    await service.results(LEAD, PAY);
+    const sample = await handover.simulate(LEAD, PAY);
+    expect(sample.sample).toBe(true);
+    expect(sample.stalled[0]?.title).toBe('Billing retries');
+    await scan();
+    const r = await handover.simulate(LEAD, PAY);
+    expect(r.sample).toBe(false);
+    expect([r.from, r.to]).toEqual(['2026-12-15', '2026-12-31']);
+    expect(r.out.map((p) => p.name)).toEqual(['Priya']);
+    expect(r.stalled.map((s) => [s.key, s.understudy?.name])).toEqual([
+      ['PAY-1', 'Sam'],
+      [null, 'Sam'],
+    ]);
+    expect(r.members.map((m) => m.name)).toContain('Lena Novak');
+    expect(r.scan.degraded).toBe(false);
+  });
+
+  it('takes names, several people and a window; the item panel and simulator agree', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const r = await handover.simulate(LEAD, PAY, {
+      people: ['priya', 'Sam Okafor'],
+      from: '2026-12-15',
+      to: '2026-12-31',
+    });
+    expect(r.out.map((p) => p.name)).toEqual(['Priya', 'Sam']);
+    expect(r.stalled).toHaveLength(6);
+    expect(r.stalled[0]).toMatchObject({ key: 'PAY-1', crossTeam: true });
+    expect(r.stalled[0]?.understudy?.name).toBe('Mei');
+    // With nobody else out, the panel's top backup is the simulator's for a Priya-only absence.
+    const unit = await unitOf(handover, 'PAY-1');
+    const panel = await handover.view(LEAD, PAY, unit);
+    const one = await handover.simulate(LEAD, PAY, { people: ['Priya'] });
+    expect(one.stalled[0]?.understudy?.id).toBe(panel.pick?.candidates[0]?.id);
+    await expect(handover.simulate(LEAD, PAY, { people: ['Zed'] })).rejects.toThrow(
+      /Zed is not in this team's scan/,
+    );
+  });
+
+  it('shows a pledge on the stalled item’s backup', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    await handover.ask(LEAD, PAY, unit, SAM);
+    await handover.answer(SAM, PAY.id, unit, 'pledged');
+    const r = await handover.simulate(LEAD, PAY, { people: ['Priya'] });
+    expect(r.stalled[0]?.understudy).toMatchObject({ name: 'Sam', consent: 'pledged' });
+  });
+});

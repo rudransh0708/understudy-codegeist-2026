@@ -59,6 +59,24 @@ function viewerOf(context: Ctx): string {
   return context.accountId;
 }
 
+const optionalDate = (v: unknown, name: string): string | undefined => {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v))
+    throw new Error(`${name} must be YYYY-MM-DD`);
+  return v;
+};
+
+const people = (v: unknown): string[] => {
+  if (v === undefined || v === null) return [];
+  if (
+    !Array.isArray(v) ||
+    v.length > 10 ||
+    !v.every((x) => typeof x === 'string' && x.length <= 255)
+  )
+    throw new Error('people must be up to 10 ids or names');
+  return v as string[];
+};
+
 const str = (v: unknown, name: string): string => {
   if (typeof v !== 'string' || !v || v.length > 255) throw new Error(`${name} is required`);
   return v;
@@ -119,5 +137,13 @@ export const handler = makeResolver<Defs>({
       str(payload.unitId, 'unitId'),
       str(payload.backupAccountId, 'backupAccountId'),
     );
+  },
+  simulateAbsence: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().simulate(c.viewer, c.project, {
+      people: people(payload.people),
+      from: optionalDate(payload.from, 'from'),
+      to: optionalDate(payload.to, 'to'),
+    });
   },
 });

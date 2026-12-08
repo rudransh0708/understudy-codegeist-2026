@@ -275,8 +275,11 @@ export function fakeRest(opts: FakeOptions = {}): RestApi & { calls: string[] } 
     async searchJql(body) {
       calls.push('searchJql');
       const key = /project = "(\w+)"/.exec(body.jql)?.[1];
+      const ids = /id in \(([\d,]+)\)/.exec(body.jql)?.[1]?.split(',');
       const items = f.items.filter(
-        (i) => (i.kind === 'epic' || i.kind === 'workItem') && spaceKey(i.spaceId ?? '') === key,
+        (i) =>
+          (i.kind === 'epic' || i.kind === 'workItem') &&
+          (ids ? ids.includes(issueIds.get(i.id) ?? '') : spaceKey(i.spaceId ?? '') === key),
       );
       const start = Number(body.nextPageToken ?? 0);
       const page = items.slice(start, start + body.maxResults);
@@ -313,6 +316,7 @@ export function fakeRest(opts: FakeOptions = {}): RestApi & { calls: string[] } 
               creator: jiraUser(edgesOn(i.id, 'created')[0]?.personId),
               reporter: jiraUser(edgesOn(i.id, 'created')[0]?.personId),
               assignee: jiraUser(edgesOn(i.id, 'assigned')[0]?.personId),
+              project: { id: SPACE_IDS[spaceKey(i.spaceId ?? '')] },
             },
           })),
         },

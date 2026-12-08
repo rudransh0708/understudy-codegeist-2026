@@ -40,6 +40,9 @@ const STATUS: Record<string, StatusCategory> = {
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
 const obj = (v: unknown) => (v && typeof v === 'object' ? (v as GraphNode) : undefined);
 
+/** Linked items fetched from other spaces, at most (one JQL page). */
+const LINKED_ITEMS_MAX = 100;
+
 /** A graph user node → Person. Only AtlassianUser is human. */
 export function graphPerson(node: unknown): Person | undefined {
   const n = obj(node);
@@ -281,6 +284,40 @@ export class TwgGraphSource implements GraphSource {
           'not fields of JiraWorkItem in the Teamwork Graph: Jira REST search',
           g.nodes.length,
         );
+    }
+
+    // 4b. Work items in other spaces that the team's items link to (one hop, outward links).
+    // They are never ranked (not the team's units), but PICK walks issue links: someone who
+    // works on a linked item elsewhere is close to the team's item (absence B: Mei, D10).
+    const known = new Set(workItems.map((w) => w.id));
+    const linked = [
+      ...new Set(
+        workItems.flatMap((w) => w.links.map((l) => l.targetId)).filter((id) => !known.has(id)),
+      ),
+    ]
+      .sort()
+      .slice(0, LINKED_ITEMS_MAX);
+    if (linked.length) {
+      try {
+        const r = await rest.jiraItemsById(linked, meter);
+        r.people.forEach(addPerson);
+        // Their parents are not fetched: each linked item stands on its own.
+        workItems.push(...r.items.map((w) => ({ ...w, parentId: null })));
+        edges.push(...r.edges);
+        addSupplement(
+          log,
+          'linked work items in other spaces',
+          'no curated Teamwork Graph query fetches one work item by id: Jira REST search',
+          r.items.length,
+        );
+      } catch (err) {
+        if (err instanceof BudgetExhausted) throw err;
+        addSupplement(
+          log,
+          'linked work items in other spaces',
+          `Jira REST failed (${(err as Error).message}): links to other spaces are not walked`,
+        );
+      }
     }
 
     // 5. Pages the members worked on, in the team's Confluence spaces.

@@ -144,13 +144,24 @@ describe('Teamwork Graph adapter on a simulated Northwind site', () => {
   it('takes people, items, comments and goals from the graph; only missing fields from REST', async () => {
     const { snap, graph, rest } = await report();
     expect(snap.meta.sourceCounts.twg).toBeGreaterThan(snap.meta.sourceCounts.rest);
-    // REST only for the creator, which JiraWorkItem lacks, and page comments (no curated query).
-    const restTypes = new Set(snap.edges.filter((e) => e.source === 'rest').map((e) => e.type));
+    // REST only for the creator, which JiraWorkItem lacks, page comments (no curated query), and
+    // the items the team's work links to in other spaces (no query fetches one item by id).
+    const linked = new Set(
+      snap.workItems.filter((w) => !snap.teams[0]?.spaceIds.includes(w.spaceId)).map((w) => w.id),
+    );
+    const restTypes = new Set(
+      snap.edges.filter((e) => e.source === 'rest' && !linked.has(e.targetId)).map((e) => e.type),
+    );
     expect([...restTypes].sort()).toEqual(['commented', 'created']);
+    expect(snap.workItems.find((w) => w.title === 'Retry metrics dashboard')).toMatchObject({
+      key: expect.stringMatching(/^NWPLAT-/),
+      parentId: null,
+    });
     expect(rest.calls).not.toContain('issueComments');
     expect(graph.calls).toContain('atlassianUserWorkQuery');
     // A healthy scan: REST only for what the graph lacks, and no fallback at all.
     expect(snap.meta.fallbacks.map((f) => [f.kind, f.signal]).sort()).toEqual([
+      ['supplement', 'linked work items in other spaces'],
       ['supplement', 'page comments'],
       ['supplement', 'work item parent, priority, links, updated, creator'],
     ]);
