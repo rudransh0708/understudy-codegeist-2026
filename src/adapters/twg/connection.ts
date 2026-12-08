@@ -18,38 +18,74 @@ export type FetchResult = { ok: true; nodes: GraphNode[] } | { ok: false; error:
 const PAGE_SIZE = 25;
 const MAX_PAGES = 40;
 
+/**
+ * Retries for transient graph failures: the platform's own message says "Please retry after a
+ * short delay" (live, 8 Dec). Each retry counts against the batch budget (D1).
+ */
+export interface RetryPolicy {
+  delaysMs: readonly number[];
+  sleep: (ms: number) => Promise<void>;
+}
+export const DEFAULT_RETRY: RetryPolicy = {
+  delaysMs: [500, 1500],
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+};
+
+const TRANSIENT = /temporar|retry|timed? ?out|unavailable|rate limit/i;
+export const isTransient = (status: number, message: string) =>
+  status === 429 || status >= 500 || TRANSIENT.test(message);
+
+type Attempt =
+  | { ok: true; res: Awaited<ReturnType<GraphCall>> }
+  | { ok: false; error: string; transient: boolean; ids: string[] };
+
+async function attempt(call: GraphCall, document: string, variables: Record<string, unknown>) {
+  let res: Awaited<ReturnType<GraphCall>>;
+  try {
+    res = await call(document, variables);
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    return { ok: false, error, transient: TRANSIENT.test(error), ids: [] } satisfies Attempt;
+  }
+  const errors = res.body.errors ?? [];
+  if (res.status >= 200 && res.status < 300 && !errors.length)
+    return { ok: true, res } satisfies Attempt;
+  const msg = errors.map((e) => e.message ?? 'unknown error').join('; ');
+  return {
+    ok: false,
+    error: `${res.status !== 200 ? `HTTP ${res.status} ` : ''}${msg}`.trim(),
+    transient: isTransient(res.status, msg),
+    ids: Object.values(res.ids),
+  } satisfies Attempt;
+}
+
 export async function fetchAll(
   call: GraphCall,
   query: Query,
   input: string,
   meter: Meter,
   failedIds: string[],
+  retry: RetryPolicy = DEFAULT_RETRY,
 ): Promise<FetchResult> {
   const nodes: GraphNode[] = [];
   let after: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
-    if (!meter.fits()) throw new BudgetExhausted();
-    meter.count();
-    let res: Awaited<ReturnType<GraphCall>>;
-    try {
-      res = await call(query.document, {
-        input,
-        first: PAGE_SIZE,
-        ...(after && { after }),
-        ...query.variables,
-      });
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    const variables = { input, first: PAGE_SIZE, ...(after && { after }), ...query.variables };
+    let r: Attempt | undefined;
+    for (let i = 0; i <= retry.delaysMs.length; i++) {
+      if (i > 0) await retry.sleep(retry.delaysMs[i - 1] ?? 0);
+      if (!meter.fits()) throw new BudgetExhausted();
+      meter.count();
+      r = await attempt(call, query.document, variables);
+      if (r.ok || !r.transient) break;
     }
-    const errors = res.body.errors ?? [];
-    if (res.status < 200 || res.status >= 300 || errors.length) {
-      failedIds.push(...Object.values(res.ids));
-      const msg = errors.map((e) => e.message ?? 'unknown error').join('; ');
-      return {
-        ok: false,
-        error: `${res.status !== 200 ? `HTTP ${res.status} ` : ''}${msg}`.trim(),
-      };
+    if (!r) throw new BudgetExhausted();
+    // Only the final failure is logged: a call that succeeded on retry did not fail.
+    if (!r.ok) {
+      failedIds.push(...r.ids);
+      return { ok: false, error: r.error };
     }
+    const res = r.res;
     const conn = res.body.data?.[query.field] as
       | {
           edges?: { node?: GraphNode | null }[] | null;

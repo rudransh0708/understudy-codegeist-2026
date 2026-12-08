@@ -26,7 +26,7 @@ import type { Edge, Page, Person, Space, StatusCategory, Team, WorkItem } from '
 import { linkedIssueKeys } from '../adf';
 import { BudgetExhausted, Meter } from '../meter';
 import { mapRestPage, type RestGraphSource } from '../rest';
-import { fetchAll, type GraphCall, type GraphNode } from './connection';
+import { fetchAll, type GraphCall, type GraphNode, type RetryPolicy } from './connection';
 import { ari, QUERIES, tail, type Query } from './queries';
 
 const PHASE1_BUDGET: Budget = { maxRequests: 90, maxMs: 20_000 };
@@ -57,6 +57,8 @@ export interface TwgDeps {
   rest: RestGraphSource;
   cloudId: string;
   now?: () => number;
+  /** Tests pass a no-wait policy. */
+  retry?: RetryPolicy;
 }
 
 export class TwgGraphSource implements GraphSource {
@@ -65,7 +67,7 @@ export class TwgGraphSource implements GraphSource {
   constructor(private readonly deps: TwgDeps) {}
 
   private async graph(q: Query, input: string, meter: Meter, log: SourceLog) {
-    return fetchAll(this.deps.call, q, input, meter, log.failedRequestIds);
+    return fetchAll(this.deps.call, q, input, meter, log.failedRequestIds, this.deps.retry);
   }
 
   async discover(target: ScanTarget): Promise<Discovery> {
