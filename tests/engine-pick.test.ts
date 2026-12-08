@@ -6,6 +6,7 @@ import {
   buildGraph,
   personalizedPageRank,
   pickUnderstudies,
+  presentPick,
   type Consent,
 } from '../src/engine/pick';
 import { buildScope } from '../src/engine/scope';
@@ -67,6 +68,22 @@ describe('PICK on Northwind', async () => {
     expect(ali?.status).toBe('over capacity');
     expect(ali?.reason).toMatch(/over capacity: at or above the cap of 15 open items \(R3\)/);
     expect(p.candidates[0]?.status).toBe('eligible');
+  });
+
+  it('shows an over-capacity person flagged, never as a pick, wherever the list is cut', () => {
+    // Live, 8 Dec: Sam, Omar and Mei filled the top 3, and Ali (16 open) vanished from Rovo.
+    const p = pickFor(pay, payReport, 'billing-retries', {
+      workload: { [id('sam')]: 7, [id('omar')]: 6, [id('mei')]: 6, [id('ali')]: 16 },
+    });
+    const shown = presentPick(p, [], NOW);
+    const eligible = shown.candidates.filter((c) => c.status === 'eligible');
+    expect(eligible.map((c) => c.name).slice(0, 1)).toEqual(['Sam']);
+    expect(eligible.length).toBeLessThanOrEqual(3);
+    expect(shown.candidates.find((c) => c.id === id('ali'))).toMatchObject({
+      status: 'over capacity',
+      open: 16,
+    });
+    expect(shown.plan).toEqual(eligible[0]?.plan);
   });
 
   it('never picks comment-only people (R2) or current knowers (R9)', () => {

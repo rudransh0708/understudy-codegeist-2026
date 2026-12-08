@@ -110,7 +110,9 @@ where closeness is the person's PageRank divided by the best candidate's. Open i
 the graph (`atlassianUserAssignedJiraWorkItems`, every space), with a logged fallback.
 Candidates are people of the team or a linked team who did real work on live items (R2). They are
 never a current knower (R9), never someone marked out, and never anyone at or over the cap
-(R3, shown as "over capacity"). Each suggestion says why, naming the real linked items, for
+(R3). People over the cap, or who declined, are still listed, flagged and never as a
+pick, whenever they work as close to the item as the people picked. The app and Rovo show the
+same list. Each suggestion says why, naming the real linked items, for
 example "works on 2 items linked to Billing retries (Refund webhooks and Rule simulator) ·
 co-worked with Priya on 4 items · same team · 7 open items". The scores themselves are never
 shown (principle 1). Each candidate gets a **learn-by-doing plan** of 3–5 steps built from the

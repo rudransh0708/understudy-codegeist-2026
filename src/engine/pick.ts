@@ -256,16 +256,7 @@ export function pickUnderstudies(
   candidates.sort(
     (a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
   );
-  const top = opts.top ?? 3;
-  const eligible = candidates.filter((c) => c.status === 'eligible').slice(0, top);
-  // Ineligible people are shown only if they would otherwise have made the list.
-  const cutoff = eligible.at(-1)?.score ?? -Infinity;
-  const shown = [
-    ...eligible,
-    ...candidates.filter(
-      (c) => c.status !== 'eligible' && (c.score >= cutoff || eligible.length < top),
-    ),
-  ];
+  const shown = shortlist(candidates, opts.top ?? 3);
   const coveringPeople = covered.map((id) => ({ id, name: nameOf(id) }));
   const withPlans = shown.map((c) => ({
     ...c,
@@ -465,6 +456,24 @@ export function picksForReport(
  * The pick as shown now: live consent states, declines in the last 30 days moved out, and the
  * best `top` eligible candidates first.
  */
+/**
+ * The best `top` eligible people, then everyone flagged (over capacity, declined) who works as
+ * close to the item as the people picked. Flagged people are compared by closeness, not score:
+ * the workload penalty is why they are flagged, so it must not also hide them (live, 8 Dec:
+ * Ali, over capacity, vanished from Rovo's PAY-1 answer while the panel showed him).
+ */
+export function shortlist<C extends Pick<Candidate, 'status' | 'closeness'>>(
+  candidates: readonly C[],
+  top: number,
+): C[] {
+  const eligible = candidates.filter((c) => c.status === 'eligible').slice(0, top);
+  const cutoff = eligible.length < top ? -Infinity : Math.min(...eligible.map((c) => c.closeness));
+  return [
+    ...eligible,
+    ...candidates.filter((c) => c.status !== 'eligible' && c.closeness >= cutoff),
+  ];
+}
+
 export function presentPick(
   pick: UnderstudyPick,
   consents: readonly Consent[],
@@ -484,11 +493,9 @@ export function presentPick(
     if (status === 'declined') reasons.push('declined in the last 30 days');
     return { ...c, status, consent: consent?.state ?? null, reasons, reason: reasons.join(' · ') };
   });
-  const eligible = updated.filter((c) => c.status === 'eligible').slice(0, top);
-  const cutoff = eligible.at(-1)?.score ?? -Infinity;
-  const rest = updated.filter(
-    (c) => c.status !== 'eligible' && (c.score >= cutoff || eligible.length < top),
-  );
+  const list_ = shortlist(updated, top);
+  const eligible = list_.filter((c) => c.status === 'eligible');
+  const rest = list_.filter((c) => c.status !== 'eligible');
   return {
     ...pick,
     candidates: [...eligible, ...rest],

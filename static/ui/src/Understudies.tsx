@@ -235,7 +235,8 @@ export function ItemPanel({ unitId, onClose }: { unitId: string; onClose: () => 
     );
 
   const { item, pick, plans, sample } = view;
-  const shown = pick?.candidates.slice(0, 3) ?? [];
+  // Already shortlisted: up to 3 picks, then anyone flagged (over capacity, declined).
+  const shown = pick?.candidates ?? [];
   const best = pick?.candidates.find((c) => c.status === 'eligible');
   const readOnly = sample;
 
