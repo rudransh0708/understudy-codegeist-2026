@@ -3,6 +3,16 @@ app:
   id: ari:cloud:ecosystem::app/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0
   runtime:
     name: nodejs24.x
+  # Jira is required (it holds the installation, storage and data residency); Confluence is
+  # optional, for the page byline. Adding compatibility is a minor change on its own; the
+  # installation ID, and so the SQL store, is shared by both.
+  # https://developer.atlassian.com/platform/forge/app-compatibility/
+  # https://developer.atlassian.com/platform/forge/migrating-a-forge-app-to-support-multiple-atlassian-apps/
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   # Required for apps with rovo:mcp from 5 Jan 2027 (tag ≤ 8, description ≤ 100, keywords ≤ 50 chars).
   # https://developer.atlassian.com/platform/forge/manifest-reference/#rovo-metadata
   rovo:
@@ -23,6 +33,28 @@ modules:
       resolver:
         function: understudy-resolver
       title: Understudy
+
+  # Step 4 Part C, placeholder until then. The docs deprecate jira:issueGlance in favour of
+  # jira:issueContext: a collapsible panel on the right for "secondary contextual information".
+  # No icon: the icon is an absolute URL, which would be image egress.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-context/
+  jira:issueContext:
+    - key: understudy-issue
+      resource: main-ui
+      resolver:
+        function: understudy-resolver
+      title: Understudy
+      label: Understudy
+
+  # Step 4 Part C, placeholder until then: a read-only byline on pages the scan knows.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/confluence-content-byline-item/
+  confluence:contentBylineItem:
+    - key: understudy-byline
+      resource: main-ui
+      resolver:
+        function: understudy-resolver
+      title: Understudy
+      tooltip: Who else knows this page's work
 
   # The Step 1 spike page (UI Kit), kept reachable for the graph recheck. The docs allow one
   # jira:globalPage per app, so it replaced the finished S5 Custom UI spike page (D6).
@@ -190,6 +222,18 @@ permissions:
     # forge MCP get-api-required-scopes tool recommends over the Beta granular ones.
     - read:jira-work
     - read:jira-user
+    # Step 4, the one major upgrade (granular only for these Confluence v2 operations, per the
+    # forge MCP get-api-required-scopes tool):
+    # GET /wiki/api/v2/pages/{id} (a linked page's body for briefs).
+    # https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/#api-pages-id-get
+    - read:page:confluence
+    # GET /wiki/api/v2/pages/{id}/footer-comments (page comments for briefs and scoring).
+    # https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-comment/#api-pages-id-footer-comments-get
+    - read:comment:confluence
+    # POST /rest/api/3/issue: the handover artifact in Jira (Part D). Classic, as recommended;
+    # the granular alternatives are Beta.
+    # https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post
+    - write:jira-work
   # Atlaskit (Emotion) injects <style> tags; Custom UI's CSP blocks them without this. Not egress,
   # so it keeps Runs on Atlassian eligibility. https://developer.atlassian.com/platform/forge/manifest-reference/permissions/
   content:

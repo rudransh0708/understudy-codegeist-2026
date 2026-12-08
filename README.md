@@ -172,9 +172,20 @@ joins Step 4's single major upgrade.
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v5.8.0, with `forge eligibility` on
+**Runs on Atlassian:** eligible. The latest check was app v5.10.0, with `forge eligibility` on
 2026-12-08 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
+
+**Permissions** (all in [`manifest.yml`](manifest.yml)):
+
+- `read:graph:*` (users, teams, goals, goal updates, projects, Jira work items, comments and
+  spaces, Confluence pages and spaces): the Teamwork Graph, read as the user.
+- `read:jira-work`, `read:jira-user`: one work item's fields and comments; the current user.
+- `read:page:confluence`, `read:comment:confluence` (Step 4): a linked page's body and its
+  comments, for cited briefs.
+- `write:jira-work` (Step 4): the one write, a handover artifact in Jira, only after a lead
+  confirms.
+- `storage:app`, Forge SQL, Forge LLM; `unsafe-inline` styles for Atlaskit. No egress.
 
 ## Status / roadmap
 
@@ -312,6 +323,13 @@ After a change to scopes, approve the major version and upgrade the installation
 ```sh
 forge deploy -e development --approve MAJOR_VERSION_RULE
 forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
+```
+
+Jira is the required app; Confluence is optional and only adds the page byline. To show it,
+also install into Confluence (same site, same installation):
+
+```sh
+forge install --site <your-site>.atlassian.net --product confluence -e development
 ```
 
 The app adds a Jira project page, **Understudy** (in a space's sidebar under Apps). It shows the
