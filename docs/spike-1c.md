@@ -886,7 +886,14 @@ Still intermittent, so B is ruled out:
 
 ## Open issue: intermittent "not permitted to query this organization"
 
-**Status: resolved 2026-12-07, cause unknown, Atlassian-side.** We changed nothing. On v5.5.0
+**Recurred 2026-12-08 with a new message.** On v5.7.0 every graph call failed with
+"Permission checks are temporarily unavailable. Please retry after a short delay."
+(`cypherQueryV2`). Probes at 11:06:56Z and 11:13:43Z: 0/3. Request ids
+f5084a11-76f2-4c07-b939-76b56a948ba0 and eea2e622c7c44a37853a9f167778f4c2. The app now
+retries transient failures and keeps the last good scan when a scan is degraded
+([step3-live.md](step3-live.md)). S7's graph part is still not shown.
+
+**Earlier status: resolved 2026-12-07, cause unknown, Atlassian-side.** We changed nothing. On v5.5.0
 the recheck passed:
 
 - probe at 08:22:45Z: 3/3 ok;

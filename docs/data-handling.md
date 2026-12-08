@@ -100,6 +100,8 @@ checked against the Forge docs when they are built.
   - The Rovo action `get_backup_for_item` makes one live graph read as the invoker and stores
     the outcome (ok or failed, comment count, request ids, time) in KVS under `rovo:s7:*`. No
     tokens and no comment text.
+  - A degraded scan (graph calls failed) is not kept: only its time, its reason and its source
+    counts are stored with the last good report.
   - Retention: until uninstall removes the app's storage. Consent rows are only answerable by
     the person they name.
 - **Step 4, Jira tasks.** Turning a saved plan into Jira tasks needs `write:jira-work`, added
@@ -118,8 +120,8 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** Every deployed version, 3.1.0 through **5.6.0**, **development**
-environment, checked **2026-12-04** and **2026-12-07** with `forge eligibility`. 5.0.0 is the first version with the
+**Result: eligible.** Every deployed version, 3.1.0 through **5.7.0**, **development**
+environment, checked **2026-12-04**, **2026-12-07** and **2026-12-08** with `forge eligibility`. 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
 > The version of your app [4.0.0] that's deployed to [development] is eligible for the Runs on
@@ -151,6 +153,7 @@ is stored and processed on Atlassian's platform.
 | 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                  |
 | 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables) |
 | 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)    |
+| 2026-12-08 | 5.7.0   | development | Eligible (Step 3: PICK, consent, briefs, the one write; Rovo handlers moved) |
 
 ### Planned modules (Step 1C onward): what the docs say
 

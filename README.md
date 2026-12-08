@@ -66,6 +66,9 @@ flowchart LR
 - The **graph scan runs as the user who triggers it**, and the result is cached. This is
   because the Teamwork Graph can't be called as the app (see
   [decision D1](docs/decisions.md)).
+- When the graph fails, calls are retried twice with backoff. A scan that still lost graph
+  data is **degraded**: it never replaces your last good scan, and changes are only shown
+  between two good scans, so missing data never looks like progress.
 - Scores are labelled "stale since <date>" a week after the scan. A scheduled REST refresh that
   marks them stale as soon as Jira changes is planned (D1), not built.
 
@@ -167,8 +170,8 @@ joins Step 4's single major upgrade.
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v5.1.0, with `forge eligibility` on
-2026-12-04 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
+**Runs on Atlassian:** eligible. The latest check was app v5.7.0, with `forge eligibility` on
+2026-12-08 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 
 ## Status / roadmap
@@ -225,8 +228,11 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] one confirmed write with an idempotency key, shared by the app and the Rovo action
   - [x] eval: understudy top-1 13/13, top-3 13/13, brief citations 5/5 on recordings, write
         rules 5/5 ([evaluation](docs/evaluation.md))
-  - [ ] live check on the demo site, including a real consent from a second account
-  - [ ] End check: deploy, then paste `forge eligibility` output; must still be eligible
+  - [x] live check on v5.7.0: PICK, consent from Sam's own account, brief, write and Rovo pass
+        ([step3-live.md](docs/step3-live.md)); the graph was down, so the scan was degraded
+  - [x] degraded scans: retries with backoff, the last good scan kept, no fake "before → after"
+  - [ ] once the graph is back: F drops after Sam's pledge, and S7 (graph from the action)
+  - [x] End check: v5.7.0 eligible
 - [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
