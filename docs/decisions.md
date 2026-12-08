@@ -376,7 +376,7 @@ until it is measured. Switching needs approval.
 
 ## D10 — PICK: understudy score, consent loop and the one write (Step 3)
 
-**Date:** 2026-12-07 · **Status:** proposed · **Evidence:** [evaluation.md](evaluation.md)
+**Date:** 2026-12-07 · **Status:** accepted 2026-12-08 · **Evidence:** [evaluation.md](evaluation.md)
 
 **Candidates.**
 
@@ -437,3 +437,11 @@ polish the wording; it never adds steps.
 from the app (a confirm modal) or Rovo (CREATE). Idempotency follows D5: the key
 `(issueKey, backupAccountId, date)` is the PRIMARY KEY. The plan stays in the app for Step 3;
 `write:jira-work` joins Step 4's single major upgrade (decided 7 Dec).
+
+**What a brief could not see (accepted 8 Dec).** The brief's `notIncluded` list is filled by
+the app from what retrieval actually lacked (e.g. a linked Confluence page before Step 4's
+scopes), never left to the model: a synthetic recording showed a model can forget to say it.
+The eval still reports whether the model also said so on its own, as information, not a gate.
+
+**Where the item panel lives.** In the Jira project page for Step 3; the separate Jira issue
+panel module arrives in Step 4 with the other surfaces.
