@@ -456,4 +456,19 @@ scopes), never left to the model: a synthetic recording showed a model can forge
 The eval still reports whether the model also said so on its own, as information, not a gate.
 
 **Where the item panel lives.** In the Jira project page for Step 3; the separate Jira issue
-panel module arrives in Step 4 with the other surfaces.
+panel module arrives in Step 4 with the other surfaces. The docs deprecate the issue glance
+for `jira:issueContext`, so Step 4 uses that.
+
+**The handover in Jira (decided 8 Dec, Step 4).** The one write also creates one Jira item:
+
+- an epic gets a child task (Jira allows no sub-task directly under an epic);
+- a story or task gets a sub-task;
+- the content is the same either way: "Handover: <item> → <backup>", the plan steps and a
+  link to the brief;
+- a comment on the item is only the fallback for types that allow neither;
+- it is assigned to the backup only if they have pledged.
+
+Same confirm and the same key `(issueKey, backupAccountId, date)`. The plan row records the
+created issue key. A second attempt returns "already done" with a link to that issue. If the
+Jira write fails, the row says "Jira write failed · Retry", and a retry never creates a second
+item.

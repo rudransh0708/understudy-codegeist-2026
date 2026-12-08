@@ -248,16 +248,16 @@ Software Teams plus the Best Teamwork Graph integration bonus.
         "was 0.47" on PAY-3 after Sam's consent, S7 graph from the Rovo action passes, and
         degraded rescans keep the last good scan ([step3-live.md](docs/step3-live.md))
   - [x] End check: v5.7.0 and v5.8.0 eligible
-- [ ] **Step 4 (14–17 Dec, feature freeze 17 Dec)** — surfaces:
+- [ ] **Step 4 (12–16 Dec, feature freeze 16 Dec)** — surfaces:
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
     content, `read:comment:confluence` for page comments); needs admin consent
   - issue panel and Confluence byline badge
-  - Rovo agent + skill
+  - Rovo `simulate_absence` action and a reusable `rovo:skill` other agents can call
   - `rovo:mcp` read-only tools
-  - resilience trend
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
-- [ ] **Step 5 (18–21 Dec, submit 21 Dec)** — wrap-up:
+- [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up:
+  - resilience trend, from the 14 Dec → 18 Dec before/after rescans
   - two golden test matrices on a fresh site
   - evaluation table
   - hardening, video, Devpost submission
