@@ -27,7 +27,7 @@ import {
   type BriefModel,
   type Dropped,
 } from '../llm/brief';
-import { briefInputFrom } from '../llm/retrieve';
+import { briefInputFrom, type PageText } from '../llm/retrieve';
 import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
@@ -110,6 +110,8 @@ export interface HandoverDeps {
   model: () => Promise<BriefModel>;
   /** The work item's description (Jira REST, as the viewer). */
   description: (issueKey: string) => Promise<string>;
+  /** A linked Confluence page's body as ADF (Confluence REST, as the viewer). */
+  page: (pageId: string) => Promise<{ title: string; adf: unknown }>;
   now: () => Date;
 }
 
@@ -498,10 +500,23 @@ export class HandoverService {
     const row = HandoverService.row(r, unitId);
     if (!row.key) throw new Error('Briefs are written for Jira work items');
     const snapshot = await this.snapshot(r);
+    // Linked pages, read as the viewer; a page they can't read is named as not included.
+    const unitItems = new Set(buildUnits(snapshot).units.find((u) => u.id === unitId)?.itemIds);
+    const docs = snapshot.pages.filter((p) => p.documents.some((d) => unitItems.has(d)));
+    const pageTexts = await Promise.all(
+      docs.map(async (p): Promise<PageText> => {
+        try {
+          return { id: p.id, ...(await this.d.page(p.id)) };
+        } catch (err) {
+          return { id: p.id, error: err instanceof Error ? err.message : String(err) };
+        }
+      }),
+    );
     const { input, citations } = briefInputFrom(
       snapshot,
       unitId,
       await this.d.description(row.key),
+      pageTexts,
     );
     const hash = sourcesHash(input);
     const cached = await this.d.briefs.byHash(project.id, unitId, hash);

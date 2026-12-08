@@ -1,0 +1,30 @@
+{
+  "provenance": "synthetic: written by hand on 2026-12-08 from the Northwind fixture's comments and the seeded 'Retry backoff design' page, to exercise page citations (the retry cap is cited to the page's decision section, not to a comment). Replace with a live recording after the Step 4 deploy.",
+  "unit": "nw:item:billing-retries",
+  "model": "claude-sonnet-5-5",
+  "outputs": [
+    {
+      "arguments": {
+        "summary": "Billing retries retries soft-declined card payments on a backoff schedule instead of failing the invoice on the first decline. Retries are capped at 4 attempts over 72 hours, as the linked design page records.",
+        "decisions": [
+          {
+            "text": "Only soft declines (insufficient funds, issuer unavailable) are retried; hard declines such as a stolen card are never retried.",
+            "commentId": "nw:comment:billing-retries:1"
+          },
+          {
+            "text": "Card retries are capped at 4 attempts over 72 hours with exponential backoff (1h, 6h, 24h, 72h), because issuers soft-block merchants who retry the same card too often and almost nothing recovers after the fourth attempt.",
+            "commentId": "page nw:item:retry-backoff-design#3"
+          }
+        ],
+        "openQuestions": [
+          "What does the customer see between attempts? [comment nw:comment:retry-backoff-design:2]"
+        ],
+        "risks": [
+          "Finance expects a first recovery number before the holidays; it depends on the staging run."
+        ]
+      },
+      "usage": { "input_tokens": 1390, "output_tokens": 410 },
+      "costUsd": 0.0083
+    }
+  ]
+}

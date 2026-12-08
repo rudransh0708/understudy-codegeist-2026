@@ -1,19 +1,28 @@
 // Retrieval for the brief: the unit's item, its children and every comment on them, from the
-// scan's snapshot (graph first, D3). The description comes from Jira REST at brief time (it is
-// not a graph field the scan keeps). Pure.
+// scan's snapshot (graph first, D3), plus each linked Confluence page: its body (read as the
+// user at brief time, read:page:confluence) and its comments (from the scan). The description
+// comes from Jira REST at brief time (it is not a graph field the scan keeps). Pure.
 import { buildUnits } from '../engine/scope';
 import type { Snapshot } from '../engine/types';
+import { adfBlocks } from '../adapters/adf';
 import type { BriefInput } from './brief';
+
+/** A linked page's body as fetched for the brief, or why it could not be read. */
+export type PageText = { id: string; title: string; adf: unknown } | { id: string; error: string };
 
 const STATUS = { todo: 'to do', in_progress: 'in progress', done: 'done' } as const;
 
-/** Where a citation points: the comment's item key, for /browse/KEY?focusedCommentId=ID. */
+/**
+ * Where a citation points: a Jira comment's item key (/browse/KEY?focusedCommentId=ID), or
+ * "page:<pageId>" for a page section or a page comment.
+ */
 export type CitationTargets = Record<string, string>;
 
 export function briefInputFrom(
   s: Snapshot,
   unitId: string,
   description: string,
+  pageTexts: readonly PageText[] = [],
 ): { input: BriefInput; citations: CitationTargets } {
   const { units } = buildUnits(s);
   const unit = units.find((u) => u.id === unitId);
@@ -32,10 +41,21 @@ export function briefInputFrom(
     .filter((w): w is NonNullable<typeof w> => !!w)
     .sort((a, b) => keyOf(a.id).localeCompare(keyOf(b.id), undefined, { numeric: true }));
   const inUnit = new Set(unit.itemIds);
-  const comments = s.comments
-    .filter((c) => inUnit.has(c.targetId))
-    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   const docs = s.pages.filter((p) => p.documents.some((d) => inUnit.has(d)));
+  const pageTitle = new Map(docs.map((p) => [p.id, p.title]));
+  // Comments on the item, its children and its linked pages.
+  const comments = s.comments
+    .filter((c) => inUnit.has(c.targetId) || pageTitle.has(c.targetId))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  const fetched = new Map(pageTexts.map((p) => [p.id, p]));
+  const pages = docs.flatMap((p) => {
+    const t = fetched.get(p.id);
+    if (!t || 'error' in t) return [];
+    const blocks = adfBlocks(t.adf).map((text, i) => ({ id: `${p.id}#${i + 1}`, text }));
+    return blocks.length ? [{ id: p.id, title: p.title, blocks }] : [];
+  });
+  const read = new Set(pages.map((p) => p.id));
+  const where = (id: string) => (pageTitle.has(id) ? `'${pageTitle.get(id)}'` : keyOf(id));
   return {
     input: {
       item: {
@@ -56,15 +76,26 @@ export function briefInputFrom(
       }),
       comments: comments.map((c) => ({
         id: c.id,
-        itemKey: keyOf(c.targetId),
+        itemKey: where(c.targetId),
         author: names.get(c.authorId) ?? 'someone',
         text: c.text,
       })),
-      // Page content needs read:page:confluence, which joins Step 4's single major upgrade.
-      missing: docs.map(
-        (p) => `the linked Confluence page '${p.title}' (page content arrives in Step 4)`,
-      ),
+      pages,
+      // Stated by the app, never left to the model: a page that could not be read.
+      missing: docs
+        .filter((p) => !read.has(p.id))
+        .map((p) => {
+          const t = fetched.get(p.id);
+          const why = t && 'error' in t ? t.error : 'not fetched';
+          return `the linked Confluence page '${p.title}' (could not be read: ${why})`;
+        }),
     },
-    citations: Object.fromEntries(comments.map((c) => [c.id, keyOf(c.targetId)])),
+    citations: Object.fromEntries([
+      ...comments.map((c) => [
+        c.id,
+        pageTitle.has(c.targetId) ? `page:${c.targetId}` : keyOf(c.targetId),
+      ]),
+      ...pages.flatMap((p) => p.blocks.map((b) => [b.id, `page:${p.id}`])),
+    ]),
   };
 }

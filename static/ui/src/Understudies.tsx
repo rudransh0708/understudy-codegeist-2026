@@ -69,6 +69,16 @@ function BeforeAfter({ item }: { item: PickView['item'] }) {
 }
 
 /** Text with "[comment 84921]" markers turned into links to the comment, like decisions. */
+/**
+ * What a citation is, from its target: "PAY-3 comment", "page" (a section of a linked page,
+ * id "<pageId>#<n>") or "page comment".
+ */
+export function citeLabel(id: string, target: string | undefined): string {
+  if (!target) return 'comment';
+  if (target.startsWith('page:')) return id.includes('#') ? 'page' : 'page comment';
+  return `${target} comment`;
+}
+
 function Cited({
   text,
   citations,
@@ -87,12 +97,12 @@ function Cited({
           <Text key={i}>{p.text}</Text>
         ) : citations[p.id] ? (
           <Button key={i} spacing="compact" appearance="subtle" onClick={() => cite(p.id)}>
-            {citations[p.id]} comment
+            {citeLabel(p.id, citations[p.id])}
           </Button>
         ) : (
           // An id the brief's sources don't hold is shown as plain text, never as a link.
           <Text key={i} color="color.text.subtle">
-            (comment {p.id})
+            ({p.id.includes('#') ? 'page' : 'comment'} {p.id})
           </Text>
         ),
       )}
@@ -103,10 +113,15 @@ function Cited({
 function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
   const [showRaw, setShowRaw] = useState(false);
   const cite = (id: string) => {
-    const key = brief.citations[id];
+    const target = brief.citations[id];
     // Relative URLs open without a prompt (router docs):
     // https://developer.atlassian.com/platform/forge/apis-reference/ui-api-bridge/router/
-    if (key) void router.open(`/browse/${key}?focusedCommentId=${encodeURIComponent(id)}`);
+    if (!target) return;
+    if (target.startsWith('page:'))
+      void router.open(
+        `/wiki/pages/viewpage.action?pageId=${encodeURIComponent(target.slice('page:'.length))}`,
+      );
+    else void router.open(`/browse/${target}?focusedCommentId=${encodeURIComponent(id)}`);
   };
   const b = brief.brief;
   return (
@@ -128,13 +143,13 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
           <Stack space="space.075">
             <Text weight="bold">Decisions & why</Text>
             {b.decisions.length === 0 && (
-              <Text color="color.text.subtle">None found in the comments.</Text>
+              <Text color="color.text.subtle">None found in the comments or linked pages.</Text>
             )}
             {b.decisions.map((d) => (
               <Inline key={d.commentId + d.text} space="space.100" alignBlock="start">
                 <Text>• {d.text}</Text>
                 <Button spacing="compact" appearance="subtle" onClick={() => cite(d.commentId)}>
-                  {brief.citations[d.commentId] ?? 'comment'} comment
+                  {citeLabel(d.commentId, brief.citations[d.commentId])}
                 </Button>
               </Inline>
             ))}

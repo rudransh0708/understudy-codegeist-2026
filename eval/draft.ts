@@ -6,14 +6,21 @@ import { allScores, type TeamReport } from '../src/engine/analyze';
 import { picksForReport } from '../src/engine/pick';
 import type { EngineSettings } from '../src/engine/settings';
 import type { Snapshot } from '../src/engine/types';
-import { generateBrief, MIN_OVERLAP, overlap } from '../src/llm/brief';
+import { generateBrief, MIN_OVERLAP, overlap, sourcesOf } from '../src/llm/brief';
 import { recordedModel, type Recording } from '../src/llm/recorded-model';
 import { briefInputFrom } from '../src/llm/retrieve';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from '../tests/helpers/memory-handover';
+import { northwindPage, northwindPages } from '../tests/helpers/northwind-pages';
 import { MemoryStore } from '../tests/helpers/memory-store';
 import type { Check } from './score';
 
-export const DRAFT_THRESHOLDS = { citations: 1, missingNoted: 1, briefs: 1, idempotency: 1 };
+export const DRAFT_THRESHOLDS = {
+  citations: 1,
+  missingNoted: 1,
+  briefs: 1,
+  idempotency: 1,
+  retryCapFromPage: 1,
+};
 const DIR = 'tests/fixtures/briefs';
 
 export interface BriefCase {
@@ -23,6 +30,10 @@ export interface BriefCase {
   proposed: number;
   shown: number;
   shownVerified: number;
+  /** Shown decisions that cite a section of a linked page. */
+  pageCited: number;
+  /** A shown, verified decision states the retry cap ("4 attempts") and cites a page section. */
+  capFromPage: boolean;
   dropped: string[];
   /** The shown brief states every missing source (null: nothing was missing). */
   missingNoted: boolean | null;
@@ -59,14 +70,20 @@ async function briefCases(teams: Record<string, { snap: Snapshot }>): Promise<Br
       t.snap.workItems.some((w) => w.id === rec.unit),
     )?.snap;
     if (!snap) throw new Error(`${f}: ${rec.unit} is not in the fixture`);
-    const { input } = briefInputFrom(snap, rec.unit, '');
+    // Linked pages as the seed wrote them: the brief reads them since the Step 4 scopes.
+    const { input } = briefInputFrom(
+      snap,
+      rec.unit,
+      '',
+      northwindPages(snap.pages.map((p) => p.id)),
+    );
     const r = await generateBrief(recordedModel(rec), input);
-    const comments = new Map(input.comments.map((c) => [c.id, c.text]));
+    const sources = sourcesOf(input);
     const shown = r.brief?.decisions ?? [];
     // Re-verified here, independently of the verifier that chose them.
     const verified = shown.filter((d) => {
-      const c = comments.get(d.commentId);
-      return c !== undefined && overlap(d.text, c) >= MIN_OVERLAP;
+      const c = sources.get(d.commentId);
+      return c !== undefined && overlap(d.text, c.text) >= MIN_OVERLAP;
     });
     const text = r.brief
       ? [r.brief.summary, ...r.brief.openQuestions, ...r.brief.risks].join(' ').toLowerCase()
@@ -79,6 +96,10 @@ async function briefCases(teams: Record<string, { snap: Snapshot }>): Promise<Br
       proposed: r.attempts.reduce((n, a) => n + a.dropped.length, 0) + shown.length,
       shown: shown.length,
       shownVerified: verified.length,
+      pageCited: shown.filter((d) => sources.get(d.commentId)?.kind === 'page').length,
+      capFromPage: verified.some(
+        (d) => sources.get(d.commentId)?.kind === 'page' && /\b(4|four) attempts\b/i.test(d.text),
+      ),
       dropped: r.attempts.flatMap((a) => a.dropped.map((d) => d.why)),
       missingNoted: input.missing.length
         ? input.missing.every((m) => r.brief?.notIncluded.includes(m) ?? false)
@@ -122,6 +143,7 @@ async function writeCases(
     briefs: new MemoryBriefs(),
     model: () => Promise.reject(new Error('no model in the write eval')),
     description: async () => '',
+    page: async (id) => northwindPage(id),
     now: () => clock,
   });
   const unit = 'nw:item:billing-retries';
@@ -184,20 +206,29 @@ export async function evaluateDraft(
   const writes = await writeCases(payments, settings, now);
   const sum = (f: (b: BriefCase) => number) => briefs.reduce((n, b) => n + f(b), 0);
   const noted = briefs.filter((b) => b.missingNoted !== null);
+  // Recordings made with the page readable (Step 4 on): those that cite any page section.
+  const paged = briefs.filter((b) => b.unit === 'nw:item:billing-retries' && b.pageCited > 0);
   const checks = [
     check(
       'Brief citations shown that verify',
       sum((b) => b.shownVerified),
       sum((b) => b.shown),
       th.citations,
-      'Every decision shown cites a comment that exists and shares ≥ 30% of its terms.',
+      'Every decision shown cites a comment or page section that exists and shares ≥ 30% of its terms.',
+    ),
+    check(
+      'PAY-1 briefs with page sources that state the retry cap from the page',
+      paged.filter((b) => b.capFromPage).length,
+      paged.length,
+      th.retryCapFromPage,
+      'Billing retries briefs whose recording cites the linked page: the cap (4 attempts over 72 hours) is a decision cited to the page’s decision section and verified.',
     ),
     check(
       'Briefs that say what is not included',
       noted.filter((b) => b.missingNoted).length,
       noted.length,
       th.missingNoted,
-      'Stated by the app from retrieval; linked pages arrive in Step 4.',
+      'Stated by the app from retrieval: a linked page that could not be read. Linked pages are read since the Step 4 scopes.',
     ),
     check(
       'Recordings that yield a brief',

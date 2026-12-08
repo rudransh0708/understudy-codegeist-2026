@@ -5,7 +5,7 @@
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { randomUUID } from 'node:crypto';
-import { issueBasics, liveSource } from '../adapters/forge';
+import { issueBasics, liveSource, pageBody } from '../adapters/forge';
 import type { ConsentState } from '../engine/pick';
 import { forgeBriefModel } from '../llm/forge-model';
 import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
@@ -56,6 +56,7 @@ export const handover = () =>
     briefs: new SqlBriefStore(),
     model: () => forgeBriefModel(),
     description: async (key) => (await issueBasics(key)).description,
+    page: pageBody,
     now: () => new Date(),
   });
 

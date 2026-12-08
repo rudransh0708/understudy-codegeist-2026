@@ -381,6 +381,16 @@ export function fakeRest(opts: FakeOptions = {}): RestApi & { calls: string[] } 
             .map((c) => ({
               id: c.id,
               version: { authorId: accountOf(c.authorId), createdAt: commentAt(c) },
+              // As Confluence returns it with body-format=atlas_doc_format: ADF as a JSON string.
+              body: {
+                atlas_doc_format: {
+                  value: JSON.stringify({
+                    type: 'doc',
+                    version: 1,
+                    content: [{ type: 'paragraph', content: [{ type: 'text', text: c.text }] }],
+                  }),
+                },
+              },
             })),
         },
       };

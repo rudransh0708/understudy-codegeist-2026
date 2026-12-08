@@ -3,8 +3,7 @@
 // Jira search:   POST /rest/api/3/search/jql (read:jira-work)
 // Jira comments: GET  /rest/api/3/issue/{id}/comment (read:jira-work)
 // Confluence v2: GET  /wiki/api/v2/spaces/{id}/pages, /pages/{id}, /pages/{id}/footer-comments
-//                (read:page:confluence, read:comment:confluence: not declared yet, so these
-//                fail and the failure is logged as a fallback reason)
+//                (read:page:confluence, read:comment:confluence: the Step 4 upgrade, v6.0.0)
 import api, { route } from '@forge/api';
 import { adfToText } from './adf';
 import { RestGraphSource, type RestApi, type RestResponse } from './rest';
@@ -56,8 +55,8 @@ const forgeRest: RestApi = {
         .asUser()
         .requestConfluence(
           cursor
-            ? route`/wiki/api/v2/pages/${pageId}/footer-comments?limit=250&cursor=${cursor}`
-            : route`/wiki/api/v2/pages/${pageId}/footer-comments?limit=250`,
+            ? route`/wiki/api/v2/pages/${pageId}/footer-comments?body-format=atlas_doc_format&limit=250&cursor=${cursor}`
+            : route`/wiki/api/v2/pages/${pageId}/footer-comments?body-format=atlas_doc_format&limit=250`,
         ),
     ),
 };
@@ -88,4 +87,13 @@ export async function issueBasics(issueKey: string) {
     description: adfToText(body.fields.description).trim(),
     project: { id: body.fields.project?.id ?? '', key: body.fields.project?.key ?? '' },
   };
+}
+
+/** A Confluence page's title and body as ADF, as the user (read:page:confluence). */
+export async function pageBody(pageId: string): Promise<{ title: string; adf: unknown }> {
+  const res = await forgeRest.page(pageId);
+  if (res.status !== 200 || !res.body)
+    throw new Error(`Confluence page ${pageId}: HTTP ${res.status}`);
+  const value = res.body.body?.atlas_doc_format?.value;
+  return { title: res.body.title ?? pageId, adf: value ? (JSON.parse(value) as unknown) : null };
 }

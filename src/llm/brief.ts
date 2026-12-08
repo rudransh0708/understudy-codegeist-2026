@@ -17,7 +17,9 @@ export interface BriefInput {
   item: { key: string; title: string; status: string; due: string | null; description: string };
   children: { key: string; title: string; status: string; assignee: string | null }[];
   comments: { id: string; itemKey: string; author: string; text: string }[];
-  /** Material the brief cannot see yet, stated in the input (e.g. the design page). */
+  /** Linked Confluence pages, as citable blocks with ids "<pageId>#<n>". */
+  pages: { id: string; title: string; blocks: { id: string; text: string }[] }[];
+  /** Material the brief could not read, stated in the input (e.g. a page it had no access to). */
   missing: string[];
 }
 
@@ -29,6 +31,24 @@ export interface Brief {
   /** What the brief could not see, stated by the app from retrieval, never left to the model. */
   notIncluded: string[];
 }
+
+/**
+ * Every citable source: comments by id, page blocks by "<pageId>#<n>". The model may also
+ * write "page 123#3" or "comment 84902"; the prefix is dropped. A decision's `commentId`
+ * field holds either kind (its name predates page sources; recordings depend on it).
+ */
+export function sourcesOf(
+  input: BriefInput,
+): Map<string, { kind: 'comment' | 'page'; text: string }> {
+  return new Map<string, { kind: 'comment' | 'page'; text: string }>([
+    ...input.comments.map((c) => [c.id, { kind: 'comment' as const, text: c.text }] as const),
+    ...input.pages.flatMap((p) =>
+      p.blocks.map((b) => [b.id, { kind: 'page' as const, text: b.text }] as const),
+    ),
+  ]);
+}
+
+export const sourceId = (raw: string) => raw.trim().replace(/^(?:comment|page)\s+/i, '');
 
 export interface Dropped {
   text: string;
@@ -55,14 +75,18 @@ export const BRIEF_TOOL = {
         decisions: {
           type: 'array',
           description:
-            'Decisions made and why, each restating the one comment it comes from and citing it.',
+            'Decisions made and why, each restating the one comment or page section it comes from and citing it.',
           items: {
             type: 'object',
             additionalProperties: false,
             required: ['text', 'commentId'],
             properties: {
               text: { type: 'string' },
-              commentId: { type: 'string', description: 'The id of a comment in the input.' },
+              commentId: {
+                type: 'string',
+                description:
+                  'The id of the one source it comes from, as written in the input: a comment id, or a page section such as 123#3.',
+              },
             },
           },
         },
@@ -78,9 +102,11 @@ const SYSTEM =
   'Write in neutral third person. Never refer to yourself or to what you have or have not seen. ' +
   'If material is listed as not included, say so plainly (for example, "The linked design page ' +
   'is not included."). Each decision states what was decided and why, in the words of the ' +
-  'comment it comes from, and cites that comment id exactly as written in [comment <id>]. If ' +
-  'there are no decisions, return an empty list. Do not invent ids. Risks are concrete ways the ' +
-  'work could slip or break while its owner is away. Respond only by calling submit_brief.';
+  'comment or page section it comes from, and cites that one source by its id exactly as ' +
+  'written: [comment <id>] or [page <id>]. Decisions recorded on a linked page (limits, caps, ' +
+  'schedules) belong in the decisions too. If there are no decisions, return an empty list. Do ' +
+  'not invent ids. Risks are concrete ways the work could slip or break while its owner is ' +
+  'away. Respond only by calling submit_brief.';
 
 export function briefMessages(input: BriefInput) {
   const { item } = input;
@@ -90,6 +116,9 @@ export function briefMessages(input: BriefInput) {
   const comments = input.comments
     .map((c) => `[comment ${c.id}] on ${c.itemKey} by ${c.author}: ${c.text.trim()}`)
     .join('\n');
+  const pages = input.pages
+    .map((p) => p.blocks.map((b) => `[page ${b.id}] in '${p.title}': ${b.text}`).join('\n'))
+    .join('\n');
   const user = [
     `Work item ${item.key}: ${item.title} (${item.status}${item.due ? `, due ${item.due}` : ''})`,
     '',
@@ -98,6 +127,7 @@ export function briefMessages(input: BriefInput) {
     `Child items:\n${children || '(none)'}`,
     '',
     `Comments:\n${comments || '(none)'}`,
+    ...(pages ? ['', `Linked pages:\n${pages}`] : []),
     ...(input.missing.length ? ['', `Not included: ${input.missing.join('; ')}`] : []),
   ].join('\n');
   return [
@@ -163,19 +193,20 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
   if (extra.length) errors.push(`unexpected fields: ${extra.join(', ')}`);
   if (errors.length) return { ok: false, errors, dropped: [], citations: 0 };
 
-  const comments = new Map(input.comments.map((c) => [c.id, c]));
+  const sources = sourcesOf(input);
   const kept: { text: string; commentId: string }[] = [];
   const dropped: Dropped[] = [];
   for (const d of v.decisions ?? []) {
     const text = typeof d?.text === 'string' ? d.text.trim() : '';
-    const commentId = typeof d?.commentId === 'string' ? d.commentId : '';
-    const cited = comments.get(commentId);
+    const commentId = sourceId(typeof d?.commentId === 'string' ? d.commentId : '');
+    const cited = sources.get(commentId);
+    const label = `${cited?.kind ?? (commentId.includes('#') ? 'page' : 'comment')} ${commentId || '(none)'}`;
     const why = !text
       ? 'empty decision text'
       : !cited
-        ? `comment ${commentId || '(none)'} is not in the input`
+        ? `${label} is not in the input`
         : overlap(text, cited.text) < MIN_OVERLAP
-          ? `shares ${Math.round(overlap(text, cited.text) * 100)}% of its terms with comment ${commentId} (needs ${MIN_OVERLAP * 100}%)`
+          ? `shares ${Math.round(overlap(text, cited.text) * 100)}% of its terms with ${label} (needs ${MIN_OVERLAP * 100}%)`
           : null;
     if (why) dropped.push({ text, commentId, why });
     else kept.push({ text, commentId });

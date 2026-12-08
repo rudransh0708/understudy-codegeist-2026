@@ -7,6 +7,10 @@ import type { BriefModel } from '../src/llm/brief';
 import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
 import { MemoryStore } from './helpers/memory-store';
+import { northwindPage } from './helpers/northwind-pages';
+
+/** The fake site's page id → the fixture's, for the seeded page bodies. */
+const fixturePage = new Map([...fakeIds.pageIds].map(([fixture, fake]) => [fake, fixture]));
 
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
 const LEAD = 'acc-omar';
@@ -30,8 +34,7 @@ function echoModel(): BriefModel & { calls: number } {
     async call(messages: { content: string }[]) {
       m.calls += 1;
       const line = (messages[1]?.content ?? '').split('\n').find((l) => l.startsWith('[comment '));
-      const [, id, text] =
-        /^\[comment ([^\]]+)\] on \S+(?: \S+)* by [^:]+: (.*)$/.exec(line ?? '') ?? [];
+      const [, id, text] = /^\[comment ([^\]]+)\] on .+? by [^:]+: (.*)$/.exec(line ?? '') ?? [];
       return {
         arguments: {
           summary: 'A summary in neutral third person.',
@@ -77,6 +80,7 @@ async function setup() {
     briefs,
     model: async () => model,
     description: async (key) => `Description of ${key}.`,
+    page: async (id) => northwindPage(fixturePage.get(id) ?? id),
     now: clock,
   });
   const scan = async () => {
@@ -194,12 +198,56 @@ describe('PICK, consent and the one write (service)', () => {
     expect(first.cached).toBe(false);
     expect(first.brief?.decisions).toHaveLength(1);
     const cited = first.brief?.decisions[0]?.commentId ?? '';
-    expect(first.citations[cited]).toMatch(/^PAY-\d+$/);
+    // A Jira comment links to its item; a page comment to its page.
+    expect(first.citations[cited]).toMatch(/^(PAY-\d+|page:\d+)$/);
+    // The linked page was read as the viewer, so nothing is listed as not included.
+    expect(first.brief?.notIncluded).toEqual([]);
     expect(first).toMatchObject({ costUsd: 0.006, inputTokens: 1000, attempts: 1 });
     const again = await handover.brief(LEAD, PAY, unit);
     expect(again.cached).toBe(true);
     expect(model.calls).toBe(1);
     expect((await handover.view(LEAD, PAY, unit)).brief?.id).toBe(first.id);
+  });
+
+  it('cites the linked page’s decision: the retry cap, verified like a comment', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    // A model that cites the page section stating the cap, the way the prompt asks.
+    const pageModel: BriefModel = {
+      model: 'claude-sonnet-5-5',
+      async call(messages) {
+        const line =
+          (messages[1]?.content ?? '').split('\n').find((l) => /^\[page \S+\].*Cap card/.test(l)) ??
+          '';
+        const id = /^\[page (\S+)\]/.exec(line)?.[1] ?? '';
+        return {
+          arguments: {
+            summary: 'Billing retries retries soft declines on a backoff schedule.',
+            decisions: [
+              {
+                text: 'Cap card retries at 4 attempts over 72 hours with exponential backoff, because issuers soft-block merchants who retry too often.',
+                commentId: `page ${id}`,
+              },
+            ],
+            openQuestions: [`Is the 72-hour window final? [page ${id}]`],
+            risks: [],
+          },
+          usage: { input_tokens: 1200, output_tokens: 300 },
+          costUsd: 0.006,
+        };
+      },
+    };
+    const svc = new HandoverService({
+      ...(handover as unknown as { d: object }).d,
+      model: async () => pageModel,
+    } as never);
+    const b = await svc.brief(LEAD, PAY, unit);
+    const d = b.brief?.decisions[0];
+    expect(d?.text).toMatch(/Cap card retries at 4 attempts/);
+    expect(d?.commentId).toMatch(/^\d+#\d+$/);
+    expect(b.citations[d?.commentId ?? '']).toMatch(/^page:\d+$/);
+    expect(b.dropped).toEqual([]);
   });
 
   it('creates the handover plan once a day; the duplicate says "already done"', async () => {

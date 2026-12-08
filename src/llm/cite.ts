@@ -1,16 +1,17 @@
 // Splits brief text on comment markers, so the UI can link each one to its comment. The model
 // writes the form the prompt shows ("[comment 84921]") but also lists several in one bracket
 // ("[comment 84903, comment 84904]", live 8 Dec). Pure: shared by the UI and tests.
+// Page sections are cited the same way: "[page 123#3]".
 export type CitedPart = { kind: 'text'; text: string } | { kind: 'cite'; id: string };
 
-const MARKER = /\[comments? ([^\]]+)\]/g;
-const ID = /^[\w:.-]+$/;
+const MARKER = /\[(?:comments?|pages?) ([^\]]+)\]/g;
+const ID = /^[\w:.#-]+$/;
 
 /** "84903, comment 84904" → ['84903', '84904']; null if anything in it isn't an id. */
 function idsIn(inner: string): string[] | null {
   const ids = inner
     .split(/\s*(?:,|;|\band\b)\s*/)
-    .map((s) => s.replace(/^comments?\s+/, '').trim())
+    .map((s) => s.replace(/^(?:comments?|pages?)\s+/, '').trim())
     .filter(Boolean);
   return ids.length && ids.every((id) => ID.test(id)) ? ids : null;
 }

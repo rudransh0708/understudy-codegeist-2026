@@ -30,7 +30,7 @@ import type {
   StatusCategory,
   WorkItem,
 } from '../engine/types';
-import { linkedIssueKeys } from './adf';
+import { adfToText, linkedIssueKeys } from './adf';
 import { BudgetExhausted, Meter } from './meter';
 
 export interface RestResponse<T> {
@@ -184,6 +184,16 @@ export function mapIssue(i: JiraIssueJson, spaceId: string): WorkItem {
   };
 }
 
+/** Plain text from an ADF JSON string; a body that isn't JSON is kept as it is. */
+export function adfValueText(value: string | undefined): string {
+  if (!value) return '';
+  try {
+    return adfToText(JSON.parse(value) as unknown).trim();
+  } catch {
+    return value;
+  }
+}
+
 export class RestGraphSource implements GraphSource {
   readonly source = 'rest' as const;
 
@@ -329,7 +339,8 @@ export class RestGraphSource implements GraphSource {
             id: c.id,
             targetId: pageId,
             authorId: c.version.authorId,
-            text: c.body?.atlas_doc_format?.value ?? '',
+            // The body is ADF as a JSON string (body-format=atlas_doc_format).
+            text: adfValueText(c.body?.atlas_doc_format?.value),
             at: c.version.createdAt ?? '',
             source: 'rest',
           });

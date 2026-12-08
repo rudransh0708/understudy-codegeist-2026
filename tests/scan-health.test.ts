@@ -93,6 +93,7 @@ function site() {
     briefs: new MemoryBriefs(),
     model: () => Promise.reject(new Error('unused')),
     description: async () => '',
+    page: () => Promise.reject(new Error('no pages in this test')),
     now: () => now,
   });
   const scan = async () => {
