@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { isAbsent, issueKeyOf, parseAbsent } from '../src/actions/inputs';
+import {
+  absenceAnswer,
+  dayOf,
+  isAbsent,
+  issueKeyOf,
+  parseAbsent,
+  parsePeople,
+  projectKeyOf,
+  sourceOf,
+} from '../src/actions/inputs';
+import { analyzeTeam } from '../src/engine/analyze';
+import { simulateAbsence } from '../src/engine/absence';
+import { DEFAULT_SETTINGS } from '../src/engine/settings';
+import { northwind } from './helpers/build';
+
+const scan = {
+  scoredOn: '2026-12-03',
+  sources: '183 signals: 134 graph · 49 REST',
+  graphShare: 0.73,
+  degraded: false,
+  why: null,
+  degradedRun: null,
+};
 
 describe('Rovo action inputs', () => {
   it('takes a valid issue key from the input, else from the page', () => {
@@ -18,5 +40,45 @@ describe('Rovo action inputs', () => {
     expect(isAbsent('Sam Okafor', ['sam'])).toBe(true);
     expect(isAbsent('Samira', ['sam'])).toBe(false);
     expect(parseAbsent(undefined)).toEqual([]);
+  });
+
+  it('reads simulate_absence inputs: project, people, dates', () => {
+    expect(projectKeyOf({ projectKey: ' pay ' })).toBe('PAY');
+    expect(projectKeyOf({ context: { jira: { issueKey: 'PAY-3' } } })).toBe('PAY');
+    expect(projectKeyOf({ projectKey: 'PAY; x' })).toBeUndefined();
+    expect(parsePeople('Priya, Sam Okafor and Ali')).toEqual(['Priya', 'Sam Okafor', 'Ali']);
+    expect(dayOf('2026-12-15', 'from')).toBe('2026-12-15');
+    expect(dayOf(undefined, 'from')).toBeUndefined();
+    expect(() => dayOf('15 Dec', 'from')).toThrow(/YYYY-MM-DD/);
+    expect(() => dayOf('2026-13-45', 'to')).toThrow(/YYYY-MM-DD/);
+  });
+
+  it('answers what stalls with keys, backups and the scan it came from', async () => {
+    const snap = await northwind('nw:team:payments');
+    const report = analyzeTeam(snap, DEFAULT_SETTINGS);
+    const r = simulateAbsence(
+      snap,
+      report,
+      { out: ['nw:person:priya'], from: '2026-12-15', to: '2026-12-31' },
+      { settings: DEFAULT_SETTINGS, now: '2026-12-03T12:00:00Z' },
+    );
+    const a = absenceAnswer({ ...r, sample: false, scan, members: [] }, 'PAY');
+    expect(a.headline).toMatch(/^If Priya is out 15 Dec–31 Dec, 2 items stall/);
+    expect(a.stalled[0]).toMatchObject({
+      knownOnlyBy: ['Priya'],
+      backup: { name: 'Sam', consent: 'not asked', otherTeam: false },
+    });
+    expect(a.stalled[0]?.fragility).toMatch(/^high \(F \d\.\d\d\)$/);
+    expect(a.source).toMatch(/^Your Understudy scan of PAY scored 2026-12-03/);
+    // No scores of people: the backup carries a reason, never a number.
+    expect(JSON.stringify(a.stalled.map((s) => s.backup))).not.toMatch(/score/);
+  });
+
+  it('says when the scan is stale', () => {
+    const view = { sample: false, scan };
+    expect(sourceOf(view, 'PAY', new Date('2026-12-08T12:00:00Z'))).not.toMatch(/Stale/);
+    expect(sourceOf(view, 'PAY', new Date('2026-12-20T12:00:00Z'))).toMatch(
+      /Stale: scored 17 days ago; rescan/,
+    );
   });
 });

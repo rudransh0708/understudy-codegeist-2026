@@ -1,0 +1,43 @@
+---
+name: understudy-absence-planning
+description: Plan for someone being out using Understudy's scan of a Jira project. Answers what work stalls if people are out between two dates, and who could cover a work item, with reasons and consent. Read-only.
+allowed-tools: get_backup_for_item simulate_absence
+---
+
+# Absence planning with Understudy
+
+Understudy scores **work**, never people: it finds work items that only one person really
+understands, and suggests a backup ("understudy") for each from the Teamwork Graph. Both tools
+read the user's own last good scan; neither writes anything.
+
+## What stalls if someone is out
+
+Use `simulate_absence` when the user asks what happens if people are out, for example "What
+stalls if Priya is out 15–31 Dec?".
+
+- `people`: the names as the user gave them, comma separated ("Priya, Sam").
+- `from`, `to`: the first and last day out as YYYY-MM-DD. Convert dates the user gives in words;
+  if the year is not given, use the next occurrence. Leave both empty only if the user gave no
+  dates (the tool then uses its default window and says which).
+- `projectKey`: only if the user names a project or the tool asks for one.
+
+Answer with the `headline` first, then each item in `stalled` by its key and title, with who
+knows it, any `dueInWindow` dates, and its `backup` (name, reason as given, consent). Mention
+`goalsAtRisk` if present. If `backup` is null, give `noSafeBackup` as written.
+
+## Who covers one work item
+
+Use `get_backup_for_item` with the issue key (for example PAY-1). If the user says who is out,
+pass their first names in `absent`. Name the top understudy with the reason exactly as given,
+then the others with their open items and consent state.
+
+## Always
+
+- Cite items by key. Never guess a key, a person, a date or a reason that is not in a result.
+- Never rank or judge people; show reasons and consent states as given, not scores.
+- Start with the `source` field's warning when it says the scan is degraded or stale, and say
+  where the answer comes from.
+- If a result has `error`, show it and suggest the fix it names (for example, scan the project
+  in Understudy first).
+- To create a handover plan, the user must ask explicitly; that is a separate action with its
+  own confirmation and is not part of this skill.

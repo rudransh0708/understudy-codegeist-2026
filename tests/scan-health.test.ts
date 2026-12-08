@@ -134,7 +134,7 @@ describe('a degraded scan never shows fake progress', () => {
     const unit = await s.handover.unitFor(LEAD, PAY, 'PAY-1');
     const view = await s.handover.view(LEAD, PAY, unit);
     expect(view.scan.degradedRun?.why).toMatch(/failed/);
-    expect(sourceOf(view, 'PAY')).toMatch(
+    expect(sourceOf(view, 'PAY', new Date(`${view.scan.scoredOn}T12:00:00Z`))).toMatch(
       /from the Teamwork Graph, read as you\)\. A later scan on 2026-12-08 was degraded .* and was not used\.$/,
     );
 
@@ -155,7 +155,7 @@ describe('a degraded scan never shows fake progress', () => {
     const unit = allScores(r.report ?? { ranked: [] }).find((x) => x.key === 'PAY-1')?.id ?? '';
     const view = await s.handover.view(LEAD, PAY, unit);
     expect(view.scan.degraded).toBe(true);
-    expect(sourceOf(view, 'PAY')).toMatch(
+    expect(sourceOf(view, 'PAY', new Date(`${view.scan.scoredOn}T12:00:00Z`))).toMatch(
       /0% from the Teamwork Graph.*Degraded scan: .*may be understated\.$/,
     );
 

@@ -98,26 +98,28 @@ modules:
       name: Understudy
       description: Answers "who covers this work item if someone is out?" from your Understudy scan.
       prompt: >
-        You are Understudy. You answer one kind of question: who could cover a Jira work item if
-        someone is out, for example "Who covers PAY-1 if Priya is out?".
+        You are Understudy. You answer two questions about a Jira project from the user's own
+        Understudy scan: who could cover a work item if someone is out, and what stalls if
+        people are out for some dates.
 
-        Always call get_backup_for_item with the issue key. If the user names people who are out,
-        pass their first names in `absent`. Answer only from the action's result: never guess,
-        never use other knowledge about people, and never rank or judge people beyond what the
-        result says. Name the top understudy with its reason exactly as given, then the others,
-        their open items and consent state. Say where the result comes from using the `source`
-        field as given, including any degraded-scan warning. If `noSafeBackup` is set, say it.
-        If the result has an error, show it.
+        Rules. Answer only from action results: never guess, never use other knowledge about
+        people, and never rank or judge people beyond what a result says. Cite every work item
+        by its key (for example PAY-1). Keep answers short. Always say where the answer comes
+        from using the `source` field as given: if it says the scan is degraded or stale, say so
+        first. If a result has `error` or `noSafeBackup`, show it as given.
 
-        If the user asks to create a handover plan, call create_handover_plan with the issue key
-        and the accountId of the chosen understudy from the get_backup_for_item result. Never
-        invent an accountId. If it returns "already done", say a plan already exists for that
-        person today and nothing new was written. If it returns an error, show it.
+        Use the understudy-absence-planning skill for both questions. Create a handover plan
+        only when the user explicitly asks for one.
       conversationStarters:
         - Who covers PAY-1 if Priya is out?
+        - What stalls if Priya is out 15–31 Dec?
       actions:
         - get_backup_for_item
+        - simulate_absence
         - create_handover_plan
+      # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/
+      skills:
+        - understudy-absence-planning
 
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
   action:
@@ -140,6 +142,37 @@ modules:
           type: string
           required: false
           description: First names of people who are out, comma separated, for example "Priya, Sam".
+    - key: simulate_absence
+      name: Simulate absence
+      function: understudy-rovo-absence
+      actionVerb: GET
+      description: >
+        What stalls if people are out between two dates, from the user's last good Understudy
+        scan: stalled work items by fragility, due dates and goals at risk, and each item's
+        suggested backup with consent.
+      inputs:
+        people:
+          title: People who are out
+          type: string
+          required: false
+          description: >
+            Names of the people who are out, comma separated, for example "Priya, Sam". Leave
+            empty to use the team's most critical group.
+        from:
+          title: First day out
+          type: string
+          required: false
+          description: First day of the absence as YYYY-MM-DD, for example 2026-12-15.
+        to:
+          title: Last day out
+          type: string
+          required: false
+          description: Last day of the absence as YYYY-MM-DD, for example 2026-12-31.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: The Jira project key, for example PAY. Needed only if the user has scanned several projects.
     - key: create_handover_plan
       name: Create handover plan
       function: understudy-rovo-plan
@@ -165,8 +198,22 @@ modules:
   rovo:mcp:
     - key: understudy-mcp
       name: Understudy MCP
+      # Read-only tools only: never create_handover_plan.
       tools:
         - get_backup_for_item
+        - simulate_absence
+
+  # A reusable skill other agents can use: FIND (what stalls) and PICK (who covers), read-only.
+  # No new scopes (rovo:skill adds none). Preview.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/
+  rovo:skill:
+    - key: understudy-absence-planning
+      source:
+        dir: skills/understudy-absence-planning
+      dependencies:
+        tools:
+          - get_backup_for_item
+          - simulate_absence
 
   # S10: Forge LLMs (major version). https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
   llm:
@@ -197,6 +244,8 @@ modules:
       handler: actions/rovo.getBackupForItem
     - key: understudy-rovo-plan
       handler: actions/rovo.createHandoverPlan
+    - key: understudy-rovo-absence
+      handler: actions/rovo.simulateAbsence
     - key: understudy-byline-props
       handler: app/byline.properties
 

@@ -1,10 +1,16 @@
 // Rovo action inputs come from the agent and may be wrong: pure checks, tested without Forge.
 // Also the pure parts of the answers.
-import type { PickView } from '../app/handover';
+import type { AbsenceView, PickView } from '../app/handover';
+import { STALE_AFTER_DAYS } from '../app/contract';
 export interface ActionPayload {
   issueKey?: unknown;
   backupAccountId?: unknown;
   absent?: unknown;
+  /** simulate_absence: who is out (names, comma separated) and the window (YYYY-MM-DD). */
+  people?: unknown;
+  from?: unknown;
+  to?: unknown;
+  projectKey?: unknown;
   context?: { cloudId?: string; accountId?: unknown; jira?: { issueKey?: unknown } };
 }
 export interface ActionContext {
@@ -35,7 +41,11 @@ export const isAbsent = (name: string, absent: readonly string[]) =>
   absent.some((a) => name.toLowerCase() === a || name.toLowerCase().startsWith(`${a} `));
 
 /** Where the answer came from, in the scan's own numbers: never a fixed "from the graph". */
-export function sourceOf(view: PickView, projectKey: string) {
+export function sourceOf(
+  view: Pick<PickView, 'sample' | 'scan'>,
+  projectKey: string,
+  now: Date = new Date(),
+) {
   if (view.sample)
     return 'The bundled sample team: scan the project in Understudy to see your own data.';
   const { scan } = view;
@@ -50,5 +60,69 @@ export function sourceOf(view: PickView, projectKey: string) {
   const later = scan.degradedRun
     ? ` A later scan on ${scan.degradedRun.finishedAt.slice(0, 10)} was degraded (${scan.degradedRun.why ?? 'Teamwork Graph unavailable'}) and was not used.`
     : '';
-  return head + degraded + later;
+  const age = Math.floor((now.getTime() - Date.parse(`${scan.scoredOn}T00:00:00Z`)) / 86_400_000);
+  const stale =
+    age > STALE_AFTER_DAYS
+      ? ` Stale: scored ${age} days ago; rescan in Understudy for current numbers.`
+      : '';
+  return head + degraded + later + stale;
+}
+
+const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;
+
+/** A project key input ("pay" → "PAY"), or undefined. */
+export function projectKeyOf(p: ActionPayload): string | undefined {
+  const k = typeof p.projectKey === 'string' ? p.projectKey.trim().toUpperCase() : undefined;
+  if (k && PROJECT_KEY.test(k)) return k;
+  const c = p.context?.jira?.issueKey;
+  return typeof c === 'string' && ISSUE_KEY.test(c) ? c.split('-')[0] : undefined;
+}
+
+/** "Priya, Sam and Ali" → ['Priya', 'Sam', 'Ali'], case kept (names are resolved later). */
+export const parsePeople = (v: unknown): string[] =>
+  typeof v === 'string'
+    ? v
+        .split(/[,;]| and /)
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A YYYY-MM-DD input, undefined when absent; anything else is an error the agent can fix. */
+export function dayOf(v: unknown, name: string): string | undefined {
+  if (v === undefined || v === null || v === '') return undefined;
+  if (typeof v !== 'string' || !ISO_DAY.test(v.trim()) || Number.isNaN(Date.parse(v.trim())))
+    throw new Error(`${name} must be a date as YYYY-MM-DD, for example 2026-12-15`);
+  return v.trim();
+}
+
+/** The simulate_absence answer: work and backups, never a ranking of people. */
+export function absenceAnswer(view: AbsenceView, projectKey: string) {
+  return {
+    headline: view.headline,
+    out: view.out.map((p) => p.name),
+    from: view.from,
+    to: view.to,
+    stalled: view.stalled.map((s) => ({
+      item: s.key ? `${s.key} ${s.title}` : s.title,
+      kind: s.kind,
+      fragility: `${s.label} (F ${s.F.toFixed(2)})`,
+      knownOnlyBy: s.knowers,
+      dueInWindow: s.dueInWindow.map((d) => `${d.key ?? d.title} due ${d.due}`),
+      goals: s.goals,
+      backup: s.understudy
+        ? {
+            name: s.understudy.name,
+            accountId: s.understudy.id,
+            reason: s.understudy.reason,
+            consent: s.understudy.consent ?? 'not asked',
+            otherTeam: s.crossTeam,
+          }
+        : null,
+      noSafeBackup: s.noSafeBackup,
+    })),
+    goalsAtRisk: view.goalsAtRisk.map((g) => `${g.name}: ${g.units.join(', ')}`),
+    source: sourceOf(view, projectKey),
+  };
 }

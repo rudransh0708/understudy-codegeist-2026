@@ -90,6 +90,14 @@ export async function issueBasics(issueKey: string) {
   };
 }
 
+/** A Jira project's id and key, as the user (GET project, read:jira-work). */
+export async function projectBasics(idOrKey: string): Promise<{ id: string; key: string }> {
+  const res = await api.asUser().requestJira(route`/rest/api/3/project/${idOrKey}`);
+  if (!res.ok) throw new Error(`Jira REST GET project ${idOrKey}: HTTP ${res.status}`);
+  const b = (await res.json()) as { id: string; key: string };
+  return { id: b.id, key: b.key };
+}
+
 /** A Confluence page's title and body as ADF, as the user (read:page:confluence). */
 export async function pageBody(pageId: string): Promise<{ title: string; adf: unknown }> {
   const res = await forgeRest.page(pageId);

@@ -4,7 +4,7 @@
 // Action payload/context: https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
 // S7: the invoker is payload.context.accountId, not the function context's accountId.
 import { kvs } from '@forge/kvs';
-import { issueBasics } from '../adapters/forge';
+import { issueBasics, projectBasics } from '../adapters/forge';
 import { Meter } from '../adapters/meter';
 import { fetchAll } from '../adapters/twg/connection';
 import { ari, QUERIES } from '../adapters/twg/queries';
@@ -12,9 +12,13 @@ import { twgRequest } from '../adapters/twg/request';
 import { handover } from '../app/resolver';
 import type { Candidate } from '../engine/pick';
 import {
+  absenceAnswer,
+  dayOf,
   isAbsent,
   issueKeyOf,
   parseAbsent,
+  parsePeople,
+  projectKeyOf,
   sourceOf,
   type ActionContext,
   type ActionPayload,
@@ -140,5 +144,49 @@ export async function createHandoverPlan(payload: ActionPayload) {
     };
   } catch (err) {
     return { status: 'error', error: message(err) };
+  }
+}
+
+/**
+ * simulate_absence (GET): what stalls if these people are out in this window, on the same
+ * engine and last good scan as the app's absence simulator. The project is the one named, the
+ * one in context, or the invoker's only scanned project.
+ */
+export async function simulateAbsence(payload: ActionPayload, context: ActionContext) {
+  try {
+    const viewer = invoker(payload);
+    const from = dayOf(payload.from, 'from');
+    const to = dayOf(payload.to, 'to');
+    const service = handover();
+    const key = projectKeyOf(payload);
+    let project: { id: string; key: string };
+    if (key) project = await projectBasics(key);
+    else {
+      const scanned = await service.scannedProjects(viewer);
+      if (scanned.length !== 1)
+        return {
+          error: scanned.length
+            ? 'You have scanned more than one project: give projectKey, for example PAY.'
+            : 'You have no Understudy scan yet: open the Understudy page in a Jira project and scan it.',
+        };
+      project = await projectBasics(scanned[0] as string);
+    }
+    const view = await service.simulate(viewer, project, {
+      people: parsePeople(payload.people),
+      from,
+      to,
+    });
+    // The S7 live read, on the first stalled Jira item: proves the graph answers as the invoker.
+    const first = view.stalled.find((s) => s.key)?.key;
+    const cloudId = cloudIdOf(payload, context);
+    return {
+      ...absenceAnswer(view, project.key),
+      liveCheck:
+        cloudId && first
+          ? await liveCheck(cloudId, (await issueBasics(first)).id)
+          : { graph: cloudId ? 'nothing stalls: no item to read' : 'no cloudId' },
+    };
+  } catch (err) {
+    return { error: `Could not simulate the absence: ${message(err)}` };
   }
 }

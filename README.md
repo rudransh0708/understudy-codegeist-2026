@@ -139,15 +139,17 @@ answered with their own signed-in account; no one else can answer it).
 $0.01 a brief, the cost shown each time):
 
 1. **Retrieve:** the item, its child items and every comment on them from the scan, plus the
-   description from Jira. Linked Confluence pages arrive with the Step 4 scopes; until then the
-   brief states "Not included: the linked Confluence page …", set by the app, not the model.
+   description from Jira, and each linked Confluence page, read as you at brief time and split
+   into citable sections (paragraphs, decisions, list items), with its comments. A page you
+   can't read is listed as "Not included: the linked Confluence page … (could not be read: …)",
+   set by the app, not the model.
 2. **Generate:** one forced tool call with a strict schema: summary, decisions (each with the
-   comment id it comes from), open questions and risks, in neutral third person.
-3. **Verify:** a decision is shown only if its comment exists and shares at least 30% of the
-   decision's content words. Others are dropped and listed with the reason. A wrong shape, or
-   every citation failing, earns one retry.
+   comment id or page section it comes from), open questions and risks, in neutral third person.
+3. **Verify:** a decision is shown only if its source exists and shares at least 30% of the
+   decision's content words, for page sections exactly as for comments. Others are dropped and
+   listed with the reason. A wrong shape, or every citation failing, earns one retry.
 
-Each decision links to its comment in Jira. A brief is stored with a hash of its sources and is
+Each decision links to its source: a comment in Jira, or the Confluence page. A brief is stored with a hash of its sources and is
 only regenerated when they change. CI replays recorded outputs and never calls the live LLM.
 
 ### The one write
@@ -257,8 +259,12 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
     content, `read:comment:confluence` for page comments); needs admin consent
   - issue panel and Confluence byline badge
-  - Rovo `simulate_absence` action and a reusable `rovo:skill` other agents can call
-  - `rovo:mcp` read-only tools
+  - Rovo `simulate_absence` action and a reusable `rovo:skill` (`understudy-absence-planning`,
+    in `skills/`) other agents can use, depending on `get_backup_for_item` and
+    `simulate_absence`
+  - `rovo:mcp` read-only tools: `get_backup_for_item`, `simulate_absence`
+  - briefs cite the linked Confluence page; the plan becomes one Jira item (child task,
+    sub-task or comment), idempotent, with Retry
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -373,7 +379,8 @@ CI runs lint, typecheck and tests on every push.
 ```
 manifest.yml      Forge manifest
 src/engine/       graph snapshot types (graph.ts); scoring, bus factor, PageRank later
-src/actions/      Rovo / MCP action handlers (empty)
+src/actions/      Rovo / MCP action handlers
+skills/           rovo:skill sources (SKILL.md)
 src/scan/         scheduled scan + async consumers (empty)
 src/llm/          retrieval, brief generation, citation check (empty)
 src/adapters/     GraphSource adapters: Teamwork Graph, REST, fixture

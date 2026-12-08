@@ -408,6 +408,11 @@ export class HandoverService {
   }
 
   /** The byline for a Confluence page: found in any of the viewer's own scans. */
+  /** The projects this viewer has a real (non-sample) scan of, by id. */
+  scannedProjects(viewer: string): Promise<string[]> {
+    return this.d.scans.projectsOf(viewer);
+  }
+
   async pageBadge(viewer: string, pageId: string): Promise<PageBadge> {
     const none: PageBadge = {
       known: false,
