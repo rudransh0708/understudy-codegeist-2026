@@ -7,7 +7,7 @@ import { kvs } from '@forge/kvs';
 import { sql } from '@forge/sql';
 import type { ItemScore } from '../engine/analyze';
 import type { Discovery } from '../engine/ports';
-import type { ScanKey, ScanState, ScanStore, StoredReport } from '../scan/job';
+import type { DegradedRun, ScanKey, ScanState, ScanStore, StoredReport } from '../scan/job';
 import type { DetailRow } from '../scan/split';
 import { ensureSchema } from './migrations';
 
@@ -111,7 +111,8 @@ export class ForgeScanStore implements ScanStore {
         summary.meta.fetchedAt,
         r.sample,
         r.reused,
-        JSON.stringify(summary),
+        // A degraded run rides in the same JSON body: no schema change.
+        JSON.stringify(r.degradedRun ? { ...summary, degradedRun: r.degradedRun } : summary),
       )
       .execute();
     await sql
@@ -155,12 +156,16 @@ export class ForgeScanStore implements ScanStore {
       )
       .bindParams(k.viewer, k.projectId)
       .execute();
+    const { degradedRun, ...summary } = JSON.parse(row.body) as Summary & {
+      degradedRun?: DegradedRun;
+    };
     return {
       scanId: row.scan_id,
       sample: Boolean(Number(row.sample)),
       reused: Number(row.reused),
+      ...(degradedRun && { degradedRun }),
       report: {
-        ...withKinds(JSON.parse(row.body) as Summary),
+        ...withKinds(summary as Summary),
         ranked: items.rows.map((x) => withDocs(JSON.parse(x.body) as ItemScore)),
       },
     };

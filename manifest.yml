@@ -70,8 +70,9 @@ modules:
         pass their first names in `absent`. Answer only from the action's result: never guess,
         never use other knowledge about people, and never rank or judge people beyond what the
         result says. Name the top understudy with its reason exactly as given, then the others,
-        their open items and consent state. Say the result comes from the user's last Understudy
-        scan. If `noSafeBackup` is set, say it. If the result has an error, show it.
+        their open items and consent state. Say where the result comes from using the `source`
+        field as given, including any degraded-scan warning. If `noSafeBackup` is set, say it.
+        If the result has an error, show it.
 
         If the user asks to create a handover plan, call create_handover_plan with the issue key
         and the accountId of the chosen understudy from the get_backup_for_item result. Never

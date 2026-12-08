@@ -1,6 +1,7 @@
 // What the resolver does, with storage and the graph source injected so it runs in tests.
 import type { Consent } from '../engine/pick';
 import { withDefaults } from '../engine/settings';
+import { scanHealth, withoutBefore } from '../scan/health';
 import type { GraphSource } from '../engine/ports';
 import { progressOf, scanBatch, startScan, type ScanKey, type ScanStore } from '../scan/job';
 import { staleSince, type Results } from './contract';
@@ -70,9 +71,12 @@ export class Service {
       this.settings(project.id),
     ]);
     const shown = own ?? (await this.sample());
+    const health = own ? scanHealth(own.report.meta) : null;
     return {
       project,
-      report: shown?.report ?? null,
+      report: shown ? (health?.degraded ? withoutBefore(shown.report) : shown.report) : null,
+      health,
+      degradedRun: own?.degradedRun ?? null,
       sample: shown?.sample ?? false,
       reused: shown?.reused ?? 0,
       progress: state ? progressOf(state) : null,

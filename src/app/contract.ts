@@ -3,10 +3,20 @@
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/#type-safe-invocations
 import type { TeamReport } from '../engine/analyze';
 import type { ConsentState } from '../engine/pick';
-import type { Progress } from '../scan/job';
+import type { ScanHealth } from '../scan/health';
+import type { DegradedRun, Progress } from '../scan/job';
 import type { ConsentRecord, PickView, PlanResult, StoredBrief } from './handover';
 
-export type { ConsentRecord, ConsentState, PickView, PlanResult, Progress, StoredBrief };
+export type {
+  ConsentRecord,
+  ConsentState,
+  DegradedRun,
+  PickView,
+  PlanResult,
+  Progress,
+  ScanHealth,
+  StoredBrief,
+};
 
 /** Graph-derived scores are labelled stale this long after the scan (D1). */
 export const STALE_AFTER_DAYS = 7;
@@ -23,6 +33,10 @@ export interface Results {
   /** ISO date the scores became stale, or null while fresh. */
   staleSince: string | null;
   overloadCap: number;
+  /** The shown scan's health; a degraded scan shows a banner and no "before → after". */
+  health: ScanHealth | null;
+  /** A later degraded scan that did not replace the shown (last good) one. */
+  degradedRun: DegradedRun | null;
 }
 
 export type Defs = {

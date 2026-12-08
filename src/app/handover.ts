@@ -27,7 +27,9 @@ import {
 import { briefInputFrom } from '../llm/retrieve';
 import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
+import { scanHealth } from '../scan/health';
 import { SAMPLE_KEY } from './sample';
+import { sourcesLine } from './sources';
 
 export interface ConsentRecord extends Consent {
   projectId: string;
@@ -118,6 +120,16 @@ export interface PickView {
   sample: boolean;
   /** Why there is no pick (a low-fragility item). */
   note: string | null;
+  /** Where the shown scan's data came from, so no surface claims more graph than there was. */
+  scan: {
+    scoredOn: string;
+    sources: string;
+    graphShare: number | null;
+    degraded: boolean;
+    why: string | null;
+    /** A later scan that was degraded and kept out of the view. */
+    degradedRun: { finishedAt: string; why: string | null } | null;
+  };
 }
 
 export type PlanResult =
@@ -182,6 +194,7 @@ export class HandoverService {
     const row = HandoverService.row(r, unitId);
     const pick = row.pick ?? r.report.ranked.find((x) => x.docs.some((d) => d.id === unitId))?.pick;
     const consents = await this.consents(project.id);
+    const health = r.sample ? null : scanHealth(r.report.meta);
     const [plans, brief] = await Promise.all([
       this.d.plans.forUnit(project.id, unitId),
       this.d.briefs.latest(project.id, unitId),
@@ -195,13 +208,24 @@ export class HandoverService {
         K: row.K,
         I: row.I,
         label: row.label,
-        before: row.before,
+        // A degraded scan's drop is missing data, not cover: no "before → after".
+        before: health?.degraded ? undefined : row.before,
         knowers: row.knowers.map((k) => k.name),
       },
       pick: pick ? presentPick(pick, consents, this.d.now().toISOString()) : null,
       plans,
       brief,
       sample: r.sample,
+      scan: {
+        scoredOn: r.report.referenceDate,
+        sources: sourcesLine(r.report.meta),
+        graphShare: health?.graphShare ?? null,
+        degraded: health?.degraded ?? false,
+        why: health?.why ?? null,
+        degradedRun: r.degradedRun
+          ? { finishedAt: r.degradedRun.finishedAt, why: r.degradedRun.health.why }
+          : null,
+      },
       note: pick
         ? null
         : 'Low fragility: more than one person knows this well enough, so no backup is needed.',

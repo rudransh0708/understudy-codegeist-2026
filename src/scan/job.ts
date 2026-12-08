@@ -17,7 +17,9 @@ import {
   emptyLog,
 } from '../engine/ports';
 import type { EngineSettings } from '../engine/settings';
+import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
+import { scanHealth, type ScanHealth } from './health';
 import { rowsToDetails, splitDetails, type DetailRow } from './split';
 
 /** One cache per viewer and project: a scan only shows what its viewer could see (D1). */
@@ -51,6 +53,15 @@ export interface StoredReport {
   report: TeamReport;
   reused: number;
   sample: boolean;
+  /** A later scan that was degraded and so did not replace this one (shown as a banner). */
+  degradedRun?: DegradedRun;
+}
+
+export interface DegradedRun {
+  scanId: string;
+  finishedAt: string;
+  health: ScanHealth;
+  meta: SnapshotMeta;
 }
 
 export interface ScanStore {
@@ -237,11 +248,26 @@ async function finish(
   });
   for (const row of report.ranked) row.pick = picks[row.id];
   const previous = await store.getReport(key);
-  markBefore(report, previous && !previous.sample ? previous.report : null);
+  const lastGood =
+    previous && !previous.sample && !scanHealth(previous.report.meta).degraded ? previous : null;
+  const health = scanHealth(report.meta, lastGood?.report.meta);
+  const finishedAt = now().toISOString();
+  const next: ScanState = { ...state, status: 'done', finishedAt };
+  if (health.degraded && lastGood) {
+    // Keep the last good scan as the view; note the degraded run, and drop its data.
+    await store.putReport(key, {
+      ...lastGood,
+      degradedRun: { scanId: state.scanId, finishedAt, health, meta: report.meta },
+    });
+    await store.setState(key, { ...next, previousScanId: lastGood.scanId });
+    await store.deleteScan(state.scanId);
+    return progressOf(next);
+  }
+  if (!health.degraded) markBefore(report, lastGood?.report ?? null);
   await store.putReport(key, { scanId: state.scanId, report, reused: state.reused, sample: false });
-  const next: ScanState = { ...state, status: 'done', finishedAt: now().toISOString() };
   await store.setState(key, next);
-  if (state.previousScanId) await store.deleteScan(state.previousScanId);
+  if (state.previousScanId && state.previousScanId !== state.scanId)
+    await store.deleteScan(state.previousScanId);
   return progressOf(next);
 }
 

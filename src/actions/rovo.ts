@@ -15,6 +15,7 @@ import {
   isAbsent,
   issueKeyOf,
   parseAbsent,
+  sourceOf,
   type ActionContext,
   type ActionPayload,
 } from './inputs';
@@ -99,9 +100,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
           : 'Everyone suggested is absent or unavailable.'),
       learnByDoingPlan: view.pick?.plan ?? [],
       note: view.note,
-      source: view.sample
-        ? 'The bundled sample team: scan the project in Understudy to see your own data.'
-        : `Your last Understudy scan of ${issue.project.key} (Teamwork Graph, read as you).`,
+      source: sourceOf(view, issue.project.key),
       liveCheck: cloudId ? await liveCheck(cloudId, issue.id) : { graph: 'no cloudId' },
     };
   } catch (err) {
