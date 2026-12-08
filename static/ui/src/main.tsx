@@ -7,7 +7,7 @@ import { Text } from '@atlaskit/primitives';
 import { view } from '@forge/bridge';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FragileWork } from './FragileWork';
+import { App } from './App';
 
 // The issue context panel and the Confluence byline arrive in Step 4 Part C.
 const PLACEHOLDER = new Set(['jira:issueContext', 'confluence:contentBylineItem']);
@@ -18,11 +18,7 @@ void Promise.all([view.theme.enable(), view.getContext()]).then(([, ctx]) => {
   if (root)
     createRoot(root).render(
       <StrictMode>
-        {PLACEHOLDER.has(type) ? (
-          <Text>Understudy: this view is coming soon.</Text>
-        ) : (
-          <FragileWork />
-        )}
+        {PLACEHOLDER.has(type) ? <Text>Understudy: this view is coming soon.</Text> : <App />}
       </StrictMode>,
     );
 });

@@ -47,6 +47,9 @@ export class MemoryPlans implements PlanStore {
       .filter((p) => p.projectId === projectId && p.unitId === unitId)
       .map(clone);
   }
+  async forProject(projectId: string) {
+    return [...this.rows.values()].filter((p) => p.projectId === projectId).map(clone);
+  }
 }
 
 export class MemoryBriefs implements BriefStore {

@@ -10,6 +10,7 @@ import type {
   AbsenceView,
   ConsentRecord,
   PickView,
+  PlanListing,
   PlanResult,
   StoredBrief,
 } from './handover';
@@ -21,6 +22,7 @@ export type {
   ConsentState,
   DegradedRun,
   PickView,
+  PlanListing,
   PlanResult,
   Progress,
   ScanHealth,
@@ -60,7 +62,12 @@ export type Defs = {
   /** One ranked item: its understudies (live consent applied), plans and latest brief. */
   getItem: (args: { unitId: string }) => PickView;
   /** A lead asks a suggested candidate to be the backup. */
-  askBackup: (args: { unitId: string; personId: string }) => ConsentRecord;
+  askBackup: (args: {
+    unitId: string;
+    personId: string;
+    /** From the absence simulator: the absence whose backup this is. */
+    absence?: AbsenceRequest;
+  }) => ConsentRecord;
   /** Backup requests addressed to the viewer, any project. */
   myRequests: () => ConsentRecord[];
   /** The viewer answers their own request: pledged, declined, or trained (plan done). */
@@ -75,6 +82,8 @@ export type Defs = {
   createPlan: (args: { unitId: string; backupAccountId: string }) => PlanResult;
   /** "If these people are out from → to, what stalls?" On the last good scan; read-only. */
   simulateAbsence: (args: AbsenceRequest) => AbsenceView;
+  /** The project's handover plans with the backup's progress. */
+  listPlans: () => PlanListing[];
 };
 
 export function staleSince(fetchedAt: string, now: Date): string | null {

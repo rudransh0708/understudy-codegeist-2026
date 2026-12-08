@@ -193,7 +193,7 @@ export function FragileWork() {
   const shown = busy ? progress : null;
 
   return (
-    <Box padding="space.300">
+    <Box>
       <Stack space="space.300">
         <Stack space="space.100">
           <Heading size="large">Fragile work</Heading>

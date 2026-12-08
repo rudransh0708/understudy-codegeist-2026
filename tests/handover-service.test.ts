@@ -219,6 +219,10 @@ describe('PICK, consent and the one write (service)', () => {
       note: expect.stringMatching(/Nothing new was written/),
     });
     expect(plans.rows.size).toBe(1);
+    // Listed with the backup's progress: no answer yet.
+    expect((await handover.plans(PAY)).map((p) => [p.issueKey, p.status])).toEqual([
+      ['PAY-1', 'waiting for the backup'],
+    ]);
     expect(await handover.createPlan(LEAD, PAY, unit, 'acc-lena')).toMatchObject({
       status: 'error',
       error: expect.stringMatching(/not a suggested backup/),
@@ -292,5 +296,20 @@ describe('the absence simulator (service)', () => {
     await handover.answer(SAM, PAY.id, unit, 'pledged');
     const r = await handover.simulate(LEAD, PAY, { people: ['Priya'] });
     expect(r.stalled[0]?.understudy).toMatchObject({ name: 'Sam', consent: 'pledged' });
+  });
+
+  it('asks the absence’s backup, checked against that absence, not the no-one-out pick', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const absence = { people: ['Priya', 'Sam'], from: '2026-12-15', to: '2026-12-31' };
+    const r = await handover.simulate(LEAD, PAY, absence);
+    const billing = r.stalled[0];
+    const mei = billing?.understudy?.id ?? '';
+    const rec = await handover.ask(LEAD, PAY, billing?.id ?? '', mei, absence);
+    expect(rec).toMatchObject({ personId: mei, state: 'requested', itemKey: 'PAY-1' });
+    // Omar is not this absence's backup for the item.
+    await expect(handover.ask(LEAD, PAY, billing?.id ?? '', 'acc-omar', absence)).rejects.toThrow(
+      /not the suggested backup for this item in this absence/,
+    );
   });
 });

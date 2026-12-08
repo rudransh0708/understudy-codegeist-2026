@@ -68,6 +68,12 @@ export interface PlanStore {
   /** Plain INSERT on the PRIMARY KEY: a duplicate fails (D5). */
   insert(p: Plan): Promise<void>;
   forUnit(projectId: string, unitId: string): Promise<Plan[]>;
+  forProject(projectId: string): Promise<Plan[]>;
+}
+
+/** A plan as listed: its status follows the backup's answer (D10). */
+export interface PlanListing extends Plan {
+  status: 'waiting for the backup' | 'in progress' | 'done' | 'backup stepped back';
 }
 
 export interface StoredBrief {
@@ -307,9 +313,20 @@ export class HandoverService {
     return { view, c };
   }
 
-  /** A lead asks a suggested candidate to be the backup. */
-  async ask(viewer: string, project: Project, unitId: string, personId: string) {
-    const { view, c } = await this.candidate(viewer, project, unitId, personId);
+  /**
+   * A lead asks a suggested candidate to be the backup. From the absence simulator, the
+   * candidate is checked against that absence's backup (someone out changes who is closest).
+   */
+  async ask(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    personId: string,
+    absence?: AbsenceRequest,
+  ) {
+    const { view, c } = absence?.people?.length
+      ? await this.absenceCandidate(viewer, project, unitId, personId, absence)
+      : await this.candidate(viewer, project, unitId, personId);
     const current = (await this.consents(project.id)).find(
       (x) => x.unitId === unitId && x.personId === personId,
     );
@@ -330,6 +347,46 @@ export class HandoverService {
     };
     await this.d.consents.put(rec, viewer);
     return rec;
+  }
+
+  private async absenceCandidate(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    personId: string,
+    absence: AbsenceRequest,
+  ) {
+    const sim = await this.simulate(viewer, project, absence);
+    if (sim.sample) throw new Error(`Scan ${project.key} first: the sample team is read-only`);
+    const backup = sim.stalled.find((x) => x.id === unitId)?.understudy;
+    if (!backup || backup.id !== personId)
+      throw new Error('That person is not the suggested backup for this item in this absence');
+    const view = await this.view(viewer, project, unitId);
+    return { view, c: backup };
+  }
+
+  /** The project's handover plans, newest first, with the backup's progress. */
+  async plans(project: Project): Promise<PlanListing[]> {
+    const [plans, consents] = await Promise.all([
+      this.d.plans.forProject(project.id),
+      this.consents(project.id),
+    ]);
+    const now = this.d.now().toISOString();
+    return plans
+      .map((p): PlanListing => {
+        const c = consents.find((x) => x.unitId === p.unitId && x.personId === p.backupAccountId);
+        const state = effectiveState(c, now);
+        const status =
+          state === 'trained'
+            ? 'done'
+            : state === 'pledged'
+              ? 'in progress'
+              : state === 'declined'
+                ? 'backup stepped back'
+                : 'waiting for the backup';
+        return { ...p, status };
+      })
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   /** "Backup requests for you": only the viewer's own. */

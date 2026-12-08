@@ -27,7 +27,14 @@ const STATE = {
   expired: 'default',
 } as const;
 
-export function BackupRequests({ onAnswered }: { onAnswered: () => void }) {
+export function BackupRequests({
+  onAnswered,
+  showEmpty = false,
+}: {
+  onAnswered: () => void;
+  /** On its own tab: say so when there is nothing to answer. */
+  showEmpty?: boolean;
+}) {
   const [requests, setRequests] = useState<ConsentRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +62,8 @@ export function BackupRequests({ onAnswered }: { onAnswered: () => void }) {
 
   // Only what still needs an answer: open requests, and pledges until the plan is done.
   const shown = (requests ?? []).filter((r) => r.state === 'requested' || r.state === 'pledged');
-  if (!shown.length && !error) return null;
+  if (!shown.length && !error)
+    return showEmpty && requests ? <Text>No backup requests for you right now.</Text> : null;
 
   return (
     <Box xcss={card}>

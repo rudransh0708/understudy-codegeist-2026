@@ -10,7 +10,7 @@ import type { ConsentState } from '../engine/pick';
 import { forgeBriefModel } from '../llm/forge-model';
 import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
 import { ForgeScanStore } from '../storage/scan-store';
-import type { Defs } from './contract';
+import type { AbsenceRequest, Defs } from './contract';
 import { HandoverService } from './handover';
 import { Service, type Project } from './service';
 
@@ -77,6 +77,12 @@ const people = (v: unknown): string[] => {
   return v as string[];
 };
 
+const absenceOf = (a: { people?: unknown; from?: unknown; to?: unknown }): AbsenceRequest => ({
+  people: people(a.people),
+  from: optionalDate(a.from, 'from'),
+  to: optionalDate(a.to, 'to'),
+});
+
 const str = (v: unknown, name: string): string => {
   if (typeof v !== 'string' || !v || v.length > 255) throw new Error(`${name} is required`);
   return v;
@@ -109,11 +115,13 @@ export const handler = makeResolver<Defs>({
   },
   askBackup: ({ payload, context }) => {
     const c = who(context as Ctx);
+    const a = payload.absence;
     return handover().ask(
       c.viewer,
       c.project,
       str(payload.unitId, 'unitId'),
       str(payload.personId, 'personId'),
+      a ? absenceOf(a) : undefined,
     );
   },
   myRequests: ({ context }) => handover().mine(viewerOf(context as Ctx)),
@@ -140,10 +148,10 @@ export const handler = makeResolver<Defs>({
   },
   simulateAbsence: ({ payload, context }) => {
     const c = who(context as Ctx);
-    return handover().simulate(c.viewer, c.project, {
-      people: people(payload.people),
-      from: optionalDate(payload.from, 'from'),
-      to: optionalDate(payload.to, 'to'),
-    });
+    return handover().simulate(c.viewer, c.project, absenceOf(payload));
+  },
+  listPlans: ({ context }) => {
+    const c = who(context as Ctx);
+    return handover().plans(c.project);
   },
 });

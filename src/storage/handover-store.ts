@@ -85,6 +85,17 @@ export class SqlPlanStore implements PlanStore {
       .execute();
     return bodies<Plan>(r.rows);
   }
+
+  async forProject(projectId: string) {
+    await ensureSchema();
+    const r = await sql
+      .prepare<{ body: string }>(
+        'SELECT body FROM handover_plans WHERE project_id = ? ORDER BY created_at DESC',
+      )
+      .bindParams(projectId)
+      .execute();
+    return bodies<Plan>(r.rows);
+  }
 }
 
 export class SqlBriefStore implements BriefStore {
