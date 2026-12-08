@@ -8,6 +8,7 @@ import type { GraphCall } from '../../src/adapters/twg/connection';
 import type { GraphQLResponse } from '../../src/adapters/twg/paging';
 import type { RestApi } from '../../src/adapters/rest';
 import { offsetToDate, resolveSnapshot, type GraphSnapshot } from '../../src/engine/graph';
+import { Pacer, type CallPolicy } from '../../src/adapters/twg/pacing';
 
 export const CLOUD = 'cloud-1';
 const REF = new Date('2026-12-03T12:00:00Z');
@@ -383,3 +384,13 @@ export function fakeRest(opts: FakeOptions = {}): RestApi & { calls: string[] } 
   };
   return Object.assign(api, { calls });
 }
+
+/** Graph calls in tests never sleep: pacing and backoff are tested in twg-retry.test.ts. */
+export const instantPolicy = (onNoRoom: CallPolicy['onNoRoom']): CallPolicy => ({
+  transientMs: [],
+  rateLimitMs: [],
+  jitter: () => 1,
+  sleep: async () => undefined,
+  pacer: new Pacer(),
+  onNoRoom,
+});

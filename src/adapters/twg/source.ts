@@ -26,7 +26,8 @@ import type { Edge, Page, Person, Space, StatusCategory, Team, WorkItem } from '
 import { linkedIssueKeys } from '../adf';
 import { BudgetExhausted, Meter } from '../meter';
 import { mapRestPage, type RestGraphSource } from '../rest';
-import { fetchAll, type GraphCall, type GraphNode, type RetryPolicy } from './connection';
+import { fetchAll, type GraphCall, type GraphNode } from './connection';
+import { defaultPolicy, type CallPolicy } from './pacing';
 import { ari, QUERIES, tail, type Query } from './queries';
 
 const PHASE1_BUDGET: Budget = { maxRequests: 90, maxMs: 20_000 };
@@ -57,22 +58,32 @@ export interface TwgDeps {
   rest: RestGraphSource;
   cloudId: string;
   now?: () => number;
-  /** Tests pass a no-wait policy. */
-  retry?: RetryPolicy;
+  /** How calls wait and retry (pacing.ts); tests pass one that never sleeps. */
+  policy?: (onNoRoom: CallPolicy['onNoRoom']) => CallPolicy;
 }
+
+/** Per-page Confluence queries are spaced out instead of sent in a burst (rate limit, 8 Dec). */
+export const PAGE_GAP_MS = 250;
 
 export class TwgGraphSource implements GraphSource {
   readonly source = 'twg' as const;
 
   constructor(private readonly deps: TwgDeps) {}
 
-  private async graph(q: Query, input: string, meter: Meter, log: SourceLog) {
-    return fetchAll(this.deps.call, q, input, meter, log.failedRequestIds, this.deps.retry);
+  /** Discovery can't be resumed half-way, so a wait that doesn't fit fails the call there;
+   *  in phase 2 it ends the batch and the rest runs in the next one (D1). */
+  private readonly noRoom = new WeakMap<Meter, CallPolicy['onNoRoom']>();
+
+  private async graph(q: Query, input: string, meter: Meter, log: SourceLog, minGapMs = 0) {
+    const onNoRoom = this.noRoom.get(meter) ?? 'split';
+    const policy = (this.deps.policy ?? defaultPolicy)(onNoRoom);
+    return fetchAll(this.deps.call, q, input, meter, log.failedRequestIds, policy, minGapMs);
   }
 
   async discover(target: ScanTarget): Promise<Discovery> {
     const { cloudId, rest } = this.deps;
     const meter = new Meter(PHASE1_BUDGET, this.deps.now);
+    this.noRoom.set(meter, 'fail');
     const log = emptyLog();
     const finish = (d: Omit<Discovery, 'log'>): Discovery => {
       log.requests = meter.requests;
@@ -487,7 +498,13 @@ export class TwgGraphSource implements GraphSource {
     log: SourceLog,
   ) {
     const { cloudId, rest } = this.deps;
-    const c = await this.graph(QUERIES.pageContributors, ari.page(cloudId, id), meter, log);
+    const c = await this.graph(
+      QUERIES.pageContributors,
+      ari.page(cloudId, id),
+      meter,
+      log,
+      PAGE_GAP_MS,
+    );
     if (c.ok)
       for (const n of c.nodes) {
         const p = graphPerson(n);

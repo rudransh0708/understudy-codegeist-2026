@@ -19,6 +19,11 @@ export class Meter {
     );
   }
 
+  /** True if `ms` more milliseconds still fit in the time budget. */
+  fitsTime(ms: number): boolean {
+    return this.now() - this.started + ms < this.budget.maxMs;
+  }
+
   count(n = 1): void {
     this.requests += n;
   }

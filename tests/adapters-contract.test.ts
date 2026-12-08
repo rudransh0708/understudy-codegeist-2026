@@ -10,7 +10,14 @@ import type { GraphSnapshot } from '../src/engine/graph';
 import type { GraphSource, ScanTarget } from '../src/engine/ports';
 import { EDGE_TYPES, type Snapshot } from '../src/engine/types';
 import { collectSnapshot } from '../src/scan/collect';
-import { CLOUD, fakeGraph, fakeIds, fakeRest, type FakeOptions } from './helpers/fake-site';
+import {
+  CLOUD,
+  fakeGraph,
+  fakeIds,
+  fakeRest,
+  type FakeOptions,
+  instantPolicy,
+} from './helpers/fake-site';
 
 const REF = new Date('2026-12-03T12:00:00Z');
 const at = { fetchedAt: REF.toISOString(), referenceDate: '2026-12-03' };
@@ -23,7 +30,12 @@ const twg = (opts: FakeOptions = {}) => {
   const rest = fakeRest(opts);
   const graph = fakeGraph(opts);
   return {
-    source: new TwgGraphSource({ call: graph, rest: new RestGraphSource(rest), cloudId: CLOUD }),
+    source: new TwgGraphSource({
+      call: graph,
+      rest: new RestGraphSource(rest),
+      cloudId: CLOUD,
+      policy: instantPolicy,
+    }),
     graph,
     rest,
   };

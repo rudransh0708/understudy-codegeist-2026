@@ -9,7 +9,14 @@ import type { GraphSource } from '../src/engine/ports';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { collectSnapshot } from '../src/scan/collect';
 import { changedIds, scanBatch, startScan, type JobDeps } from '../src/scan/job';
-import { CLOUD, fakeGraph, fakeIds, fakeRest, type FakeOptions } from './helpers/fake-site';
+import {
+  CLOUD,
+  fakeGraph,
+  fakeIds,
+  fakeRest,
+  type FakeOptions,
+  instantPolicy,
+} from './helpers/fake-site';
 import { MemoryStore } from './helpers/memory-store';
 
 const REF = new Date('2026-12-03T12:00:00Z');
@@ -36,6 +43,7 @@ const twg = (opts: FakeOptions = {}) =>
     call: fakeGraph(opts),
     rest: new RestGraphSource(fakeRest(opts)),
     cloudId: CLOUD,
+    policy: instantPolicy,
   });
 
 async function runToEnd(d: JobDeps, incremental = false, target = PAY) {

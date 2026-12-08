@@ -4,7 +4,7 @@ import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService, planStatus } from '../src/app/handover';
 import { Service, type KeyValue } from '../src/app/service';
 import type { BriefModel } from '../src/llm/brief';
-import { CLOUD, fakeGraph, fakeIds, fakeRest } from './helpers/fake-site';
+import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
 import { MemoryStore } from './helpers/memory-store';
 
@@ -64,6 +64,7 @@ async function setup() {
         call: fakeGraph(),
         rest: new RestGraphSource(fakeRest()),
         cloudId: CLOUD,
+        policy: instantPolicy,
       }),
     now: clock,
     newId: () => `s${++n}`,

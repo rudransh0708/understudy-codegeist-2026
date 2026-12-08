@@ -79,12 +79,18 @@ export async function twgRequest(
   body: GraphQLResponse;
   ids: Record<string, string>;
   extensionKeys: string[];
+  retryAfter: string | null;
 }> {
   const op = mode === 'sdk-default' ? undefined : operationNameOf(query);
   const headers = mode === 'explicit' ? { 'X-Query-Context': siteAri(cloudId) } : undefined;
   const res = await api.asUser().requestTeamworkGraph(query, variables, op, undefined, headers);
   const body = (await res.json().catch(() => ({}))) as GraphQLResponse;
-  return { status: res.status, body, ...requestIdsOf(body, res.headers) };
+  return {
+    status: res.status,
+    body,
+    ...requestIdsOf(body, res.headers),
+    retryAfter: res.headers?.get('retry-after') ?? null,
+  };
 }
 
 /** Transport for runCuratedQuery: HTTP errors become GraphQL-style errors. */

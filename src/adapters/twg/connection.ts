@@ -3,13 +3,27 @@
 // https://developer.atlassian.com/platform/teamwork-graph/curated-queries/#pagination-and-limits
 import { BudgetExhausted, type Meter } from '../meter';
 import type { GraphQLResponse } from './paging';
+import {
+  classify,
+  defaultPolicy,
+  fitsWait,
+  retryAfterMs,
+  type CallPolicy,
+  type Failure,
+} from './pacing';
 import type { Query } from './queries';
 
 /** One GraphQL request as the user; `ids` are support ids (request_id, trace id). */
 export type GraphCall = (
   document: string,
   variables: Record<string, unknown>,
-) => Promise<{ status: number; body: GraphQLResponse; ids: Record<string, string> }>;
+) => Promise<{
+  status: number;
+  body: GraphQLResponse;
+  ids: Record<string, string>;
+  /** The Retry-After header, when the gateway sends one. */
+  retryAfter?: string | null;
+}>;
 
 export type GraphNode = { __typename?: string; id?: string } & Record<string, unknown>;
 
@@ -18,26 +32,9 @@ export type FetchResult = { ok: true; nodes: GraphNode[] } | { ok: false; error:
 const PAGE_SIZE = 25;
 const MAX_PAGES = 40;
 
-/**
- * Retries for transient graph failures: the platform's own message says "Please retry after a
- * short delay" (live, 8 Dec). Each retry counts against the batch budget (D1).
- */
-export interface RetryPolicy {
-  delaysMs: readonly number[];
-  sleep: (ms: number) => Promise<void>;
-}
-export const DEFAULT_RETRY: RetryPolicy = {
-  delaysMs: [500, 1500],
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
-
-const TRANSIENT = /temporar|retry|timed? ?out|unavailable|rate limit/i;
-export const isTransient = (status: number, message: string) =>
-  status === 429 || status >= 500 || TRANSIENT.test(message);
-
 type Attempt =
   | { ok: true; res: Awaited<ReturnType<GraphCall>> }
-  | { ok: false; error: string; transient: boolean; ids: string[] };
+  | { ok: false; error: string; failure: Failure; ids: string[]; retryAfter?: number };
 
 async function attempt(call: GraphCall, document: string, variables: Record<string, unknown>) {
   let res: Awaited<ReturnType<GraphCall>>;
@@ -45,7 +42,7 @@ async function attempt(call: GraphCall, document: string, variables: Record<stri
     res = await call(document, variables);
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    return { ok: false, error, transient: TRANSIENT.test(error), ids: [] } satisfies Attempt;
+    return { ok: false, error, failure: classify(0, error), ids: [] } satisfies Attempt;
   }
   const errors = res.body.errors ?? [];
   if (res.status >= 200 && res.status < 300 && !errors.length)
@@ -54,9 +51,22 @@ async function attempt(call: GraphCall, document: string, variables: Record<stri
   return {
     ok: false,
     error: `${res.status !== 200 ? `HTTP ${res.status} ` : ''}${msg}`.trim(),
-    transient: isTransient(res.status, msg),
+    failure: classify(res.status, msg),
     ids: Object.values(res.ids),
+    retryAfter: retryAfterMs(res.retryAfter),
   } satisfies Attempt;
+}
+
+/** The wait before retry `i` (0-based), or undefined when there are no retries left. */
+function backoff(r: Extract<Attempt, { ok: false }>, i: number, policy: CallPolicy) {
+  if (r.failure === 'permanent') return undefined;
+  const plan = r.failure === 'rate-limit' ? policy.rateLimitMs : policy.transientMs;
+  const base = plan[i];
+  if (base === undefined) return undefined;
+  // The server's Retry-After wins over our schedule, but never shorter than it.
+  return r.retryAfter !== undefined
+    ? Math.max(r.retryAfter, base)
+    : Math.round(base * policy.jitter());
 }
 
 export async function fetchAll(
@@ -65,21 +75,40 @@ export async function fetchAll(
   input: string,
   meter: Meter,
   failedIds: string[],
-  retry: RetryPolicy = DEFAULT_RETRY,
+  policy: CallPolicy = defaultPolicy('split'),
+  minGapMs = 0,
 ): Promise<FetchResult> {
   const nodes: GraphNode[] = [];
   let after: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
     const variables = { input, first: PAGE_SIZE, ...(after && { after }), ...query.variables };
     let r: Attempt | undefined;
-    for (let i = 0; i <= retry.delaysMs.length; i++) {
-      if (i > 0) await retry.sleep(retry.delaysMs[i - 1] ?? 0);
+    for (let i = 0; ; i++) {
+      const gap = policy.pacer.due(minGapMs);
+      if (gap > 0) {
+        if (!fitsWait(meter, gap)) throw new BudgetExhausted();
+        await policy.sleep(gap);
+      }
       if (!meter.fits()) throw new BudgetExhausted();
       meter.count();
+      policy.pacer.sent();
       r = await attempt(call, query.document, variables);
-      if (r.ok || !r.transient) break;
+      if (r.ok) {
+        policy.pacer.succeeded();
+        break;
+      }
+      if (r.failure === 'rate-limit') policy.pacer.rateLimited();
+      const wait = backoff(r, i, policy);
+      if (wait === undefined) break;
+      if (!fitsWait(meter, wait)) {
+        // No room to wait in this call: end the batch so the rest runs in the next one, or (in
+        // discovery, which can't be resumed) fail just this query.
+        if (policy.onNoRoom === 'split') throw new BudgetExhausted();
+        r = { ...r, error: `${r.error} (no time left in this call to wait ${wait} ms)` };
+        break;
+      }
+      await policy.sleep(wait);
     }
-    if (!r) throw new BudgetExhausted();
     // Only the final failure is logged: a call that succeeded on retry did not fail.
     if (!r.ok) {
       failedIds.push(...r.ids);

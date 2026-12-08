@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sourceOf } from '../src/actions/inputs';
 import { RestGraphSource } from '../src/adapters/rest';
+import { Pacer, type CallPolicy } from '../src/adapters/twg/pacing';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService } from '../src/app/handover';
 import { Service, type KeyValue } from '../src/app/service';
@@ -13,7 +14,14 @@ import { MemoryStore } from './helpers/memory-store';
 
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
 const LEAD = 'acc-omar';
-const noWait = { delaysMs: [], sleep: async () => undefined };
+const noWait = (onNoRoom: CallPolicy['onNoRoom']): CallPolicy => ({
+  transientMs: [],
+  rateLimitMs: [],
+  jitter: () => 1,
+  sleep: async () => undefined,
+  pacer: new Pacer(),
+  onNoRoom,
+});
 
 const meta = (twg: number, rest: number, failed = 0): SnapshotMeta => ({
   fetchedAt: '2026-12-08T11:05:00Z',
@@ -72,7 +80,7 @@ function site() {
         call: fakeGraph(down ? { failRate: 1 } : {}),
         rest: new RestGraphSource(fakeRest()),
         cloudId: CLOUD,
-        retry: noWait,
+        policy: noWait,
       }),
     now: () => now,
     newId: () => `s${++n}`,

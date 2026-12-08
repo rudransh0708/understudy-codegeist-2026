@@ -3,7 +3,7 @@ import { RestGraphSource } from '../src/adapters/rest';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { staleSince } from '../src/app/contract';
 import { Service, type KeyValue } from '../src/app/service';
-import { CLOUD, fakeGraph, fakeIds, fakeRest } from './helpers/fake-site';
+import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
 import { MemoryStore } from './helpers/memory-store';
 
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
@@ -29,6 +29,7 @@ function make(now = new Date('2026-12-03T12:00:00Z')) {
         call: fakeGraph(),
         rest: new RestGraphSource(fakeRest()),
         cloudId: CLOUD,
+        policy: instantPolicy,
       }),
     now: () => now,
     newId: () => `s${++n}`,
