@@ -17,6 +17,7 @@ import { makeInvoke, router } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, PickView, PlanResult, StoredBrief } from '../../../src/app/contract';
 import type { Candidate } from '../../../src/engine/pick';
+import { splitCitations } from '../../../src/llm/cite';
 
 const invoke = makeInvoke<Defs>();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -67,6 +68,38 @@ function BeforeAfter({ item }: { item: PickView['item'] }) {
   );
 }
 
+/** Text with "[comment 84921]" markers turned into links to the comment, like decisions. */
+function Cited({
+  text,
+  citations,
+  cite,
+}: {
+  text: string;
+  citations: Record<string, string>;
+  cite: (id: string) => void;
+}) {
+  const parts = splitCitations(text);
+  if (parts.length === 1 && parts[0]?.kind === 'text') return <Text>{text}</Text>;
+  return (
+    <Inline space="space.050" alignBlock="center" shouldWrap>
+      {parts.map((p, i) =>
+        p.kind === 'text' ? (
+          <Text key={i}>{p.text}</Text>
+        ) : citations[p.id] ? (
+          <Button key={i} spacing="compact" appearance="subtle" onClick={() => cite(p.id)}>
+            {citations[p.id]} comment
+          </Button>
+        ) : (
+          // An id the brief's sources don't hold is shown as plain text, never as a link.
+          <Text key={i} color="color.text.subtle">
+            (comment {p.id})
+          </Text>
+        ),
+      )}
+    </Inline>
+  );
+}
+
 function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
   const [showRaw, setShowRaw] = useState(false);
   const cite = (id: string) => {
@@ -86,7 +119,7 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
       )}
       {b && (
         <>
-          <Text>{b.summary}</Text>
+          <Cited text={b.summary} citations={brief.citations} cite={cite} />
           {b.notIncluded.map((m) => (
             <Text key={m} color="color.text.subtle">
               Not included: {m}.
@@ -110,7 +143,7 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
             <Stack space="space.050">
               <Text weight="bold">Open questions</Text>
               {b.openQuestions.map((q) => (
-                <Text key={q}>• {q}</Text>
+                <Cited key={q} text={`• ${q}`} citations={brief.citations} cite={cite} />
               ))}
             </Stack>
           )}
@@ -118,7 +151,7 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
             <Stack space="space.050">
               <Text weight="bold">Risks while the owner is out</Text>
               {b.risks.map((r) => (
-                <Text key={r}>• {r}</Text>
+                <Cited key={r} text={`• ${r}`} citations={brief.citations} cite={cite} />
               ))}
             </Stack>
           )}
@@ -223,6 +256,11 @@ export function ItemPanel({ unitId, onClose }: { unitId: string; onClose: () => 
           <Text color="color.text.subtle">Known by {item.knowers.join(', ') || 'nobody'}.</Text>
         </Stack>
         {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+        {view.scan.degraded && (
+          <SectionMessage appearance="warning">
+            From a degraded scan ({view.scan.why}): fragility may be understated.
+          </SectionMessage>
+        )}
         {readOnly && (
           <SectionMessage title="Sample team">
             These understudies come from the bundled sample. Scan your project to ask people, draft

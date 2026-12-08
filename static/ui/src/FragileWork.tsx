@@ -7,7 +7,7 @@ import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import ProgressBar from '@atlaskit/progress-bar';
-import SectionMessage from '@atlaskit/section-message';
+import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, Progress, Results } from '../../../src/app/contract';
@@ -246,6 +246,35 @@ export function FragileWork() {
           <SectionMessage title="Sample data">
             This is the bundled Northwind sample team. Scan {results.project.key} to see your own
             work, read as you from the Teamwork Graph.
+          </SectionMessage>
+        )}
+        {results?.health?.degraded && (
+          <SectionMessage
+            appearance="warning"
+            title="Degraded scan: Teamwork Graph unavailable, scores may be understated"
+            actions={[
+              <SectionMessageAction key="retry" onClick={() => void run('startScan')()}>
+                Retry
+              </SectionMessageAction>,
+            ]}
+          >
+            {results.health.why}. Without the graph, goal links, linked pages and some contributions
+            are missing, so fragility can look lower than it is. Changes since an earlier scan are
+            not shown.
+          </SectionMessage>
+        )}
+        {results?.degradedRun && (
+          <SectionMessage
+            appearance="warning"
+            title={`The scan on ${results.degradedRun.finishedAt.slice(0, 10)} was degraded and not used`}
+            actions={[
+              <SectionMessageAction key="retry" onClick={() => void run('startScan')()}>
+                Retry
+              </SectionMessageAction>,
+            ]}
+          >
+            {results.degradedRun.health.why}. Showing your last good scan, scored{' '}
+            {results.report?.referenceDate}, so scores are only compared like with like.
           </SectionMessage>
         )}
         {results?.staleSince && (

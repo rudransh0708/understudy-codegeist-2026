@@ -129,3 +129,21 @@ describe('citation verification', () => {
     expect(verifyBrief(none, input)).toMatchObject({ ok: true, citations: 0 });
   });
 });
+
+describe('citation markers in brief text', () => {
+  it('splits "[comment id]" markers out of open questions and risks', async () => {
+    const { splitCitations } = await import('../src/llm/cite');
+    expect(splitCitations('Is the cap 4 retries? [comment 84921] Ask Priya.')).toEqual([
+      { kind: 'text', text: 'Is the cap 4 retries?' },
+      { kind: 'cite', id: '84921' },
+      { kind: 'text', text: 'Ask Priya.' },
+    ]);
+    expect(splitCitations('No markers here.')).toEqual([
+      { kind: 'text', text: 'No markers here.' },
+    ]);
+    expect(splitCitations('[comment 1][comment 2]')).toEqual([
+      { kind: 'cite', id: '1' },
+      { kind: 'cite', id: '2' },
+    ]);
+  });
+});
