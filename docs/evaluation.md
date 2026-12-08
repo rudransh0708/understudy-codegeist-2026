@@ -28,9 +28,9 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Understudy top-3 hit rate | 1 | ≥ 1 | PASS | 13 of 13 |
 | Pick reasons name linked or shared work | 1 | ≥ 1 | PASS | 13 of 13 |
 | Consent-loop rules | 1 | ≥ 1 | PASS | all 4 hold |
-| Brief citations shown that verify | 1 | ≥ 1 | PASS | 5/5. Every decision shown cites a comment that exists and shares ≥ 30% of its terms. |
-| Briefs that say what is not included | 1 | ≥ 1 | PASS | 2/2. Stated by the app from retrieval; linked pages arrive in Step 4. |
-| Recordings that yield a brief | 1 | ≥ 1 | PASS | 2/2. Within the one retry. |
+| Brief citations shown that verify | 1 | ≥ 1 | PASS | 10/10. Every decision shown cites a comment that exists and shares ≥ 30% of its terms. |
+| Briefs that say what is not included | 1 | ≥ 1 | PASS | 3/3. Stated by the app from retrieval; linked pages arrive in Step 4. |
+| Recordings that yield a brief | 1 | ≥ 1 | PASS | 3/3. Within the one retry. |
 | Handover plan write rules | 1 | ≥ 1 | PASS | 5/5. Idempotent by row existence (D5). |
 
 ## Bus factors (must match exactly)
@@ -73,13 +73,15 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 ## DRAFT: briefs on recorded outputs
 
 Each recording is replayed through `briefInputFrom` → `generateBrief`, the code the app
-runs; CI never calls the live LLM. The current recordings are synthetic (written by hand
-from the fixture’s comments to exercise the verifier) and are replaced by live ones after
-the Step 3 deploy.
+runs; CI never calls the live LLM. The live PAY-1 recording is the model’s output from the
+demo site, verbatim; its Jira comment ids are mapped to the fixture’s by the seed’s creation
+order. The two synthetic recordings were written by hand to exercise the verifier: a decision
+it must drop, and a first answer it must retry.
 
 | Item | Recording | Calls | Decisions proposed | Shown | Shown and verified | Dropped because | States the missing page | Model said so too | Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | billing-retries | synthetic | 1 | 4 | 3 | 3 | shares 0% of its terms with comment nw:comment:billing-retries:2 (needs 30%) | PASS | yes | $0.0067 |
+| billing-retries | live 2026-12-08 ~11:10Z, v5.7.0, claude-sonnet-5-5, PAY-1 on the demo site | 1 | 5 | 5 | 5 | — | PASS | yes | $0.0158 |
 | ledger-reconciliation | synthetic | 2 | 3 | 2 | 2 | comment 84902 is not in the input | PASS | no | $0.0076 |
 
 **The one write: create_handover_plan**

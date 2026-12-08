@@ -78,7 +78,13 @@ Northwind check 18/18.
    penalty. Now one rule serves the app and Rovo: up to 3 picks, then everyone flagged who
    works as close to the item as the picks.
 
-### Still open
+### After run 2
 
-- The real PAY-1 brief's raw output as the CI recording: not received yet. The CI
-  recordings stay synthetic, and labelled so, until it arrives.
+- **The live PAY-1 brief is the CI recording**
+  ([billing-retries.live.json](../tests/fixtures/briefs/billing-retries.live.json)): the
+  model's output verbatim. Its Jira comment ids are mapped to the fixture's by the seed's
+  creation order (84902–84904 on PAY-1, 84920–84926 on its children), which every citation
+  agrees with. Replayed in CI, 5 of 5 decisions verify and none is dropped.
+- **"[comment 84903, comment 84904]" stayed plain text.** Not because the brief predates the
+  fix: links are drawn when the panel renders. The parser read one id per bracket. It now
+  reads lists ("[comment A, comment B]", "[comments A and B]") and links each id.

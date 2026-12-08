@@ -1,0 +1,64 @@
+{
+  "provenance": "live 2026-12-08 ~11:10Z, v5.7.0, claude-sonnet-5-5, PAY-1 on the demo site: the model's submit_brief arguments, verbatim from the app's 'Show raw model output'. One call, 3199 tokens in total and $0.0158, as the app showed them; the input/output token split was not captured.",
+  "unit": "nw:item:billing-retries",
+  "model": "claude-sonnet-5-5",
+  "commentIdsNote": "Live Jira comment ids → fixture ids, from the seed's creation order (PAY-1's 3 comments, then the children's 7, as seed/northwind.yaml lists them). Every citation in the output agrees with it; 84926 (the load test) is assumed by position and never cited.",
+  "commentIds": {
+    "84902": "nw:comment:billing-retries:1",
+    "84903": "nw:comment:billing-retries:2",
+    "84904": "nw:comment:billing-retries:3",
+    "84920": "nw:comment:br-1:1",
+    "84921": "nw:comment:br-1:2",
+    "84922": "nw:comment:br-2:1",
+    "84923": "nw:comment:br-3:1",
+    "84924": "nw:comment:br-4:1",
+    "84925": "nw:comment:br-4:2",
+    "84926": "nw:comment:br-5:1"
+  },
+  "outputs": [
+    {
+      "arguments": {
+        "summary": "PAY-1 adds retries for soft-declined card payments on a backoff schedule, so an invoice no longer fails on the first decline. It is in progress and due 2026-12-12. The scheduler (PAY-9) and decline-code classifier (PAY-10) are in progress. The audit log (PAY-11), dunning email (PAY-12) and load test (PAY-13) are to do. All five child items are assigned to Priya Raman. The \"Retry backoff design\" page, which holds the design and the retry cap, is not included.",
+        "decisions": [
+          {
+            "commentId": "84902",
+            "text": "Scope is soft declines only (insufficient funds, issuer unavailable). Hard declines such as stolen card must never be retried."
+          },
+          {
+            "commentId": "84920",
+            "text": "PAY-9 uses a delayed queue per attempt rather than a cron sweep, so retries land close to the scheduled time."
+          },
+          {
+            "commentId": "84922",
+            "text": "PAY-10 mapped 41 PSP decline codes. Codes 05 and 51 are soft. Codes 41, 43 and 54 are hard and never retried."
+          },
+          {
+            "commentId": "84923",
+            "text": "PAY-11 logs the decline code, attempt number and next scheduled time for each attempt, so support can answer \"why was I charged twice?\"."
+          },
+          {
+            "commentId": "84924",
+            "text": "PAY-12 sends the dunning email only after attempt 4 fails, never in between. The copy is drafted."
+          }
+        ],
+        "openQuestions": [
+          "Will merchants be able to see the next retry time? Lena Novak asked this on PAY-9 and the input has no answer [comment 84921].",
+          "Has Legal reviewed the dunning copy? Lena Novak said Legal should review it before launch, and the input shows no review or owner for it [comment 84925].",
+          "What is the retry cap? The description puts it on the \"Retry backoff design\" page, which is not included. The only count in the comments is that the dunning email follows attempt 4, and the input does not say whether 4 is the cap.",
+          "Has the first recovery rate from staging arrived? Priya Raman expected it \"next week\" without giving a date. Finance wants a first number before the holidays [comment 84903, comment 84904].",
+          "Is the Q1 failed-payments goal on track? Priya Raman said yes, but the input has no recovery-rate data yet."
+        ],
+        "risks": [
+          "All five child items are with Priya Raman. While she is away, nothing is assigned to move PAY-9 and PAY-10 forward or to start PAY-11, PAY-12 and PAY-13.",
+          "Finance expects a first recovery number before the holidays. That number depends on the staging run, which is not confirmed, and on PAY-9 and PAY-10, which are still in progress.",
+          "PAY-12 has an unresolved Legal review of the dunning copy. This could delay launch if it is not requested early.",
+          "A misclassified decline code could retry a hard decline such as stolen card, which must never be retried. PAY-10 is still in progress, so the code mapping may not be final.",
+          "PAY-13 has not started. The target is 2,000 scheduled retries per minute without delaying first-attempt charges. A miss would surface late, close to the 2026-12-12 due date.",
+          "The retry cap is only on the design page, which is not included. The covering teammate may not know it without access to that page."
+        ]
+      },
+      "costUsd": 0.0158,
+      "totalTokens": 3199
+    }
+  ]
+}

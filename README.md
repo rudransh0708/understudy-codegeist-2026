@@ -228,7 +228,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - [x] grounded handover brief with "Decisions & why" (retrieve → generate with a strict
         schema → citation verification, one retry)
   - [x] one confirmed write with an idempotency key, shared by the app and the Rovo action
-  - [x] eval: understudy top-1 13/13, top-3 13/13, brief citations 5/5 on recordings, write
+  - [x] eval: understudy top-1 13/13, top-3 13/13, brief citations 10/10 on recordings (one live), write
         rules 5/5 ([evaluation](docs/evaluation.md))
   - [x] live check on v5.7.0: PICK, consent from Sam's own account, brief, write and Rovo pass
         ([step3-live.md](docs/step3-live.md)); the graph was down, so the scan was degraded

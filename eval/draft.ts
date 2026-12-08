@@ -73,7 +73,8 @@ async function briefCases(teams: Record<string, { snap: Snapshot }>): Promise<Br
       : '';
     out.push({
       unit: rec.unit,
-      provenance: rec.provenance.startsWith('synthetic') ? 'synthetic' : rec.provenance,
+      // The label up to the first ": " ("synthetic", or "live <when>, <version>, <model>, …").
+      provenance: rec.provenance.split(': ')[0] ?? rec.provenance,
       attempts: r.attempts.length,
       proposed: r.attempts.reduce((n, a) => n + a.dropped.length, 0) + shown.length,
       shown: shown.length,

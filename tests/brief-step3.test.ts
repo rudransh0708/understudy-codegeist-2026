@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import billing from './fixtures/briefs/billing-retries.json';
 import ledger from './fixtures/briefs/ledger-reconciliation.json';
+import live from './fixtures/briefs/billing-retries.live.json';
 import {
   briefMessages,
   contentTerms,
@@ -141,9 +142,47 @@ describe('citation markers in brief text', () => {
     expect(splitCitations('No markers here.')).toEqual([
       { kind: 'text', text: 'No markers here.' },
     ]);
+    // Live, 8 Dec: two ids in one bracket.
+    expect(
+      splitCitations('Finance wants a number [comment 84903, comment 84904].').map((p) =>
+        p.kind === 'cite' ? p.id : p.text,
+      ),
+    ).toEqual(['Finance wants a number', '84903', '84904', '.']);
+    expect(splitCitations('See [comments 1 and 2]').filter((p) => p.kind === 'cite')).toHaveLength(
+      2,
+    );
+    expect(splitCitations('Not a list [comment from Lena]')).toEqual([
+      { kind: 'text', text: 'Not a list [comment from Lena]' },
+    ]);
     expect(splitCitations('[comment 1][comment 2]')).toEqual([
       { kind: 'cite', id: '1' },
       { kind: 'cite', id: '2' },
     ]);
+  });
+});
+
+describe('the live PAY-1 brief (v5.7.0, 8 Dec)', () => {
+  it('verifies every decision against the fixture, after the seed-order id map', async () => {
+    const { input, citations } = await inputFor('nw:item:billing-retries');
+    const r = await generateBrief(recordedModel(live as Recording), input);
+    expect(r.attempts).toHaveLength(1);
+    expect(r.attempts[0]?.dropped).toEqual([]);
+    expect(r.brief?.decisions.map((d) => d.commentId)).toEqual([
+      'nw:comment:billing-retries:1',
+      'nw:comment:br-1:1',
+      'nw:comment:br-2:1',
+      'nw:comment:br-3:1',
+      'nw:comment:br-4:1',
+    ]);
+    // The two-id marker maps too, and both ids link to real comments.
+    const q = r.brief?.openQuestions.find((x) => x.includes('recovery rate')) ?? '';
+    expect(q).toContain(
+      '[comment nw:comment:billing-retries:2, comment nw:comment:billing-retries:3]',
+    );
+    const { splitCitations } = await import('../src/llm/cite');
+    const ids = splitCitations(q).flatMap((p) => (p.kind === 'cite' ? [p.id] : []));
+    expect(ids.map((id) => citations[id])).toEqual(['Billing retries', 'Billing retries']);
+    expect(r.costUsd).toBe(0.0158);
+    expect(r.brief?.summary).toMatch(/"Retry backoff design" page.*is not included/);
   });
 });
