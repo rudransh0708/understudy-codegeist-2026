@@ -1,6 +1,9 @@
 // Counts requests and time against a batch budget (D1: ≤ 90 requests, ≤ 12.5 s per call).
 import type { Budget } from '../engine/ports';
 
+/** The most time reserved per upcoming request (D1 leaves 12.5 s of headroom to Forge's 25 s). */
+const MAX_PACE_MS = 2000;
+
 export class Meter {
   requests = 0;
   private readonly started: number;
@@ -12,11 +15,16 @@ export class Meter {
     this.started = now();
   }
 
-  /** True if `n` more requests still fit in both the request and the time budget. */
+  /**
+   * True if `n` more requests still fit in both budgets. Time reserves what `n` requests take
+   * at the pace so far, so the last request can't run past the budget (a 300 ms call started
+   * at 12.3 s used to end the batch at 12.6 s).
+   */
   fits(n = 1): boolean {
-    return (
-      this.requests + n <= this.budget.maxRequests && this.now() - this.started < this.budget.maxMs
-    );
+    const elapsed = this.now() - this.started;
+    // Capped: the pace also holds retry waits, which say nothing about the next request.
+    const pace = this.requests ? Math.min(MAX_PACE_MS, elapsed / this.requests) : 0;
+    return this.requests + n <= this.budget.maxRequests && elapsed + n * pace < this.budget.maxMs;
   }
 
   /** True if `ms` more milliseconds still fit in the time budget. */

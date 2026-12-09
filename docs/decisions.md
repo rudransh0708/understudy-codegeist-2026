@@ -535,9 +535,16 @@ once per person.
 - If discovery still can't fit, the scan stops with a plain "This space has more work than
   the scan could list in one step" instead of a stack trace.
 
-**Measured (simulated at 300 ms per call, not on a real site):** a generated project with
-2,380 work items, 60 people and 120 pages finishes. Discovery takes ~20 s simulated, then
-117 batches make 4,881 requests in total. A measured real-site number comes in Step 5 Part D.
+**Measured (simulated at 300 ms per call, graph and REST alike; not a real site):** a
+generated project with 2,380 work items, 60 people and 120 pages finishes in 130 resolver
+calls. Discovery takes 66 requests and 19.8 s; the 129 batches take at most 39 requests and
+11.7 s each; 4,946 requests in all, about 25 minutes of calls. The page shows progress and
+"about N minutes left" from the pace so far. Every limit holds, and `tests/judge-sites.test.ts`
+checks them on each run. A measured real-site number comes in Step 5 Part D.
+
+**Time budget.** The meter now reserves the time the next request will take at the pace so far
+(capped at 2 s, so a retry wait doesn't count) before starting it. A batch used to run up to
+one call past its 12.5 s budget.
 
 ## D13 — One project scan, filtered for each viewer (Step 5, 9 Dec)
 
