@@ -36,6 +36,8 @@ export interface SourceLog {
   fallbacks: Fallback[];
   failedRequestIds: string[];
   durationMs: number;
+  /** Phase 2: the batch ended early because the server asked us to wait this long (429). */
+  waitMs?: number;
 }
 
 export interface Discovery {

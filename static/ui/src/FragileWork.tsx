@@ -157,30 +157,49 @@ export function FragileWork() {
     return r;
   }, []);
 
-  // Phase 2 runs as one resolver call per batch, so each stays inside the limits (D1).
+  const [waiting, setWaiting] = useState<number | null>(null);
+
+  /** Waits `ms`, showing "resuming in N s" each second. */
+  const pause = useCallback(async (ms: number) => {
+    for (let left = Math.ceil(ms / 1000); left > 0; left--) {
+      setWaiting(left);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    setWaiting(null);
+  }, []);
+
+  // Phase 2 runs as one resolver call per batch, so each stays inside the limits (D1). When
+  // Atlassian rate-limits us, the scan pauses for as long as the server asks, then resumes.
   const drive = useCallback(
-    async (first: Progress) => {
-      let p = first;
+    async (kind: 'startScan' | 'rescan' | 'scanBatch') => {
+      let p = await invoke(kind);
+      // Rate-limited before the scan could start: try again, a few times.
+      for (let tries = 0; p.status === 'failed' && p.resumeInMs && tries < 5; tries++) {
+        await pause(p.resumeInMs);
+        p = await invoke(kind);
+      }
       setProgress(p);
       while (p.status === 'details') {
+        if (p.resumeInMs) await pause(p.resumeInMs);
         p = await invoke('scanBatch');
         setProgress(p);
       }
-      if (p.status === 'failed') setError(p.error ?? 'The scan failed');
+      if (p.status === 'failed') setError(p.error ?? 'The scan didn’t finish. Try again.');
       await load();
     },
-    [load],
+    [load, pause],
   );
 
   const run = (kind: 'startScan' | 'rescan' | 'scanBatch') => async () => {
     setBusy(true);
     setError(null);
     try {
-      await drive(await invoke(kind));
+      await drive(kind);
     } catch (e) {
       setError(message(e));
     } finally {
       setBusy(false);
+      setWaiting(null);
     }
   };
 
@@ -234,11 +253,17 @@ export function FragileWork() {
               {shown.done} of {shown.total} items · batch {shown.batches} · {shown.requests}{' '}
               requests
             </Text>
+            {waiting !== null && (
+              <Text size="small" color="color.text.warning">
+                Atlassian is rate-limiting us, resuming in {waiting} s… Your last scan stays below
+                meanwhile.
+              </Text>
+            )}
           </Stack>
         )}
 
         {error && (
-          <SectionMessage appearance="error" title="Something went wrong">
+          <SectionMessage appearance="warning" title="The scan didn’t finish">
             {error}
           </SectionMessage>
         )}

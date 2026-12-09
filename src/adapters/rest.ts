@@ -31,11 +31,28 @@ import type {
   WorkItem,
 } from '../engine/types';
 import { adfToText, linkedIssueKeys } from './adf';
-import { BudgetExhausted, Meter } from './meter';
+import { BudgetExhausted, Meter, RateLimited } from './meter';
+import { retryAfterMs } from './twg/pacing';
 
 export interface RestResponse<T> {
   status: number;
   body: T | null;
+  /** The Retry-After header, on a 429. */
+  retryAfter?: string | null;
+}
+
+/** Default wait when a 429 gives no Retry-After. */
+const REST_RATE_LIMIT_MS = 5000;
+
+/**
+ * A 429 ends the batch instead of failing the id: the scan resumes after the server's wait.
+ * Rate limiting: https://developer.atlassian.com/cloud/jira/platform/rate-limiting/
+ */
+function rateLimited(res: { status: number; retryAfter?: string | null }, meter: Meter) {
+  if (res.status !== 429) return;
+  const wait = retryAfterMs(res.retryAfter) ?? REST_RATE_LIMIT_MS;
+  meter.askedToWait(wait);
+  throw new RateLimited(wait);
 }
 
 export interface JiraUserJson {
@@ -242,6 +259,7 @@ export class RestGraphSource implements GraphSource {
         maxResults: 100,
         ...(token && { nextPageToken: token }),
       });
+      rateLimited(res, meter);
       if (res.status !== 200 || !res.body) throw new Error(`Jira search: ${failed(res.status)}`);
       for (const i of res.body.issues ?? []) {
         out.items.push(mapIssue(i, spaceOf(i)));
@@ -274,6 +292,7 @@ export class RestGraphSource implements GraphSource {
       if (!meter.fits()) throw new BudgetExhausted();
       meter.count();
       const res = await this.api.issueComments(issueId, startAt);
+      rateLimited(res, meter);
       if (res.status !== 200 || !res.body) throw new Error(`Jira comments: ${failed(res.status)}`);
       const page = res.body.comments ?? [];
       for (const c of page) {
@@ -303,6 +322,7 @@ export class RestGraphSource implements GraphSource {
       if (!meter.fits()) throw new BudgetExhausted();
       meter.count();
       const res = await this.api.spacePages(spaceId, cursor);
+      rateLimited(res, meter);
       if (res.status !== 200 || !res.body)
         throw new Error(`Confluence pages: ${failed(res.status)}`);
       pages.push(...(res.body.results ?? []));
@@ -316,6 +336,7 @@ export class RestGraphSource implements GraphSource {
     if (!meter.fits()) throw new BudgetExhausted();
     meter.count();
     const res = await this.api.page(pageId);
+    rateLimited(res, meter);
     if (res.status !== 200 || !res.body) throw new Error(`Confluence page: ${failed(res.status)}`);
     return res.body;
   }
@@ -331,6 +352,7 @@ export class RestGraphSource implements GraphSource {
       if (!meter.fits()) throw new BudgetExhausted();
       meter.count();
       const res = await this.api.pageComments(pageId, cursor);
+      rateLimited(res, meter);
       if (res.status !== 200 || !res.body)
         throw new Error(`Confluence comments: ${failed(res.status)}`);
       for (const c of res.body.results ?? [])
@@ -376,6 +398,7 @@ export class RestGraphSource implements GraphSource {
     addFallback(log, 'work items', 'Teamwork Graph unavailable: Jira REST search', items.length);
     log.requests = meter.requests;
     log.durationMs = meter.elapsedMs;
+    if (meter.waitMs) log.waitMs = meter.waitMs;
     return {
       teamId,
       teams: [
@@ -441,6 +464,7 @@ export class RestGraphSource implements GraphSource {
       );
     log.requests = meter.requests;
     log.durationMs = meter.elapsedMs;
+    if (meter.waitMs) log.waitMs = meter.waitMs;
     return out;
   }
 }

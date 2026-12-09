@@ -86,7 +86,11 @@ export async function fetchAll(
     for (let i = 0; ; i++) {
       const gap = policy.pacer.due(minGapMs);
       if (gap > 0) {
-        if (!fitsWait(meter, gap)) throw new BudgetExhausted();
+        if (!fitsWait(meter, gap)) {
+          // The gap only grows after rate limits: the server is asking us to slow down.
+          if (policy.pacer.gapMs > 0) meter.askedToWait(gap);
+          throw new BudgetExhausted();
+        }
         await policy.sleep(gap);
       }
       if (!meter.fits()) throw new BudgetExhausted();
@@ -103,7 +107,10 @@ export async function fetchAll(
       if (!fitsWait(meter, wait)) {
         // No room to wait in this call: end the batch so the rest runs in the next one, or (in
         // discovery, which can't be resumed) fail just this query.
-        if (policy.onNoRoom === 'split') throw new BudgetExhausted();
+        if (policy.onNoRoom === 'split') {
+          if (r.failure === 'rate-limit') meter.askedToWait(wait);
+          throw new BudgetExhausted();
+        }
         r = { ...r, error: `${r.error} (no time left in this call to wait ${wait} ms)` };
         break;
       }

@@ -92,6 +92,14 @@ requestIds: [], ms: 263}`. S7 now passes in full. Rovo actions and resolvers are
   budget: a wait that doesn't fit ends a phase-2 batch and the rest runs in the next one. A
   scan that still lost graph data is degraded and never replaces the last good scan.
 
+**Note (Step 5, 9 Dec): rate limits end a batch, they don't fail the scan.** A batch that
+fetched nothing because the server asked us to wait (graph 429 that didn't fit the batch, or
+a Jira REST 429) is not counted as "fetched nothing". The batch reports the wait; the UI
+pauses that long (1–60 s, shown as "Atlassian is rate-limiting us, resuming in N s…") and
+calls the next batch. After 10 minutes of waiting with no progress, the scan stops in plain
+words and the last good scan stays. A 429 before discovery finishes is reported the same
+way and retried by the UI.
+
 ## D2 — Curated Teamwork Graph queries only
 
 **Date:** 2026-12-02 · **Status:** accepted

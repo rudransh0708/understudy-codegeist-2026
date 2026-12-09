@@ -13,10 +13,15 @@ import { TwgGraphSource } from './twg/source';
 
 async function json<T>(res: {
   status: number;
+  headers?: { get(name: string): string | null };
   json(): Promise<unknown>;
 }): Promise<RestResponse<T>> {
   const ok = res.status >= 200 && res.status < 300;
-  return { status: res.status, body: ok ? ((await res.json()) as T) : null };
+  return {
+    status: res.status,
+    body: ok ? ((await res.json()) as T) : null,
+    ...(res.status === 429 && { retryAfter: res.headers?.get('retry-after') ?? null }),
+  };
 }
 
 const forgeRest: RestApi = {

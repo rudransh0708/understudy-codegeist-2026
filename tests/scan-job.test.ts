@@ -8,7 +8,8 @@ import type { GraphSnapshot } from '../src/engine/graph';
 import type { GraphSource } from '../src/engine/ports';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { collectSnapshot } from '../src/scan/collect';
-import { changedIds, scanBatch, startScan, type JobDeps } from '../src/scan/job';
+import type { CallPolicy } from '../src/adapters/twg/pacing';
+import { changedIds, SCAN_FAILED, scanBatch, startScan, type JobDeps } from '../src/scan/job';
 import {
   CLOUD,
   fakeGraph,
@@ -42,6 +43,14 @@ const twg = (opts: FakeOptions = {}) =>
   new TwgGraphSource({
     call: fakeGraph(opts),
     rest: new RestGraphSource(fakeRest(opts)),
+    cloudId: CLOUD,
+    policy: instantPolicy,
+  });
+
+const twgWith = (call: ReturnType<typeof fakeGraph>) =>
+  new TwgGraphSource({
+    call,
+    rest: new RestGraphSource(fakeRest()),
     cloudId: CLOUD,
     policy: instantPolicy,
   });
@@ -110,6 +119,68 @@ describe('chunked scan job', () => {
     const steps = await runToEnd(d);
     expect(steps.at(-1)).toMatchObject({ status: 'failed' });
     expect(steps.at(-1)?.error).toMatch(/fetched nothing/);
+    expect(steps.at(-1)?.error).toMatch(/last good scan is still shown/);
+  });
+
+  describe('rate limits (step4-live.md: "3 batches in a row fetched nothing" at 48/49)', () => {
+    // Backoff schedule with one entry, so a 429 asks for a wait; the batch's time budget is too
+    // short to wait 30 s inside it, so the batch ends and the scan must resume after the wait.
+    const rlPolicy = (onNoRoom: CallPolicy['onNoRoom']) => ({
+      ...instantPolicy(onNoRoom),
+      rateLimitMs: [2000],
+    });
+    const stormy = (opts: FakeOptions) =>
+      new TwgGraphSource({
+        call: fakeGraph(opts),
+        rest: new RestGraphSource(fakeRest(opts)),
+        cloudId: CLOUD,
+        policy: rlPolicy,
+      });
+    const short = { maxRequests: 20, maxMs: 10_000 };
+    const clean = fakeGraph();
+
+    it('a 429 storm at the end of a scan: waiting batches are not "empty"; the scan finishes', async () => {
+      // Count a clean scan's graph calls, then storm the last few (8 batches in a row).
+      await runToEnd(deps(twgWith(clean)));
+      const from = clean.calls.length - 3;
+      const d = deps(stormy({ rateLimit: { from, count: 8 } }), new MemoryStore(), short);
+      const steps = await runToEnd(d);
+      const waits = steps.filter((s) => s.resumeInMs);
+      expect(waits.length).toBeGreaterThanOrEqual(3);
+      // The server's Retry-After (30 s) is what the UI waits before resuming.
+      expect(waits[0]?.resumeInMs).toBe(30_000);
+      expect(steps.at(-1)).toMatchObject({ status: 'done', error: null });
+      expect(steps.at(-1)?.done).toBe(steps.at(-1)?.total);
+      const report = (await (d.store as MemoryStore).getReport(key))?.report;
+      expect(report?.ranked[0]?.key).toBe('PAY-1');
+    });
+
+    it('gives up in plain words after 10 minutes of waiting, keeping the last good scan', async () => {
+      const store = new MemoryStore();
+      await runToEnd(deps(twg(), store));
+      const good = await store.getReport(key);
+      let t = REF.getTime();
+      const d: JobDeps = {
+        ...deps(stormy({ rateLimit: { from: 30, count: 10_000 } }), store, short),
+        // Each resolver call happens a minute after the last (the UI waits between them).
+        now: () => new Date((t += 60_000)),
+      };
+      const steps = await runToEnd(d);
+      expect(steps.at(-1)).toMatchObject({ status: 'failed' });
+      expect(steps.at(-1)?.error).toBe(SCAN_FAILED.rateLimited);
+      expect(steps.at(-1)?.error).not.toMatch(/HTTP|429|graphql/i);
+      expect((await store.getReport(key))?.scanId).toBe(good?.scanId);
+    });
+
+    it('a 429 before the scan can start says when it will retry, never a raw error', async () => {
+      const rest = new RestGraphSource(fakeRest({ restRateLimit: { from: 0, count: 1 } }));
+      const p = await startScan(deps(rest), key, PAY);
+      expect(p).toMatchObject({ status: 'failed', resumeInMs: 20_000 });
+      expect(p.error).toBe('Atlassian is rate-limiting us, resuming in 20 s…');
+      // The retry goes through.
+      const steps = await runToEnd(deps(rest));
+      expect(steps.at(-1)?.status).toBe('done');
+    });
   });
 
   it('abandons an unfinished scan when a new one starts', async () => {

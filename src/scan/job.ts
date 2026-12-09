@@ -19,6 +19,7 @@ import {
 import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
+import { RateLimited } from '../adapters/meter';
 import { scanHealth, type ScanHealth } from './health';
 import { rowsToDetails, splitDetails, type DetailRow } from './split';
 
@@ -45,6 +46,8 @@ export interface ScanState {
   log: SourceLog;
   batches: number;
   stalls: number;
+  /** When the server started asking us to wait without any progress since (429s), or null. */
+  waitingSince?: string | null;
   error: string | null;
 }
 
@@ -91,6 +94,8 @@ export interface Progress {
   startedAt: string;
   finishedAt: string | null;
   error: string | null;
+  /** The server asked us to wait (rate limit): resume the scan after this long. */
+  resumeInMs?: number;
 }
 
 export interface JobDeps {
@@ -106,8 +111,23 @@ export interface JobDeps {
 
 /** Failed request ids kept per scan: enough for a support ticket, small enough for KVS. */
 const MAX_FAILED_IDS = 100;
-/** Batches in a row that finish no id before the scan is marked failed. */
+/** Batches in a row that finish no id, without being asked to wait, before the scan fails. */
 const MAX_STALLS = 3;
+/** How long a scan keeps resuming while the server only asks it to wait (429s). */
+export const MAX_WAITING_MS = 10 * 60_000;
+/** Bounds on the pause the UI makes before the next batch. */
+const RESUME_MS = { min: 1000, max: 60_000 };
+
+export const rateLimitedNow = (ms: number) =>
+  `Atlassian is rate-limiting us, resuming in ${Math.round(ms / 1000)} s…`;
+
+/** Plain words for the two ways a scan gives up; the last good scan stays on screen. */
+export const SCAN_FAILED = {
+  stalled:
+    'The scan stopped making progress (3 batches in a row fetched nothing). Your last good scan is still shown. Try again in a few minutes.',
+  rateLimited:
+    'Atlassian kept rate-limiting the scan for 10 minutes. Your last good scan is still shown. Try again later: the scan picks up where it stopped.',
+};
 
 export const progressOf = (s: ScanState): Progress => ({
   scanId: s.scanId,
@@ -151,7 +171,27 @@ export async function startScan(
 ): Promise<Progress> {
   const { source, store, now, newId } = deps;
   const startedAt = now().toISOString();
-  const discovery = await source.discover(target);
+  let discovery: Discovery;
+  try {
+    discovery = await source.discover(target);
+  } catch (err) {
+    // Asked to wait before the scan could start: say so, and let the UI try again.
+    if (!(err instanceof RateLimited)) throw err;
+    const resumeInMs = Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, err.waitMs));
+    return {
+      scanId: '',
+      status: 'failed',
+      total: 0,
+      done: 0,
+      reused: 0,
+      batches: 0,
+      requests: 0,
+      startedAt,
+      finishedAt: null,
+      error: rateLimitedNow(resumeInMs),
+      resumeInMs,
+    };
+  }
   const scanId = newId();
   // An unfinished earlier scan is abandoned; the last finished one stays until this one ends.
   const running = await store.getState(key);
@@ -204,20 +244,31 @@ export async function scanBatch(deps: JobDeps, key: ScanKey): Promise<Progress> 
   const batch = await source.details(discovery, state.pending, deps.budget ?? BATCH_BUDGET);
   const done = new Set(batch.done);
   if (done.size) await store.putRows(state.scanId, splitDetails(batch));
-  const log = mergeLogs([state.log, batch.log]);
+  const { waitMs, ...batchLog } = batch.log;
+  const log = mergeLogs([state.log, batchLog]);
   log.failedRequestIds = [...new Set(log.failedRequestIds)].slice(0, MAX_FAILED_IDS);
+  // A batch that ended because the server asked us to wait is pending progress, not "empty".
+  const waiting = !done.size && Boolean(waitMs);
+  const nowIso = deps.now().toISOString();
   const next: ScanState = {
     ...state,
     pending: state.pending.filter((id) => !done.has(id)),
     log,
     batches: state.batches + 1,
-    stalls: done.size ? 0 : state.stalls + 1,
+    stalls: done.size || waiting ? 0 : state.stalls + 1,
+    waitingSince: waiting ? (state.waitingSince ?? nowIso) : null,
   };
-  if (next.stalls >= MAX_STALLS)
-    return fail(deps, key, next, `${MAX_STALLS} batches in a row fetched nothing`);
+  if (next.stalls >= MAX_STALLS) return fail(deps, key, next, SCAN_FAILED.stalled);
+  if (next.waitingSince && Date.parse(nowIso) - Date.parse(next.waitingSince) >= MAX_WAITING_MS)
+    return fail(deps, key, next, SCAN_FAILED.rateLimited);
   if (!next.pending.length) return finish(deps, key, next, discovery);
   await store.setState(key, next);
-  return progressOf(next);
+  return {
+    ...progressOf(next),
+    ...(waitMs && {
+      resumeInMs: Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, waitMs)),
+    }),
+  };
 }
 
 async function fail(deps: JobDeps, key: ScanKey, state: ScanState, error: string) {

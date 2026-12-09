@@ -212,7 +212,15 @@ export interface FakeOptions {
   failRate?: number;
   /** Confluence REST answers 403, as without the Confluence scopes. */
   confluence?: boolean;
+  /** A 429 storm: graph calls number `from` (0-based) to `from + count - 1` answer HTTP 429
+   *  with Retry-After `retryAfterS` (default 30). */
+  rateLimit?: { from: number; count: number; retryAfterS?: number };
+  /** The same for Jira search (REST): searchJql calls `from` … answer 429. */
+  restRateLimit?: { from: number; count: number; retryAfterS?: number };
 }
+
+const inStorm = (n: number, storm?: { from: number; count: number }) =>
+  Boolean(storm && n >= storm.from && n < storm.from + storm.count);
 
 export function fakeGraph(opts: FakeOptions = {}): GraphCall & { calls: string[] } {
   let seed = 7;
@@ -222,6 +230,13 @@ export function fakeGraph(opts: FakeOptions = {}): GraphCall & { calls: string[]
     const ids: Record<string, string> = {};
     const field = /\{\s*(\w+)\(/.exec(document)?.[1] ?? '';
     calls.push(field);
+    if (inStorm(calls.length - 1, opts.rateLimit))
+      return {
+        status: 429,
+        body: { data: null, errors: [{ message: 'Rate limit exceeded for this request.' }] },
+        ids: {} as Record<string, string>,
+        retryAfter: String(opts.rateLimit?.retryAfterS ?? 30),
+      };
     if (opts.failFields?.includes(field) || (opts.failRate && random() < opts.failRate)) {
       const body: GraphQLResponse = {
         data: null,
@@ -274,6 +289,12 @@ export function fakeRest(opts: FakeOptions = {}): RestApi & { calls: string[] } 
   const api: RestApi = {
     async searchJql(body) {
       calls.push('searchJql');
+      if (inStorm(calls.filter((c) => c === 'searchJql').length - 1, opts.restRateLimit))
+        return {
+          status: 429,
+          body: null,
+          retryAfter: String(opts.restRateLimit?.retryAfterS ?? 20),
+        };
       const key = /project = "(\w+)"/.exec(body.jql)?.[1];
       const ids = /id in \(([\d,]+)\)/.exec(body.jql)?.[1]?.split(',');
       const items = f.items.filter(

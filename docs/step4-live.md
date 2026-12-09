@@ -67,4 +67,8 @@ followed in v6.4.0 (D10, D11): consent edges also cover the docs the plan has th
   fetched and the empty-batch guard aborts. Fix in Step 5: a batch that only waited does not
   count as empty; keep resuming while making progress or while asked to wait, up to a total
   time cap; show "Atlassian is rate-limiting us, resuming in N s…" and keep the last good scan
-  visible, never a raw error; with a test.
+  visible, never a raw error; with a test. **Fixed in Step 5 Part A** (D1 note): a batch that
+  only waited is not empty; the scan pauses for the server's Retry-After (shown as a
+  countdown) and resumes, for up to 10 minutes of continuous waiting; a 429 in Jira REST ends
+  the batch the same way, and one before the scan starts is retried. Tested with a 429 storm
+  at the end of a scan (`tests/scan-job.test.ts`).

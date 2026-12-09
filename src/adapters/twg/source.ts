@@ -478,6 +478,7 @@ export class TwgGraphSource implements GraphSource {
     out.goals = [...goals].map(([id, name]) => ({ id, name }));
     log.requests = meter.requests;
     log.durationMs = meter.elapsedMs;
+    if (meter.waitMs) log.waitMs = meter.waitMs;
     return out;
   }
 

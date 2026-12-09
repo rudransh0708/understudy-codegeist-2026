@@ -24,6 +24,13 @@ export class Meter {
     return this.now() - this.started + ms < this.budget.maxMs;
   }
 
+  /** The longest wait the server asked for (rate limit) that did not fit in this batch. */
+  waitMs = 0;
+
+  askedToWait(ms: number): void {
+    this.waitMs = Math.max(this.waitMs, Math.round(ms));
+  }
+
   count(n = 1): void {
     this.requests += n;
   }
@@ -37,5 +44,14 @@ export class Meter {
 export class BudgetExhausted extends Error {
   constructor() {
     super('batch budget exhausted');
+  }
+}
+
+/** A 429 ended the call: the server asked us to wait `waitMs` (a BudgetExhausted, so batches
+ *  end the same way; discovery, which can't split, reports it to the user instead). */
+export class RateLimited extends BudgetExhausted {
+  constructor(readonly waitMs: number) {
+    super();
+    this.message = `rate limited: retry in ${Math.round(waitMs / 1000)} s`;
   }
 }
