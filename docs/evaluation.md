@@ -260,3 +260,98 @@ the cap (R3) is shown as over capacity, never picked; a decline hides the candid
 - The fixture has no priorities and no blocking links; unit tests cover both factors.
 - This is one designed dataset. Live parity with the seeded site is recorded separately in
   [parity.md](parity.md) once the Teamwork Graph issue is rechecked.
+
+## Second org: Harbor Logistics (blind ground truth)
+
+Freight routing and a warehouse, two teams, a broadcaster, a bot and one person over the
+overload cap ([org](../tests/fixtures/harbor/org.ts)). Its
+[ground truth](../tests/fixtures/harbor/ground-truth.json) was written from the design and
+the documented rules and committed on its own before the engine ever ran on Harbor (commit
+`e36b3ba`). Results are reported here, not gated: a miss is a finding, and the truth is
+never edited to match.
+
+**14 of 16 expectations met.**
+
+| Expectation | Expected | Got | |
+| --- | --- | --- | --- |
+| route: high items, most fragile first | route-optimizer, eta-predictions | route-optimizer, eta-predictions | ✅ |
+| route: R6 (one absence stalls work) | 1 | 1 | ✅ |
+| route: R7 (classic truck factor) | 2 | 2 | ✅ |
+| route: carrier-rates is low | low | low | ✅ |
+| ware: high items, most fragile first | pick-path, cycle-counts, label-printing | pick-path, cycle-counts | ❌ |
+| ware: R6 (one absence stalls work) | 1 | 1 | ✅ |
+| ware: R7 (classic truck factor) | 2 | 2 | ✅ |
+| ware: dock-scheduling-api is low | low | low | ✅ |
+| barcode-migration not ranked | not ranked | not ranked | ✅ |
+| Broadcasters | kai | kai | ✅ |
+| Bot is never a knower | false | false | ✅ |
+| Backup for route-optimizer | carmen | greta > carmen > elif | ❌ |
+| Backup for eta-predictions | bao | bao > carmen > greta | ✅ |
+| Backup for pick-path | ivy | ivy > greta > jonas | ✅ |
+| Backup for cycle-counts | greta | greta > hamid > ivy | ✅ |
+| Backup for label-printing | hamid | hamid > greta > jonas | ✅ |
+
+What the misses mean (analysis written after the run; the truth file is unchanged):
+
+- **Label printing is medium (F 0.20), not high.** Hamid’s single edit gives him 18% of the
+  knowledge: below the 20% knower line, but enough that K = 1.43, so F = 0.35 × 0.57. The
+  truth assumed a small contribution leaves K ≈ 1. The engine is arguably right that a task
+  someone else has touched is less fragile; we did not change either.
+- **Route optimizer: Greta first, Carmen second.** Greta owns the dock-scheduling API the
+  optimizer relates to; personalized PageRank weighs that link more than Carmen’s one edit on
+  a child, and the same-team bonus (+0.25) did not close the gap. Carmen is still offered
+  (top-3). Whether a cross-team owner of a dependency is the better backup is a judgement
+  call; the truth said the teammate.
+
+## Baselines: Understudy vs simple rules
+
+Every PICK method chooses from the **same candidate pool** as Understudy: no current
+knowers, no broadcasters, only people who do work in the team, under the overload cap, not
+recently declined. Only the ranking differs. "Tied top" counts cases where two or more
+people share the top score, so the first place is arbitrary.
+
+### Northwind
+
+| PICK method | Top-1 | Top-3 | Cases | Tied top |
+| --- | --- | --- | --- | --- |
+| Understudy (personalized PageRank + same team − workload) | 1 | 1 | 10 | 0 |
+| (i) Most recent person on the item or a related item | 0.1 | 0.2 | 10 | 1 |
+| (ii) Most active person in the team’s spaces | 0.8 | 1 | 10 | 0 |
+
+| FIND method | Most fragile item ranked first | Share of high items found |
+| --- | --- | --- |
+| Understudy (fragility F = I · min(1, max(0, 2 − K))) | 2/2 teams | 1 |
+| (iii) Fewest distinct assignees first | 0/2 teams | 0.5 |
+
+| Team | One absence stalls work (R6) | Expected R6 | Classic truck factor (R7) |
+| --- | --- | --- | --- |
+| Northwind Payments | 1 | 1 | 3 |
+| Northwind Platform | 1 | 1 | 2 |
+
+### Harbor Logistics
+
+| PICK method | Top-1 | Top-3 | Cases | Tied top |
+| --- | --- | --- | --- | --- |
+| Understudy (personalized PageRank + same team − workload) | 0.8 | 1 | 5 | 0 |
+| (i) Most recent person on the item or a related item | 0.8 | 1 | 5 | 0 |
+| (ii) Most active person in the team’s spaces | 0.2 | 1 | 5 | 0 |
+
+| FIND method | Most fragile item ranked first | Share of high items found |
+| --- | --- | --- |
+| Understudy (fragility F = I · min(1, max(0, 2 − K))) | 2/2 teams | 1 |
+| (iii) Fewest distinct assignees first | 0/2 teams | 0.6 |
+
+| Team | One absence stalls work (R6) | Expected R6 | Classic truck factor (R7) |
+| --- | --- | --- | --- |
+| Harbor Routing | 1 | 1 | 2 |
+| Harbor Warehouse | 1 | 1 | 2 |
+
+**Where a baseline ties or beats Understudy:** Northwind: (ii) Most active person in the team’s spaces top-1 0.8, top-3 1 (Understudy 1, 1); Harbor Logistics: (i) Most recent person on the item or a related item top-1 0.8, top-3 1 (Understudy 0.8, 1); Harbor Logistics: (ii) Most active person in the team’s spaces top-1 0.2, top-3 1 (Understudy 0.8, 1).
+
+Note: an earlier version of baseline (i) chose from everyone in the team, not PICK’s pool,
+and scored 0: it almost always returned the broadcaster, who comments on everything most
+recently. That comparison was unfair and is replaced by the one above.
+
+R7 (classic truck factor) is a team-level number: it says how many people can leave before
+most weighted work is orphaned. R6 says whether one absence stalls critical work. Where R7
+is 2 or 3 and R6 is 1, the classic number would have said the team is safe.

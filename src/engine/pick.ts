@@ -276,7 +276,28 @@ function pickContext(
       ...(newToWork && { newToWork }),
     };
   };
-  return { scope, unit, covered, nameOf, pool, evaluate };
+  return { scope, unit, covered, nameOf, pool, evaluate, related: ctx.related };
+}
+
+/**
+ * The people PICK may choose from for a unit (not a knower or out, a doer, not a broadcaster,
+ * under the overload cap, not recently declined) and the unit's related items. The evaluation's
+ * baselines choose from this same pool, so they are compared fairly (Step 5 A.5).
+ */
+export function candidatePool(
+  snapshot: Snapshot,
+  unitId: string,
+  knowerIds: readonly string[],
+  opts: PickOptions,
+): { ids: string[]; related: Set<string> } {
+  const { pool, evaluate, related } = pickContext(snapshot, unitId, knowerIds, opts);
+  return {
+    ids: pool
+      .map(evaluate)
+      .filter((c) => c.status === 'eligible')
+      .map((c) => c.id),
+    related,
+  };
 }
 
 export function pickUnderstudies(
@@ -420,6 +441,8 @@ function neighbourhood(s: Snapshot, scope: Scope, unit: Unit) {
     );
   const unitTitle = new Map(scope.allUnits.map((u) => [u.id, u.title]));
   return {
+    /** The unit's own items and everything one link away (for fair baselines too). */
+    related: new Set([...own, ...near]),
     linkedTitles: (person: string) =>
       [...near]
         .filter((id) => knows(person, new Set([id])))

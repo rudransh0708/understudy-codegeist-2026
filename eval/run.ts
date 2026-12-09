@@ -16,6 +16,9 @@ import { evaluateDraft } from './draft';
 import { evaluatePick, type PickTruth } from './pick';
 import type { Snapshot } from '../src/engine/types';
 import { toMarkdown } from './report';
+import harborTruth from '../tests/fixtures/harbor/ground-truth.json';
+import { harborLogistics } from '../tests/fixtures/harbor/org';
+import { baselines, checkHarbor, orgsMarkdown, scoreOrg, type HarborTruth } from './orgs';
 
 /** The seed date: offsets make any date work; a fixed one keeps the report byte-stable. */
 const REFERENCE = new Date('2026-12-03T12:00:00Z');
@@ -57,7 +60,55 @@ async function main(): Promise<boolean> {
     REFERENCE,
   );
   const draft = await evaluateDraft(teams, DEFAULT_SETTINGS, REFERENCE.toISOString());
-  const markdown = toMarkdown(result, reports, DEFAULT_SETTINGS, picks, draft, absences);
+  const now = REFERENCE.toISOString();
+  const nwItems = truthJson.items as unknown as {
+    id: string;
+    team: string;
+    live: boolean;
+    fragility: string;
+    understudy?: string | null;
+  }[];
+  const nwBaselines = baselines(
+    'Northwind',
+    teams,
+    {
+      backups: nwItems
+        .filter((i) => i.understudy)
+        .map((i) => ({ team: i.team, id: i.id, understudy: i.understudy as string })),
+      high: Object.fromEntries(
+        truth.teams.map((t) => [
+          t.key,
+          nwItems
+            .filter((i) => i.team === t.key && i.live && i.fragility === 'high')
+            .map((i) => i.id),
+        ]),
+      ),
+      r6: Object.fromEntries(
+        truthJson.busFactors.map((b) => [b.team, b.critical.value as number | null]),
+      ),
+    },
+    DEFAULT_SETTINGS,
+    now,
+  );
+  const hTruth = harborTruth as unknown as HarborTruth & {
+    teams: { key: string; teamId: string }[];
+  };
+  const harbor = await scoreOrg(harborLogistics(), hTruth.teams, DEFAULT_SETTINGS, REFERENCE);
+  const harborChecks = checkHarbor(harbor, hTruth, DEFAULT_SETTINGS, now);
+  const hbBaselines = baselines('Harbor Logistics', harbor, hTruth, DEFAULT_SETTINGS, now);
+  const markdown = [
+    toMarkdown(result, reports, DEFAULT_SETTINGS, picks, draft, absences).trimEnd(),
+    ...orgsMarkdown(harborChecks, [nwBaselines, hbBaselines]),
+  ].join('\n');
+  for (const c of harborChecks)
+    console.log(
+      `${c.pass ? 'MATCH' : 'MISS '}  Harbor ${c.name}: expected ${c.expected}, got ${c.got}`,
+    );
+  for (const e of [nwBaselines, hbBaselines])
+    for (const r of e.pick)
+      console.log(
+        `BASE   ${e.org} ${r.method}: top-1 ${r.top1}, top-3 ${r.top3}, tied ${r.tiedTop}`,
+      );
 
   for (const c of [...result.checks, ...picks.checks, ...absences.checks, ...draft.checks])
     console.log(`${c.pass ? 'PASS' : 'FAIL'}  ${c.name}: ${c.value} (≥ ${c.threshold})`);
