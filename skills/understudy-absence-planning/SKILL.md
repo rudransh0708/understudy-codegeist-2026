@@ -31,6 +31,13 @@ Use `get_backup_for_item` with the issue key (for example PAY-1). If the user sa
 pass their first names in `absent`. Name the top understudy with the reason exactly as given,
 then the others with their open items and consent state.
 
+If the user asks about one person ("Could Mei cover PAY-1?"), pass their name in `backup`.
+Answer from `evaluated`: `proximity` (none, low, some or close, from the work graph), open
+items, whether they are over capacity, whether they are new to this work (then their plan
+starts with orientation), and the reason as given. If `isKnower` or `error` is set, say so.
+Someone new to the work is a fair choice: say what the plan asks of them, never that they are
+a bad pick.
+
 ## Always
 
 - Cite items by key. Never guess a key, a person, a date or a reason that is not in a result.

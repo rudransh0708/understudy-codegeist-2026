@@ -84,10 +84,14 @@ export function BackupRequests({
                   {r.itemTitle}
                 </Text>
                 <Lozenge appearance={STATE[r.state]}>{r.state}</Lozenge>
+                {r.newToWork && <Lozenge appearance="new">new to this work</Lozenge>}
               </Inline>
               <Text size="small" color="color.text.subtle">
                 {r.projectKey} · asked {r.requestedAt.slice(0, 10)}
                 {r.state === 'requested' ? ' · expires 14 days after asking' : ''}
+                {r.newToWork
+                  ? ' · You haven’t worked on this yet: the plan starts with orientation (the brief, the linked docs, then shadowing).'
+                  : ''}
               </Text>
             </Stack>
             <Inline space="space.100">

@@ -86,7 +86,7 @@ export interface PlanContent {
   /** Jira keys recorded on earlier plans for the same item and backup, newest first. */
   earlierKeys?: string[];
   item: { key: string; title: string };
-  backup: { accountId: string; name: string; consent: ConsentState | null };
+  backup: { accountId: string; name: string; consent: ConsentState | null; newToWork?: boolean };
   steps: string[];
   brief: { summary: string; decisions: string[] } | null;
 }
@@ -115,7 +115,9 @@ export function artifactBody(c: PlanContent, baseUrl: string, marker: string) {
       para(
         text(`${c.backup.name} covers `),
         text(`${c.item.key} ${c.item.title}`, itemUrl),
-        text(' while its owner is out. Drafted by Understudy, approved by a lead.'),
+        text(
+          `${c.backup.newToWork ? ' (new to this work: the plan starts with orientation)' : ''} while its owner is out. Drafted by Understudy, approved by a lead.`,
+        ),
       ),
       heading('Learn-by-doing steps'),
       bullets(c.steps.length ? c.steps : ['Read the brief and pair on the next change.']),

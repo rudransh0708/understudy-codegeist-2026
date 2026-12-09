@@ -9,10 +9,12 @@ import { Meter } from '../adapters/meter';
 import { fetchAll } from '../adapters/twg/connection';
 import { ari, QUERIES } from '../adapters/twg/queries';
 import { twgRequest } from '../adapters/twg/request';
+import { resolvePeople } from '../app/handover';
 import { handover } from '../app/resolver';
 import type { Candidate } from '../engine/pick';
 import {
   absenceAnswer,
+  evaluatedAnswer,
   dayOf,
   isAbsent,
   issueKeyOf,
@@ -75,6 +77,33 @@ async function liveCheck(cloudId: string, issueId: string) {
   return out;
 }
 
+/** One named person as a backup for the unit: never a number for a person, only words. */
+async function evaluateNamed(
+  service: ReturnType<typeof handover>,
+  viewer: string,
+  project: { id: string; key: string },
+  unitId: string,
+  name: string,
+  view: { item: { knowers: string[] } },
+) {
+  const q = name.trim();
+  if (
+    view.item.knowers.some((k) => k.toLowerCase().split(' ')[0] === q.toLowerCase().split(' ')[0])
+  )
+    return {
+      name: q,
+      isKnower: true,
+      note: `${q} already knows this work: they are who needs a backup.`,
+    };
+  try {
+    const options = await service.backupOptions(viewer, project, unitId);
+    const [id] = resolvePeople([q], options);
+    return evaluatedAnswer(await service.evaluate(viewer, project, unitId, id as string));
+  } catch (err) {
+    return { name: q, error: message(err) };
+  }
+}
+
 export async function getBackupForItem(payload: ActionPayload, context: ActionContext) {
   const issueKey = issueKeyOf(payload);
   if (!issueKey) return { error: 'Give a Jira work item key such as PAY-1.' };
@@ -103,6 +132,18 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
           ? null
           : 'Everyone suggested is absent or unavailable.'),
       learnByDoingPlan: view.pick?.plan ?? [],
+      // "Could Mei cover PAY-1?": that one person, evaluated honestly by the same rules.
+      ...(typeof payload.backup === 'string' &&
+        payload.backup.trim() && {
+          evaluated: await evaluateNamed(
+            service,
+            viewer,
+            issue.project,
+            unitId,
+            payload.backup,
+            view,
+          ),
+        }),
       note: view.note,
       source: sourceOf(view, issue.project.key),
       liveCheck: cloudId ? await liveCheck(cloudId, issue.id) : { graph: 'no cloudId' },

@@ -45,7 +45,7 @@ export interface StalledUnit {
   /** The best eligible backup with the absent people out, or null. */
   understudy: Pick<
     Candidate,
-    'id' | 'name' | 'score' | 'sameTeam' | 'status' | 'consent' | 'reason' | 'plan'
+    'id' | 'name' | 'score' | 'sameTeam' | 'status' | 'consent' | 'reason' | 'plan' | 'newToWork'
   > | null;
   /** Shown when there is no eligible backup. */
   noSafeBackup: string | null;

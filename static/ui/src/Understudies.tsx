@@ -14,6 +14,7 @@ import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke, router } from '@forge/bridge';
+import { AskSomeoneElse } from './AskSomeoneElse';
 import { JiraStatus } from './JiraStatus';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, PickView, PlanResult, StoredBrief } from '../../../src/app/contract';
@@ -49,9 +50,33 @@ const CONSENT = {
 } as const;
 
 function ConsentChip({ c }: { c: Candidate }) {
-  if (c.status === 'over capacity') return <Lozenge appearance="moved">over capacity</Lozenge>;
-  if (!c.consent) return <Lozenge>not asked</Lozenge>;
-  return <Lozenge appearance={CONSENT[c.consent]}>{c.consent}</Lozenge>;
+  const extra = (
+    <>
+      {c.newToWork && <Lozenge appearance="new">new to this work</Lozenge>}
+      {c.manual && <Lozenge>asked by hand</Lozenge>}
+    </>
+  );
+  if (c.status === 'over capacity')
+    return (
+      <>
+        <Lozenge appearance="moved">over capacity: {c.open} open items</Lozenge>
+        {c.consent && <Lozenge appearance={CONSENT[c.consent]}>{c.consent}</Lozenge>}
+        {extra}
+      </>
+    );
+  if (!c.consent)
+    return (
+      <>
+        <Lozenge>not asked</Lozenge>
+        {extra}
+      </>
+    );
+  return (
+    <>
+      <Lozenge appearance={CONSENT[c.consent]}>{c.consent}</Lozenge>
+      {extra}
+    </>
+  );
 }
 
 /** The fragility label beside F, so "0.77" never stands alone (principle 3). */
@@ -244,6 +269,7 @@ export function ItemPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Candidate | null>(null);
   const [result, setResult] = useState<PlanResult | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   const [narrow, measure] = useNarrow(400);
 
   const load = useCallback(async () => {
@@ -290,6 +316,9 @@ export function ItemPanel({
   // Already shortlisted: up to 3 picks, then anyone flagged (over capacity, declined).
   const shown = pick?.candidates ?? [];
   const best = pick?.candidates.find((c) => c.status === 'eligible');
+  const handPicked = (pick?.candidates ?? []).filter(
+    (c) => c.manual && (c.consent === 'pledged' || c.consent === 'trained'),
+  );
   const readOnly = sample;
 
   return (
@@ -337,8 +366,8 @@ export function ItemPanel({
                 !readOnly && c.status === 'eligible' && (!c.consent || c.consent === 'expired');
               const who = (
                 <Stack space="space.050">
-                  {/* Name and chip stay on one line; the name never breaks mid-word. */}
-                  <Inline space="space.100" alignBlock="center">
+                  {/* The name never breaks mid-word; chips wrap after it. */}
+                  <Inline space="space.100" alignBlock="center" shouldWrap>
                     <Box xcss={noWrap}>
                       <Text weight="bold">{c.name}</Text>
                     </Box>
@@ -378,6 +407,17 @@ export function ItemPanel({
               PageRank), on the same team, with room in their workload. The person asked accepts or
               declines in Understudy; a decline hides them for 30 days.
             </Text>
+            {!readOnly && (
+              <AskSomeoneElse
+                unitId={unitId}
+                onAsked={async (name) => {
+                  setAsked(`Asked ${name} to be the backup.`);
+                  await load();
+                }}
+                disabled={busy !== null}
+              />
+            )}
+            {asked && <SectionMessage appearance="success">{asked}</SectionMessage>}
           </Stack>
         )}
 
@@ -469,16 +509,26 @@ export function ItemPanel({
             {result?.status === 'error' && (
               <SectionMessage appearance="error">{result.error}</SectionMessage>
             )}
-            {!readOnly && best && (
-              <Box>
-                <Button
-                  appearance="primary"
-                  isDisabled={busy !== null}
-                  onClick={() => setConfirming(best)}
-                >
-                  Create handover plan
-                </Button>
-              </Box>
+            {!readOnly && (best || handPicked.length > 0) && (
+              <Inline space="space.100" shouldWrap>
+                {best && (
+                  <Button
+                    appearance="primary"
+                    isDisabled={busy !== null}
+                    onClick={() => setConfirming(best)}
+                  >
+                    Create handover plan{handPicked.length ? ` with ${best.name}` : ''}
+                  </Button>
+                )}
+                {/* Hand-picked backups who said yes (any status: over capacity is confirmed). */}
+                {handPicked
+                  .filter((c) => c.id !== best?.id)
+                  .map((c) => (
+                    <Button key={c.id} isDisabled={busy !== null} onClick={() => setConfirming(c)}>
+                      Create handover plan with {c.name}
+                    </Button>
+                  ))}
+              </Inline>
             )}
           </Stack>
         )}
@@ -506,6 +556,17 @@ export function ItemPanel({
                     ? ''
                     : ` ${confirming.name} hasn’t agreed yet: ask them first if you can.`}
                 </Text>
+                {confirming.newToWork && (
+                  <Text>
+                    {confirming.name} is new to this work: the plan starts with orientation.
+                  </Text>
+                )}
+                {confirming.status === 'over capacity' && (
+                  <SectionMessage appearance="warning" title="Over capacity">
+                    {confirming.name} is over capacity: {confirming.open} open items. Creating the
+                    plan adds to that.
+                  </SectionMessage>
+                )}
               </Stack>
             </ModalBody>
             <ModalFooter>
@@ -513,21 +574,22 @@ export function ItemPanel({
                 Cancel
               </Button>
               <Button
-                appearance="primary"
                 isDisabled={busy !== null}
                 onClick={() =>
                   void act('plan', async () => {
                     const r = await invoke('createPlan', {
                       unitId,
                       backupAccountId: confirming.id,
+                      acceptOverCapacity: confirming.status === 'over capacity',
                     });
                     setResult(r);
                     setConfirming(null);
                     await load();
                   })
                 }
+                appearance={confirming.status === 'over capacity' ? 'warning' : 'primary'}
               >
-                Create plan
+                {confirming.status === 'over capacity' ? 'Create plan anyway' : 'Create plan'}
               </Button>
             </ModalFooter>
           </Modal>

@@ -10,6 +10,8 @@ import { simulateAbsence, type AbsenceResult } from '../engine/absence';
 import { allScores, type ItemScore } from '../engine/analyze';
 import { canMove, effectiveState } from '../engine/consent';
 import {
+  evaluateBackup,
+  manualOptions,
   presentPick,
   type Candidate,
   type Consent,
@@ -42,6 +44,10 @@ export interface ConsentRecord extends Consent {
   itemTitle: string;
   requestedBy: string;
   requestedAt: string;
+  /** Asked by hand ("Ask someone else"), not a PICK suggestion. */
+  manual?: boolean;
+  /** No linked or shared work yet: shown on the request and in the plan. */
+  newToWork?: boolean;
 }
 
 export interface ConsentStore {
@@ -64,6 +70,8 @@ export interface Plan {
   createdAt: string;
   /** The plan's one Jira artifact (Step 4): created, or the last failed attempt. */
   jira?: JiraArtifact | null;
+  /** The backup was new to this work when the plan was made (the longer orientation plan). */
+  newToWork?: boolean;
 }
 
 export interface PlanStore {
@@ -303,6 +311,7 @@ export class HandoverService {
     const row = HandoverService.row(r, unitId);
     const pick = row.pick ?? r.report.ranked.find((x) => x.docs.some((d) => d.id === unitId))?.pick;
     const consents = await this.consents(project.id);
+    const now = this.d.now().toISOString();
     const scan = HandoverService.scanInfo(r);
     const [plans, brief] = await Promise.all([
       this.d.plans.forUnit(project.id, unitId),
@@ -321,7 +330,9 @@ export class HandoverService {
         before: scan.degraded ? undefined : row.before,
         knowers: row.knowers.map((k) => k.name),
       },
-      pick: pick ? presentPick(pick, consents, this.d.now().toISOString()) : null,
+      pick: pick
+        ? await this.withManual(r, unitId, presentPick(pick, consents, now), consents)
+        : null,
       plans,
       brief,
       sample: r.sample,
@@ -342,6 +353,89 @@ export class HandoverService {
   }
 
   /**
+   * People a lead asked by hand stay in the pick (after the suggestions), evaluated afresh
+   * with their consent, so pledging and "Create handover plan" work for them as for anyone.
+   */
+  private async withManual(
+    r: StoredReport,
+    unitId: string,
+    pick: UnderstudyPick,
+    consents: readonly ConsentRecord[],
+  ): Promise<UnderstudyPick> {
+    const manual = new Set(
+      consents.filter((c) => c.unitId === unitId && c.manual).map((c) => c.personId),
+    );
+    // A suggested person a lead asked by hand (e.g. over capacity, after the extra confirm).
+    const candidates = pick.candidates.map((c) => (manual.has(c.id) ? { ...c, manual: true } : c));
+    const shown = new Set(candidates.map((c) => c.id));
+    const asked = [...manual].filter((id) => !shown.has(id));
+    if (!asked.length || r.sample) return { ...pick, candidates };
+    const snapshot = await this.snapshot(r);
+    const opts = this.pickOpts(r, consents);
+    const knowers = pick.covering.map((c) => c.id);
+    const extra = asked.flatMap((id) => {
+      try {
+        return [evaluateBackup(snapshot, unitId, knowers, id, opts)];
+      } catch {
+        return []; // They became a knower (or left the team) since: no longer a backup.
+      }
+    });
+    return { ...pick, candidates: [...candidates, ...extra] };
+  }
+
+  private pickOpts(r: StoredReport, consents: readonly ConsentRecord[]) {
+    const now = this.d.now().toISOString();
+    return {
+      settings: withDefaults({ overloadCap: r.report.settings.overloadCap }),
+      now,
+      consents: consents.map((c) => ({ ...c, state: effectiveState(c, now) ?? c.state })),
+    };
+  }
+
+  /** Who is covered for an item: its knowers, plus anyone out in the simulated absence. */
+  private async coverFor(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    absence?: AbsenceRequest,
+  ) {
+    const r = await this.report(viewer, project, true);
+    if (r.sample) throw new Error(`Scan ${project.key} first: the sample team is read-only`);
+    const knowers = HandoverService.row(r, unitId).knowers.map((k) => k.id);
+    const snapshot = await this.snapshot(r);
+    const members = buildScope(snapshot).members.map((m) => ({ id: m.id, name: m.name }));
+    const out = absence?.people?.length ? resolvePeople(absence.people, members) : [];
+    return { r, snapshot, knowers, out };
+  }
+
+  /** "Ask someone else": the team's members a lead may pick (never knowers or people out). */
+  async backupOptions(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    absence?: AbsenceRequest,
+  ): Promise<{ id: string; name: string }[]> {
+    const { snapshot, knowers, out } = await this.coverFor(viewer, project, unitId, absence);
+    return manualOptions(snapshot, knowers, out);
+  }
+
+  /** One hand-picked person, evaluated honestly (proximity, workload, new to this work, plan). */
+  async evaluate(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    personId: string,
+    absence?: AbsenceRequest,
+  ): Promise<Candidate> {
+    const { r, snapshot, knowers, out } = await this.coverFor(viewer, project, unitId, absence);
+    const consents = await this.consents(project.id);
+    return evaluateBackup(snapshot, unitId, knowers, personId, {
+      ...this.pickOpts(r, consents),
+      out,
+    });
+  }
+
+  /**
    * A lead asks a suggested candidate to be the backup. From the absence simulator, the
    * candidate is checked against that absence's backup (someone out changes who is closest).
    */
@@ -351,10 +445,13 @@ export class HandoverService {
     unitId: string,
     personId: string,
     absence?: AbsenceRequest,
+    manual?: { acceptOverCapacity?: boolean },
   ) {
-    const { view, c } = absence?.people?.length
-      ? await this.absenceCandidate(viewer, project, unitId, personId, absence)
-      : await this.candidate(viewer, project, unitId, personId);
+    const { view, c } = manual
+      ? await this.manualCandidate(viewer, project, unitId, personId, absence, manual)
+      : absence?.people?.length
+        ? await this.absenceCandidate(viewer, project, unitId, personId, absence)
+        : await this.candidate(viewer, project, unitId, personId);
     const current = (await this.consents(project.id)).find(
       (x) => x.unitId === unitId && x.personId === personId,
     );
@@ -372,9 +469,29 @@ export class HandoverService {
       itemTitle: view.item.title,
       requestedBy: viewer,
       requestedAt: now,
+      ...(manual && { manual: true }),
+      ...(c.newToWork && { newToWork: true }),
     };
     await this.d.consents.put(rec, viewer);
     return rec;
+  }
+
+  /** A hand-picked person: never declined in 30 days; over capacity only after a second confirm. */
+  private async manualCandidate(
+    viewer: string,
+    project: Project,
+    unitId: string,
+    personId: string,
+    absence: AbsenceRequest | undefined,
+    manual: { acceptOverCapacity?: boolean },
+  ) {
+    const c = await this.evaluate(viewer, project, unitId, personId, absence);
+    if (c.status === 'declined') throw new Error(`${c.name} declined in the last 30 days`);
+    if (c.status === 'over capacity' && !manual.acceptOverCapacity)
+      throw new Error(
+        `${c.name} is over capacity: ${c.open} open items. Confirm "Ask anyway" to ask them.`,
+      );
+    return { view: await this.view(viewer, project, unitId), c };
   }
 
   private async absenceCandidate(
@@ -588,6 +705,7 @@ export class HandoverService {
     project: Project,
     unitId: string,
     backupAccountId: string,
+    opts: { acceptOverCapacity?: boolean } = {},
   ): Promise<PlanResult> {
     try {
       const view = await this.view(viewer, project, unitId);
@@ -601,7 +719,14 @@ export class HandoverService {
       const before = await this.d.plans.find(id);
       if (before) return await this.existing(before, view);
       if (!c) throw new Error('That person is not a suggested backup for this item');
-      if (c.status !== 'eligible') throw new Error(`${c.name} can’t be the backup: ${c.status}`);
+      // A hand-picked backup over capacity was warned about twice already; a third confirm here.
+      const overOk = c.status === 'over capacity' && c.manual && opts.acceptOverCapacity;
+      if (c.status !== 'eligible' && !overOk)
+        throw new Error(
+          c.status === 'over capacity' && c.manual
+            ? `${c.name} is over capacity: ${c.open} open items. Confirm to create the plan anyway.`
+            : `${c.name} can’t be the backup: ${c.status}`,
+        );
       const plan: Plan = {
         id,
         projectId: project.id,
@@ -614,6 +739,7 @@ export class HandoverService {
         requestedBy: viewer,
         createdAt: now.toISOString(),
         jira: null,
+        ...(c.newToWork && { newToWork: true }),
       };
       try {
         await this.d.plans.insert(plan);
@@ -693,7 +819,12 @@ export class HandoverService {
         planId: plan.id,
         earlierKeys,
         item: { key: plan.issueKey, title: view.item.title },
-        backup: { accountId: plan.backupAccountId, name: plan.backupName, consent },
+        backup: {
+          accountId: plan.backupAccountId,
+          name: plan.backupName,
+          consent,
+          ...(plan.newToWork && { newToWork: true }),
+        },
         steps: plan.steps,
         brief: b
           ? {

@@ -442,6 +442,95 @@ describe('PICK, consent and the one write (service)', () => {
     expect(jira.created).toHaveLength(1);
   });
 
+  it('"Ask someone else": anyone in the team but the knowers, consent and the plan as usual', async () => {
+    const { handover, scan, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const options = await handover.backupOptions(LEAD, PAY, unit);
+    expect(options.map((o) => o.name)).toEqual(['Ali', 'Lena', 'Mei', 'Omar', 'Sam']);
+    // Never a current knower, by any route.
+    await expect(handover.ask(LEAD, PAY, unit, 'acc-priya', undefined, {})).rejects.toThrow(
+      /already knows this work/,
+    );
+    // Lena only commented: PICK never suggests her; by hand she is "new to this work".
+    const lena = await handover.evaluate(LEAD, PAY, unit, 'acc-lena');
+    expect(lena).toMatchObject({ manual: true, newToWork: true, status: 'eligible' });
+    expect(lena.plan[0]).toMatch(/^Orientation: read the brief/);
+    const rec = await handover.ask(LEAD, PAY, unit, 'acc-lena', undefined, {});
+    expect(rec).toMatchObject({ state: 'requested', manual: true, newToWork: true });
+    // Only Lena answers, as herself; she stays in the panel after the suggestions.
+    await expect(handover.answer(LEAD, PAY.id, unit, 'pledged')).rejects.toThrow();
+    expect((await handover.mine('acc-lena'))[0]).toMatchObject({ newToWork: true });
+    await handover.answer('acc-lena', PAY.id, unit, 'pledged');
+    const view = await handover.view(LEAD, PAY, unit);
+    expect(view.pick?.candidates.at(-1)).toMatchObject({
+      id: 'acc-lena',
+      manual: true,
+      newToWork: true,
+      consent: 'pledged',
+    });
+    // The plan: the orientation steps, marked new to this work, in Jira too; idempotent as ever.
+    const made = await handover.createPlan(LEAD, PAY, unit, 'acc-lena');
+    expect(made).toMatchObject({ status: 'created', plan: { newToWork: true } });
+    if (made.status !== 'created') throw new Error('not created');
+    expect(made.plan.steps[0]).toMatch(/^Orientation/);
+    expect(JSON.stringify(jira.created[0]?.fields.description)).toContain('new to this work');
+    expect(jira.created[0]?.fields.assignee).toEqual({ accountId: 'acc-lena' });
+    expect(await handover.createPlan(LEAD, PAY, unit, 'acc-lena')).toMatchObject({
+      status: 'already done',
+    });
+    expect(jira.created).toHaveLength(1);
+  });
+
+  it('asks an over-capacity person only after the extra confirm, and says how loaded they are', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const ali = await handover.evaluate(LEAD, PAY, unit, 'acc-ali');
+    expect(ali.status).toBe('over capacity');
+    await expect(handover.ask(LEAD, PAY, unit, 'acc-ali', undefined, {})).rejects.toThrow(
+      new RegExp(`Ali is over capacity: ${ali.open} open items`),
+    );
+    // The suggested-pick route still refuses them outright.
+    await expect(handover.ask(LEAD, PAY, unit, 'acc-ali')).rejects.toThrow(/over capacity/);
+    await handover.ask(LEAD, PAY, unit, 'acc-ali', undefined, { acceptOverCapacity: true });
+    await handover.answer('acc-ali', PAY.id, unit, 'pledged');
+    expect(await handover.createPlan(LEAD, PAY, unit, 'acc-ali')).toMatchObject({
+      status: 'error',
+      error: expect.stringMatching(/over capacity: \d+ open items\. Confirm/),
+    });
+    expect(
+      await handover.createPlan(LEAD, PAY, unit, 'acc-ali', { acceptOverCapacity: true }),
+    ).toMatchObject({ status: 'created' });
+  });
+
+  it('a hand-picked decline holds for 30 days for that item, like any other', async () => {
+    const { handover, scan, advance } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    await handover.ask(LEAD, PAY, unit, 'acc-lena', undefined, {});
+    await handover.answer('acc-lena', PAY.id, unit, 'declined');
+    await expect(handover.ask(LEAD, PAY, unit, 'acc-lena', undefined, {})).rejects.toThrow(
+      /declined/,
+    );
+    advance(31);
+    await handover.ask(LEAD, PAY, unit, 'acc-lena', undefined, {});
+  });
+
+  it('from the simulator, "Ask someone else" never offers the people who are out', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const absence = { people: ['Priya', 'Sam'], from: '2026-12-15', to: '2026-12-31' };
+    expect((await handover.backupOptions(LEAD, PAY, unit, absence)).map((o) => o.name)).toEqual([
+      'Ali',
+      'Lena',
+      'Mei',
+      'Omar',
+    ]);
+    await expect(handover.ask(LEAD, PAY, unit, SAM, absence, {})).rejects.toThrow(/is out/);
+  });
+
   it('assigns the backup in Jira only once they have pledged', async () => {
     const { handover, scan, jira } = await setup();
     await scan();

@@ -2,7 +2,7 @@
 // so it must not import @forge/api or @forge/bridge.
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/#type-safe-invocations
 import type { TeamReport } from '../engine/analyze';
-import type { ConsentState } from '../engine/pick';
+import type { Candidate, ConsentState } from '../engine/pick';
 import type { ScanHealth } from '../scan/health';
 import type { DegradedRun, Progress } from '../scan/job';
 import type {
@@ -19,6 +19,7 @@ import type {
 } from './handover';
 
 export type {
+  Candidate,
   AbsenceRequest,
   AbsenceView,
   ConsentRecord,
@@ -67,13 +68,26 @@ export type Defs = {
   saveSettings: (args: { overloadCap: number }) => { overloadCap: number };
   /** One ranked item: its understudies (live consent applied), plans and latest brief. */
   getItem: (args: { unitId: string }) => PickView;
-  /** A lead asks a suggested candidate to be the backup. */
+  /** A lead asks a suggested candidate (or, with `manual`, anyone in the team) to be the backup. */
   askBackup: (args: {
     unitId: string;
     personId: string;
     /** From the absence simulator: the absence whose backup this is. */
     absence?: AbsenceRequest;
+    /** "Ask someone else"; over capacity needs acceptOverCapacity (the second confirm). */
+    manual?: { acceptOverCapacity?: boolean };
   }) => ConsentRecord;
+  /** "Ask someone else": team members who may be picked (never knowers or people out). */
+  backupOptions: (args: { unitId: string; absence?: AbsenceRequest }) => {
+    id: string;
+    name: string;
+  }[];
+  /** One hand-picked person, evaluated: proximity, workload, new to this work, plan. */
+  evaluateBackup: (args: {
+    unitId: string;
+    personId: string;
+    absence?: AbsenceRequest;
+  }) => Candidate;
   /** Backup requests addressed to the viewer, any project. */
   myRequests: () => ConsentRecord[];
   /** The viewer answers their own request: pledged, declined, or trained (plan done). */
@@ -85,7 +99,12 @@ export type Defs = {
   /** DRAFT: a cited brief, reused while its sources are unchanged. */
   generateBrief: (args: { unitId: string }) => StoredBrief & { cached: boolean };
   /** The one write, after the user confirms. Idempotent per item, backup and day (D5). */
-  createPlan: (args: { unitId: string; backupAccountId: string }) => PlanResult;
+  createPlan: (args: {
+    unitId: string;
+    backupAccountId: string;
+    /** Only for a hand-picked backup over capacity, after the extra confirm. */
+    acceptOverCapacity?: boolean;
+  }) => PlanResult;
   /** Writes a plan's Jira item again after a failure; never a second one. */
   retryJira: (args: { planId: string }) => PlanResult;
   /** "If these people are out from → to, what stalls?" On the last good scan; read-only. */

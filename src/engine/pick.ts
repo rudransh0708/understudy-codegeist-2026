@@ -52,7 +52,14 @@ export interface Candidate {
   reason: string;
   /** The learn-by-doing plan if this candidate becomes the backup. */
   plan: string[];
+  /** Chosen by a lead ("Ask someone else"), not suggested by PICK. */
+  manual?: boolean;
+  /** No linked or shared work and little graph proximity: gets the longer orientation plan. */
+  newToWork?: boolean;
 }
+
+/** Below this closeness, with no linked or shared work, a person is "new to this work". */
+export const NEW_TO_WORK_CLOSENESS = 0.2;
 
 export interface UnderstudyPick {
   unitId: string;
@@ -182,12 +189,13 @@ function doersOf(s: Snapshot, scope: Scope): Set<string> {
 
 const daysBetween = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
 
-export function pickUnderstudies(
+/** Everything PICK needs about a unit and who is covered, shared by suggested and manual picks. */
+function pickContext(
   snapshot: Snapshot,
   unitId: string,
   knowerIds: readonly string[],
   opts: PickOptions,
-): UnderstudyPick {
+) {
   const { settings } = opts;
   const scope = buildScope(snapshot);
   const unit = scope.allUnits.find((u) => u.id === unitId);
@@ -203,7 +211,6 @@ export function pickUnderstudies(
   const consentOf = new Map(
     (opts.consents ?? []).filter((c) => c.unitId === unitId).map((c) => [c.personId, c]),
   );
-
   const graph = buildGraph(snapshot, scope, settings);
   const ppr = personalizedPageRank(graph, I(unitId));
   const pool = [...scope.pool.values()].filter(
@@ -218,8 +225,8 @@ export function pickUnderstudies(
   if (!covered.length) coveredTeams.add(scope.team.id);
   const ctx = neighbourhood(snapshot, scope, unit);
 
-  const candidates = pool.map((p): Candidate => {
-    const closeness = maxPpr > 0 ? (ppr.get(P(p.id)) ?? 0) / maxPpr : 0;
+  const evaluate = (p: { id: string; teamIds: string[] }): Candidate => {
+    const closeness = maxPpr > 0 ? Math.min(1, (ppr.get(P(p.id)) ?? 0) / maxPpr) : 0;
     const sameTeam = p.teamIds.some((t) => coveredTeams.has(t));
     const open = workload[p.id] ?? 0;
     const score =
@@ -233,8 +240,9 @@ export function pickUnderstudies(
       open >= settings.overloadCap ? 'over capacity' : declined ? 'declined' : 'eligible';
     const linkedItems = ctx.linkedTitles(p.id);
     const sharedWith = ctx.sharedWith(p.id, covered, nameOf);
+    const newToWork = !linkedItems.length && !sharedWith && closeness < NEW_TO_WORK_CLOSENESS;
     const reasons = candidateReasons(
-      { linkedItems, sharedWith, sameTeam, open, status, unit },
+      { linkedItems, sharedWith, sameTeam, open, status, unit, newToWork },
       settings,
     );
     return {
@@ -251,8 +259,25 @@ export function pickUnderstudies(
       reasons,
       reason: reasons.join(' · '),
       plan: [],
+      ...(newToWork && { newToWork }),
     };
-  });
+  };
+  return { scope, unit, covered, nameOf, pool, evaluate };
+}
+
+export function pickUnderstudies(
+  snapshot: Snapshot,
+  unitId: string,
+  knowerIds: readonly string[],
+  opts: PickOptions,
+): UnderstudyPick {
+  const { scope, unit, covered, nameOf, pool, evaluate } = pickContext(
+    snapshot,
+    unitId,
+    knowerIds,
+    opts,
+  );
+  const candidates = pool.map(evaluate);
   candidates.sort(
     (a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
   );
@@ -272,6 +297,53 @@ export function pickUnderstudies(
   };
 }
 
+/**
+ * "Ask someone else": the people a lead may pick by hand: the team's human members (the R6/R7
+ * scope) and the humans of teams sharing its spaces, never a current knower or anyone being
+ * covered. New hires with no graph history are here.
+ */
+export function manualOptions(
+  snapshot: Snapshot,
+  knowerIds: readonly string[],
+  out: readonly string[] = [],
+): { id: string; name: string }[] {
+  const covered = new Set([...knowerIds, ...out]);
+  const scope = buildScope(snapshot);
+  // The team's human members (R6/R7) and the humans of teams sharing its spaces (PICK's pool):
+  // anyone PICK could suggest can also be picked, plus new hires with no history at all.
+  const people = new Map([...scope.members, ...scope.pool.values()].map((p) => [p.id, p]));
+  return [...people.values()]
+    .filter((p) => !covered.has(p.id))
+    .map((p) => ({ id: p.id, name: p.name.split(' ')[0] ?? p.name }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/**
+ * One person a lead picked, evaluated honestly with the same graph, workload and consent rules
+ * as PICK: proximity, open items, over capacity or declined, "new to this work", and the plan
+ * (longer, starting with orientation, for someone new). Never a knower or someone covered.
+ */
+export function evaluateBackup(
+  snapshot: Snapshot,
+  unitId: string,
+  knowerIds: readonly string[],
+  personId: string,
+  opts: PickOptions,
+): Candidate {
+  const { scope, unit, covered, nameOf, evaluate } = pickContext(snapshot, unitId, knowerIds, opts);
+  if (covered.includes(personId))
+    throw new Error(
+      `${nameOf(personId)} already knows this work or is out: pick someone else to back it up`,
+    );
+  const person = scope.members.find((p) => p.id === personId) ?? scope.pool.get(personId);
+  if (!person)
+    throw new Error('Only people in the team or a team sharing its spaces can back up its work');
+  // Names for anyone in the team, even with no edges in the pool (a new hire).
+  const name = person.name.split(' ')[0] ?? person.name;
+  const c = { ...evaluate(person), name, manual: true };
+  return { ...c, plan: learnByDoing(snapshot, unit, c, covered, nameOf) };
+}
+
 function candidateReasons(
   c: {
     linkedItems: string[];
@@ -280,10 +352,12 @@ function candidateReasons(
     open: number;
     status: CandidateStatus;
     unit: Unit;
+    newToWork?: boolean;
   },
   settings: EngineSettings,
 ): string[] {
   const parts: string[] = [];
+  if (c.newToWork) parts.push('new to this work: no linked or shared work in the graph yet');
   const n = c.linkedItems.length;
   if (n)
     parts.push(
@@ -297,7 +371,8 @@ function candidateReasons(
         : `co-worked with ${c.sharedWith.knower} on ${m} items`,
     );
   }
-  if (!n && !c.sharedWith) parts.push('no shared or linked work; nearest in the team’s work graph');
+  if (!n && !c.sharedWith && !c.newToWork)
+    parts.push('no shared or linked work; nearest in the team’s work graph');
   if (c.sameTeam) parts.push('same team');
   parts.push(`${c.open} open ${c.open === 1 ? 'item' : 'items'}`);
   if (c.status === 'over capacity')
@@ -374,8 +449,10 @@ function noBackupReason(
 }
 
 /**
- * Learn-by-doing plan: 3–5 steps built only from the graph (real items, pages and people).
- * The LLM may polish the wording later; it never adds steps.
+ * Learn-by-doing plan: 3–5 steps built only from the graph (real items, pages and people);
+ * for someone new to the work, 4–6 steps starting with orientation (read the brief and docs →
+ * shadow the knower → a reviewed item → own one). The LLM may polish wording; it never adds
+ * steps.
  */
 export function learnByDoing(
   s: Snapshot,
@@ -405,6 +482,44 @@ export function learnByDoing(
         Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
         a.title.localeCompare(b.title),
     );
+  const docs = s.pages
+    .filter((x) => x.documents.some((d) => unit.itemIds.includes(d)))
+    .map((x) => `'${x.title}'`);
+  if (backup.newToWork) {
+    // Someone new: orientation, then shadow, then a reviewed item, then ownership.
+    const [first, second, third] = openChildren;
+    const read =
+      unit.kind === 'page'
+        ? `Orientation: read the brief and ${unitLabel}, then the work it documents`
+        : `Orientation: read the brief for ${unitLabel}${docs.length ? ` and ${list(docs.slice(0, 2))}` : ''}`;
+    const out = [read];
+    const commented = s.comments
+      .filter(
+        (c) =>
+          new Set([...unit.itemIds, ...workIds]).has(c.targetId) && covered.includes(c.authorId),
+      )
+      .sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id))[0];
+    if (commented)
+      out.push(`Read ${nameOf(commented.authorId)}'s comments on ${label(commented.targetId)}`);
+    out.push(
+      first
+        ? `Shadow ${mentor} on ${label(first.id)}, then pair on it`
+        : `Shadow ${mentor} on the next change to ${unitLabel}, then pair on it`,
+    );
+    const small = second ?? first;
+    out.push(
+      small
+        ? `Take ${label(small.id)} yourself, with ${mentor} reviewing`
+        : `Make a small change to ${unitLabel} yourself, with ${mentor} reviewing`,
+    );
+    const own = third;
+    out.push(
+      own
+        ? `Own ${label(own.id)} end to end`
+        : `Own the next piece of ${unitLabel} end to end, ${mentor} on call`,
+    );
+    return out.slice(0, 6);
+  }
   const steps: string[] = [];
   if (unit.kind === 'page') steps.push(`Read ${unitLabel} with ${mentor}`);
   const [first, second] = openChildren;
@@ -413,11 +528,7 @@ export function learnByDoing(
     const pair = who && covered.includes(who) ? nameOf(who) : mentor;
     steps.push(`Pair with ${pair} on ${label(first.id)} (child of ${label(first.parentId ?? '')})`);
   }
-  if (unit.kind !== 'page')
-    for (const p of s.pages
-      .filter((x) => x.documents.some((d) => unit.itemIds.includes(d)))
-      .slice(0, 2))
-      steps.push(`Read '${p.title}'`);
+  if (unit.kind !== 'page') for (const d of docs.slice(0, 2)) steps.push(`Read ${d}`);
   if (backup.linkedItems[0])
     steps.push(`Walk through how ${backup.linkedItems[0]} connects to ${unitLabel} with ${mentor}`);
   const scopeIds = new Set([...unit.itemIds, ...workIds]);

@@ -1,11 +1,14 @@
 // Rovo action inputs come from the agent and may be wrong: pure checks, tested without Forge.
 // Also the pure parts of the answers.
 import type { AbsenceView, PickView } from '../app/handover';
+import type { Candidate } from '../engine/pick';
 import { STALE_AFTER_DAYS } from '../app/contract';
 export interface ActionPayload {
   issueKey?: unknown;
   backupAccountId?: unknown;
   absent?: unknown;
+  /** get_backup_for_item: one person to evaluate ("Could Mei cover PAY-1?"). */
+  backup?: unknown;
   /** simulate_absence: who is out (names, comma separated) and the window (YYYY-MM-DD). */
   people?: unknown;
   from?: unknown;
@@ -133,5 +136,25 @@ export function absenceAnswer(view: AbsenceView, projectKey: string) {
       })),
     goalsAtRisk: view.goalsAtRisk.map((g) => `${g.name}: ${g.units.join(', ')}`),
     source: sourceOf(view, projectKey),
+  };
+}
+
+/** Graph closeness in words: a person is never shown as a number (principle 1). */
+export const proximityOf = (closeness: number) =>
+  closeness <= 0 ? 'none' : closeness < 0.2 ? 'low' : closeness < 0.6 ? 'some' : 'close';
+
+/** One evaluated person for get_backup_for_item's `backup` input. */
+export function evaluatedAnswer(c: Candidate) {
+  return {
+    name: c.name,
+    accountId: c.id,
+    proximity: proximityOf(c.closeness),
+    newToWork: Boolean(c.newToWork),
+    openItems: c.open,
+    status: c.status,
+    overCapacity: c.status === 'over capacity',
+    consent: c.consent ?? 'not asked',
+    reason: c.reason,
+    learnByDoingPlan: c.plan,
   };
 }

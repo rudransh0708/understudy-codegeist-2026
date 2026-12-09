@@ -86,6 +86,12 @@ const people = (v: unknown): string[] => {
   return v as string[];
 };
 
+/** The manual-pick flag from the UI: only a boolean passes through. */
+const manualOf = (v: unknown): { acceptOverCapacity?: boolean } | undefined =>
+  v && typeof v === 'object'
+    ? { acceptOverCapacity: (v as { acceptOverCapacity?: unknown }).acceptOverCapacity === true }
+    : undefined;
+
 const absenceOf = (a: { people?: unknown; from?: unknown; to?: unknown }): AbsenceRequest => ({
   people: people(a.people),
   from: optionalDate(a.from, 'from'),
@@ -131,6 +137,28 @@ export const handler = makeResolver<Defs>({
       str(payload.unitId, 'unitId'),
       str(payload.personId, 'personId'),
       a ? absenceOf(a) : undefined,
+      manualOf(payload.manual),
+    );
+  },
+  backupOptions: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    const a = payload.absence;
+    return handover().backupOptions(
+      c.viewer,
+      c.project,
+      str(payload.unitId, 'unitId'),
+      a ? absenceOf(a) : undefined,
+    );
+  },
+  evaluateBackup: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    const a = payload.absence;
+    return handover().evaluate(
+      c.viewer,
+      c.project,
+      str(payload.unitId, 'unitId'),
+      str(payload.personId, 'personId'),
+      a ? absenceOf(a) : undefined,
     );
   },
   myRequests: ({ context }) => handover().mine(viewerOf(context as Ctx)),
@@ -153,6 +181,7 @@ export const handler = makeResolver<Defs>({
       c.project,
       str(payload.unitId, 'unitId'),
       str(payload.backupAccountId, 'backupAccountId'),
+      { acceptOverCapacity: payload.acceptOverCapacity === true },
     );
   },
   retryJira: ({ payload, context }) => {

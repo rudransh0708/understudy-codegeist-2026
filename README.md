@@ -119,6 +119,16 @@ shown (principle 1). Each candidate gets a **learn-by-doing plan** of 3–5 step
 item's own open children and pages, e.g. "Pair with Priya on Decline-code classifier". If nobody
 qualifies, the page says "No safe backup" and why. Details: [decision D10](docs/decisions.md).
 
+**Ask someone else.** New hires have no graph history, so PageRank can't suggest them. A lead
+can pick anyone in the team (or a team sharing its spaces) except the knowers and anyone out,
+from the item panel, the issue panel or a simulator card. The person is evaluated by the same
+rules: someone with no linked or shared work and little proximity is labelled "new to this
+work" and gets a longer plan that starts with orientation (the brief and linked docs → shadow
+the knower → a reviewed child item → own one), still built from real items. Someone over the
+cap can be asked only after a second confirm that says how many open items they have. Consent
+is unchanged. In Rovo, `get_backup_for_item` takes a `backup` name ("Could Mei cover PAY-1?")
+and answers with proximity in words, open items and "new to this work".
+
 ### The consent loop
 
 Nobody becomes a backup without saying yes. A lead presses **Ask to be backup**; the person sees

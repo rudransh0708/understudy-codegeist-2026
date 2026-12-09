@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   absenceAnswer,
   dayOf,
+  evaluatedAnswer,
+  proximityOf,
   isAbsent,
   issueKeyOf,
   parseAbsent,
@@ -84,5 +86,35 @@ describe('Rovo action inputs', () => {
     expect(sourceOf(view, 'PAY', new Date('2026-12-20T12:00:00Z'))).toMatch(
       /Stale: scored 17 days ago; rescan/,
     );
+  });
+
+  it('evaluates a named backup in words: proximity, workload, new to this work', () => {
+    expect([0, 0.1, 0.4, 0.9].map(proximityOf)).toEqual(['none', 'low', 'some', 'close']);
+    const a = evaluatedAnswer({
+      id: 'acc-lena',
+      name: 'Lena',
+      score: 0.1,
+      closeness: 0,
+      sameTeam: true,
+      open: 3,
+      status: 'eligible',
+      consent: null,
+      linkedItems: [],
+      sharedWith: null,
+      reasons: ['new to this work: no linked or shared work in the graph yet'],
+      reason: 'new to this work: no linked or shared work in the graph yet',
+      plan: ['Orientation: read the brief for Billing retries'],
+      manual: true,
+      newToWork: true,
+    });
+    expect(a).toMatchObject({
+      proximity: 'none',
+      newToWork: true,
+      openItems: 3,
+      consent: 'not asked',
+    });
+    // Never a score for a person.
+    expect(Object.keys(a)).not.toContain('score');
+    expect(Object.keys(a)).not.toContain('closeness');
   });
 });

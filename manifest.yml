@@ -142,6 +142,11 @@ modules:
           type: string
           required: false
           description: First names of people who are out, comma separated, for example "Priya, Sam".
+        backup:
+          title: Person to evaluate
+          type: string
+          required: false
+          description: A team member's name to evaluate as the backup, for example "Mei".
     - key: simulate_absence
       name: Simulate absence
       function: understudy-rovo-absence

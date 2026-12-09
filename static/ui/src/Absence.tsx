@@ -10,7 +10,8 @@ import Select from '@atlaskit/select';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke } from '@forge/bridge';
 import { useEffect, useState } from 'react';
-import type { AbsenceView, Defs } from '../../../src/app/contract';
+import type { AbsenceRequest, AbsenceView, Defs } from '../../../src/app/contract';
+import { AskSomeoneElse } from './AskSomeoneElse';
 
 const invoke = makeInvoke<Defs>();
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -46,6 +47,8 @@ function StalledCard({
   sample,
   onAsk,
   busy,
+  absence,
+  onAskedElse,
 }: {
   s: Stalled;
   /** Pages folded under this item ("+ linked doc"), as in the ranked list. */
@@ -53,6 +56,9 @@ function StalledCard({
   sample: boolean;
   onAsk: (s: Stalled) => void;
   busy: boolean;
+  /** The absence, so "Ask someone else" never offers the people out. */
+  absence: AbsenceRequest;
+  onAskedElse: (name: string, s: Stalled) => Promise<void>;
 }) {
   const u = s.understudy;
   return (
@@ -113,6 +119,14 @@ function StalledCard({
           </Inline>
         ) : (
           <Text color="color.text.warning">{s.noSafeBackup ?? 'No safe backup.'}</Text>
+        )}
+        {!sample && (
+          <AskSomeoneElse
+            unitId={s.id}
+            absence={absence}
+            disabled={busy}
+            onAsked={(name) => onAskedElse(name, s)}
+          />
         )}
       </Stack>
     </Box>
@@ -254,6 +268,11 @@ export function AbsenceSimulator() {
                   sample={view.sample}
                   busy={busy}
                   onAsk={ask}
+                  absence={{ people, from, to }}
+                  onAskedElse={async (name, x) => {
+                    setAsked(`Asked ${name} to back up ${x.title}.`);
+                    show(await invoke('simulateAbsence', { people, from, to }));
+                  }}
                 />
               ))}
           </Stack>
