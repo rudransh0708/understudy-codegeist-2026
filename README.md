@@ -277,7 +277,8 @@ Software Teams plus the Best Teamwork Graph integration bonus.
         "was 0.47" on PAY-3 after Sam's consent, S7 graph from the Rovo action passes, and
         degraded rescans keep the last good scan ([step3-live.md](docs/step3-live.md))
   - [x] End check: v5.7.0 and v5.8.0 eligible
-- [ ] **Step 4 (12–16 Dec, feature freeze 16 Dec)** — surfaces:
+- [x] **Step 4 (12–16 Dec, feature freeze 16 Dec)** — surfaces (done 9 Dec, live on v6.4.0,
+      [step4-live.md](docs/step4-live.md)):
   - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
   - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
     content, `read:comment:confluence` for page comments); needs admin consent
@@ -291,12 +292,15 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - "Ask someone else": a lead can ask anyone in the team or a linked team (never a knower or
     someone out), including a new hire the graph can't suggest; "new to this work" gets an
     orientation-first plan; over capacity needs a second confirm
-  - End check: deploy, then paste `forge eligibility` output; must still be eligible
+  - a completed plan now counts on the docs it had the backup read: PAY-1 0.77 → 0.56 live
+  - End check: v6.0.0, v6.3.0 and v6.4.0 eligible
 - [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
   - two golden test matrices on a fresh site
   - evaluation table
   - hardening, video, Devpost submission
+  - first: a rescan under rate limiting must resume, not fail ("3 batches in a row fetched
+    nothing", 9 Dec, [step4-live.md](docs/step4-live.md#open-for-step-5))
   - MCP end check (S9, deferred from Step 1C): production deploy, distribution "Sharing within
     organization", both read-only tools (`get_backup_for_item`, `simulate_absence`) turned on under Connected apps → Tools (decided 9 Dec; `create_handover_plan` is never an MCP tool), then the
     Claude Code test on PAY-1 with the asUser identity recorded

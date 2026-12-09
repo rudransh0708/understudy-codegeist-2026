@@ -207,22 +207,24 @@ is stored and processed on Atlassian's platform.
   its effect on eligibility. Anything that would break eligibility needs the project owner's
   approval and a decision in [decisions.md](decisions.md) first.
 
-| Date       | Version | Environment | `forge eligibility` result                                                      |
-| ---------- | ------- | ----------- | ------------------------------------------------------------------------------- |
-| 2026-12-03 | 3.1.0   | development | Eligible                                                                        |
-| 2026-12-03 | 3.2.0   | development | Eligible                                                                        |
-| 2026-12-03 | 4.0.0   | development | Eligible                                                                        |
-| 2026-12-03 | 4.1.0   | development | Eligible                                                                        |
-| 2026-12-04 | 5.0.0   | development | Eligible                                                                        |
-| 2026-12-04 | 5.1.0   | development | Eligible                                                                        |
-| 2026-12-04 | 5.2.0   | development | Eligible                                                                        |
-| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                     |
-| 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables)    |
-| 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)       |
-| 2026-12-08 | 5.7.0   | development | Eligible (Step 3: PICK, consent, briefs, the one write; Rovo handlers moved)    |
-| 2026-12-08 | 5.8.0   | development | Eligible (Step 3: degraded scans, graph retries, cited open questions)          |
-| 2026-12-08 | 5.10.0  | development | Eligible (Step 3: rate-limit pacing, multi-id citations, live brief replay)     |
-| 2026-12-08 | 6.0.0   | development | Eligible (Step 4 Part A: the one major upgrade, Confluence + `write:jira-work`) |
+| Date       | Version | Environment | `forge eligibility` result                                                             |
+| ---------- | ------- | ----------- | -------------------------------------------------------------------------------------- |
+| 2026-12-03 | 3.1.0   | development | Eligible                                                                               |
+| 2026-12-03 | 3.2.0   | development | Eligible                                                                               |
+| 2026-12-03 | 4.0.0   | development | Eligible                                                                               |
+| 2026-12-03 | 4.1.0   | development | Eligible                                                                               |
+| 2026-12-04 | 5.0.0   | development | Eligible                                                                               |
+| 2026-12-04 | 5.1.0   | development | Eligible                                                                               |
+| 2026-12-04 | 5.2.0   | development | Eligible                                                                               |
+| 2026-12-04 | 5.3.0   | development | Eligible (diagnostic build without `rovo:mcp` / `app.rovo`)                            |
+| 2026-12-07 | 5.5.0   | development | Eligible (Step 2: Custom UI project page, spike as global page, scan tables)           |
+| 2026-12-07 | 5.6.0   | development | Eligible (Step 2: linked docs on their item, K from knowledge edges only)              |
+| 2026-12-08 | 5.7.0   | development | Eligible (Step 3: PICK, consent, briefs, the one write; Rovo handlers moved)           |
+| 2026-12-08 | 5.8.0   | development | Eligible (Step 3: degraded scans, graph retries, cited open questions)                 |
+| 2026-12-08 | 5.10.0  | development | Eligible (Step 3: rate-limit pacing, multi-id citations, live brief replay)            |
+| 2026-12-08 | 6.0.0   | development | Eligible (Step 4 Part A: the one major upgrade, Confluence + `write:jira-work`)        |
+| 2026-12-09 | 6.3.0   | development | Eligible (Step 4: surfaces, Jira handover, Rovo skill + MCP tools, "Ask someone else") |
+| 2026-12-09 | 6.4.0   | development | Eligible (Step 4: consent covers the plan's docs; one workload and new-to-work rule)   |
 
 ### Planned modules (Step 1C onward): what the docs say
 
@@ -238,7 +240,7 @@ Step 1C spike confirms it with `forge eligibility` after deploying.
 | Forge LLM (`@forge/llm`)                                                        | **Verified**                 | "Apps using this API are badged as Runs on Atlassian" ([Forge LLMs API](https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api/)). Deployed in v5.0.0, eligible. Adding it is a major version upgrade that needs admin approval.                                                                                                                                                                                                                    |
 | Forge SQL                                                                       | **Documented**               | Every persistent Forge hosted storage capability is data-residency enabled ([Data residency](https://developer.atlassian.com/platform/forge/data-residency/)), which the rules require ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). The docs warn that eligibility checks can be inaccurate for apps that adopted EAP/Preview Forge SQL until they redeploy.                                                          |
 | Key-Value Store (KVS)                                                           | **Documented**               | Same data-residency source as Forge SQL.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `rovo:agent`, `action`, `rovo:skill`                                            | **Verified** (agent, action) | Agent and actions deployed in v5.0.0, which `forge eligibility` reports eligible ([Rovo modules](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-index/)). `rovo:skill` (Preview) added in Step 4 Part E (no scopes of its own, per the module docs); eligibility to be confirmed after its first deploy.                                                                                                                                     |
+| `rovo:agent`, `action`, `rovo:skill`                                            | **Verified** (agent, action) | Agent and actions deployed in v5.0.0, which `forge eligibility` reports eligible ([Rovo modules](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-index/)). `rovo:skill` (Preview) added in Step 4 Part E (no scopes of its own, per the module docs); verified in v6.3.0 and v6.4.0, both eligible.                                                                                                                                           |
 | `rovo:mcp`                                                                      | **Verified**                 | Deployed in v5.0.0 and v5.1.0, which `forge eligibility` reports eligible. External MCP clients (`https://mcp.atlassian.com/forge/<appId>`) need an admin to turn on **Enable tools** in Connected apps → the app → Details → Tools. It is reachable without sharing (S9, [spike-1c.md](spike-1c.md)). Distribution status is not a Runs on Atlassian criterion ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). Preview. |
 | Async events (queue + consumer)                                                 | **Verified**                 | Forge-hosted functions; not on the exclusion list. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                                                           |
 | `scheduledTrigger`                                                              | **Verified**                 | Forge-hosted; not a web trigger. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                                                                             |

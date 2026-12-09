@@ -20,14 +20,16 @@ queries.
   counted, so we can state honestly what share of signals came from the graph
   ([D3](docs/decisions.md)).
 
-**Current step:** Step 4 (12–16 Dec, freeze 16 Dec) — surfaces: absence simulator, one major
-upgrade (Confluence scopes + `write:jira-work`, deployed as Part A), issue context panel,
-Confluence byline, the handover in Jira, Rovo `simulate_absence` + a reusable `rovo:skill`,
-`rovo:mcp` tools. The resilience trend moved to Step 5 (8 Dec decision).
+**Current step:** Step 5 (17–21 Dec, submit 21 Dec) — first, high priority: a rescan under
+rate limiting must resume, not fail (9 Dec: "3 batches in a row fetched nothing"; a batch that
+only waited isn't empty; resume while progressing or asked to wait, up to a total cap; "Atlassian
+is rate-limiting us, resuming in N s…", last good scan kept; a test). Then the resilience trend,
+golden matrices, evaluation table, hardening, the MCP end check (S9), video and Devpost.
 
-Steps 1–3 are done (tags `step-1-done`, `step-2-done`, `step-3-done`). Step 3 passed live on
-v5.8.0 ([step3-live.md](docs/step3-live.md)), including S7: Rovo actions read the graph as the
-user. CI replays two live PAY-1 briefs (v5.7.0, and Step 4 with the page cited) alongside two synthetic recordings.
+Steps 1–4 are done (tags `step-1-done` … `step-4-done`). Step 4 passed live on v6.4.0
+([step4-live.md](docs/step4-live.md)): surfaces, the Jira handover, Rovo skill + MCP tools,
+"Ask someone else", and Sam's completed plan lowering PAY-1 0.77 → 0.56. CI replays two live
+PAY-1 briefs (v5.7.0, and Step 4 with the page cited) alongside two synthetic recordings.
 Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
