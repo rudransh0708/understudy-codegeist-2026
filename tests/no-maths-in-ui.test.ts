@@ -5,6 +5,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HandoverService } from '../src/app/handover';
 import { Service } from '../src/app/service';
+import { SAMPLE_KEY } from '../src/app/sample';
+import { forDisplay, type TeamReport } from '../src/engine/analyze';
+import type { StoredReport } from '../src/scan/job';
+// A report stored by v6.5.0 (commit 331a74b), generated with that version's engine: its picks
+// say "(R3)" and "(R2)", a reason says "F 0.02 vs 0.00", the contrast is the old sentence.
+import before from './fixtures/stored-report-6.5.0.json';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
 import { MemoryJira } from './helpers/memory-jira';
 import { MemoryKv } from './helpers/memory-kv';
@@ -89,5 +95,73 @@ describe('no maths in the main UI', () => {
     for (const people of [['Priya'], ['Priya', 'Sam'], ['Ali']])
       texts.push(JSON.stringify(await handover.simulate('v', project, { people })));
     for (const t of texts) expect(t).not.toMatch(MATHS);
+  });
+
+  describe('scans stored before the fix are shown in today’s words', () => {
+    const old = before as unknown as StoredReport;
+
+    it('the fixture really is the old text (the test can fail)', () => {
+      expect(JSON.stringify(old.report)).toMatch(MATHS);
+      expect(JSON.stringify(old.report)).toMatch(/at or above the cap of 15 open items \(R3\)/);
+    });
+
+    it('forDisplay strips codes and maths, rebuilds both sentences, and keeps every number', () => {
+      const shown = forDisplay(old.report);
+      expect(
+        JSON.stringify({ ranked: shown.ranked, c: shown.critical, x: shown.contrast }),
+      ).not.toMatch(MATHS);
+      expect(shown.contrast).toBe(
+        'The classic truck factor says Northwind Payments survives any 2 people being out. But just one absence (Priya) stalls a goal-linked epic due in 9 days.',
+      );
+      const nums = (r: TeamReport) => JSON.stringify(r.ranked.map((x) => [x.id, x.F, x.K, x.I]));
+      expect(nums(shown)).toBe(nums(old.report));
+      const ali = shown.ranked
+        .flatMap((r) => r.pick?.candidates ?? [])
+        .find((c) => c.name.startsWith('Ali'));
+      expect(ali?.reason).toMatch(/at or above the cap of 15 open items$/);
+    });
+
+    it('rendered through the app (results, item panel, simulator): no codes or maths', async () => {
+      const store = new MemoryStore();
+      const kv = new MemoryKv();
+      // The fixture is dated 9 Dec: on that day it is the stored report the app serves.
+      const now = new Date('2026-12-09T15:00:00Z');
+      await store.putReport(SAMPLE_KEY, old);
+      const project = { id: '1', key: 'X' };
+      const service = new Service({
+        store,
+        kv,
+        source: () => {
+          throw new Error('no graph');
+        },
+        now: () => now,
+        newId: () => 'x',
+      });
+      const handover = new HandoverService({
+        scans: store,
+        consents: new MemoryConsents(),
+        plans: new MemoryPlans(),
+        briefs: new MemoryBriefs(),
+        model: async () => {
+          throw new Error('no AI');
+        },
+        description: async () => '',
+        page: async () => ({ title: '', adf: null }),
+        pageComments: async () => [],
+        jira: new MemoryJira(),
+        now: () => now,
+        kv,
+      });
+      const r = await service.results('v', project);
+      // Served from the store, not rebuilt: the fixture's own fetch time.
+      expect(r.report?.meta.fetchedAt).toBe(old.report.meta.fetchedAt);
+      const texts = [JSON.stringify(r.report)];
+      for (const row of r.report?.ranked ?? [])
+        texts.push(JSON.stringify((await handover.view('v', project, row.id)).pick));
+      texts.push(
+        JSON.stringify(await handover.simulate('v', project, { people: ['Priya', 'Sam'] })),
+      );
+      for (const t of texts) expect(t.replace(/"(F|K|I|ownF)":/g, '')).not.toMatch(MATHS);
+    });
   });
 });

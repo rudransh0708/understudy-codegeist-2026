@@ -299,7 +299,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     and "about N minutes left" while scanning; large projects (D12); everyone sees the
     project's scan, filtered to what they can open (D13); the judge-site matrix a–g and the
     [golden matrix](docs/golden-matrix.md); fair baselines and a second, blind org (Harbor) in
-    the [evaluation](docs/evaluation.md). 302 tests.
+    the [evaluation](docs/evaluation.md). 313 tests.
   - Part B, the first 60 seconds: welcome strip with FIND → PICK → DRAFT and "How it works",
     plain words with the maths on hover, tab counts, the item panel in a modal, an app icon,
     [usability test script](docs/usability-test.md).

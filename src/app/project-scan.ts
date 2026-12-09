@@ -9,6 +9,7 @@ import { withDefaults } from '../engine/settings';
 import type { Snapshot } from '../engine/types';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { rowsToDetails } from '../scan/split';
+import { forDisplay } from '../engine/analyze';
 import { ensureSample, sampleSnapshot } from './sample';
 import type { KeyValue } from './service';
 import { redactReport, visibilityFor, type HiddenThing, type VisibilityPort } from './visibility';
@@ -64,7 +65,7 @@ export async function projectScan(
     const stored = await ensureSample(d.store, d.now(), withDefaults());
     return {
       stored,
-      report: stored.report,
+      report: forDisplay(stored.report),
       source: 'sample',
       hiddenItems: 0,
       hidden: [],
@@ -75,7 +76,7 @@ export async function projectScan(
   if (own && !own.sample)
     return {
       stored: own,
-      report: own.report,
+      report: forDisplay(own.report),
       source: 'own',
       hiddenItems: 0,
       hidden: [],
@@ -95,6 +96,7 @@ export async function projectScan(
     d.kv,
     d.now(),
   );
-  const { report, hiddenItems } = redactReport(shared.report, snapshot, hidden);
+  // Today's words first, then the redaction: rebuilt sentences never bring back a hidden title.
+  const { report, hiddenItems } = redactReport(forDisplay(shared.report), snapshot, hidden);
   return { stored: shared, report, source: 'shared', hiddenItems, hidden, hasOwnScan };
 }

@@ -124,6 +124,10 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
   items are counts only; briefs show only if every source is visible. No new scope.
 - The sample is the default only before any scan; "View sample" switches both ways. Sample
   briefs replay the CI recordings (no AI call); sample writes are shown disabled.
+- D14: a GraphQL error wrapping a downstream 429/5xx ("townsquare status code is: 429") is
+  busy, not permanent. Only core knowledge edges can degrade a scan; goals and workload are
+  secondary (goals reused from the last good scan, "Complete, goals not refreshed…", 24 h
+  per-viewer goal cache). Stored reports are shown through `forDisplay` (no R-codes/maths).
 - Baselines choose from PICK's own pool (`candidatePool`); Harbor's ground truth was
   committed before its first run. Report misses and ties, never tune to win.
 

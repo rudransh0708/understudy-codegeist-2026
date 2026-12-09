@@ -220,6 +220,57 @@ export function analyzeTeam(
 }
 
 /** Folds each page that documents a ranked item into that item's row (the most important one). */
+/**
+ * Engine text as it is shown, whatever version wrote it: scans stored before 9 Dec carry "(R3)",
+ * "(R2)" and "F 0.02 vs 0.00" in their reasons. Applied when rendering, not only when scoring.
+ */
+export function plainEngineText(text: string): string {
+  return text
+    .replace(
+      / \(the doc is the riskier part: F [\d.]+ vs [\d.]+ for the item\)/g,
+      ' (the doc is the riskier part)',
+    )
+    .replace(/\s*\((?:Personalized )?PageRank\)/g, '')
+    .replace(/\s*\(R\d+(?:,\s*R\d+)*\)/g, '');
+}
+
+const plainPick = (p: UnderstudyPick): UnderstudyPick => ({
+  ...p,
+  noSafeBackup: p.noSafeBackup === null ? null : plainEngineText(p.noSafeBackup),
+  plan: p.plan.map(plainEngineText),
+  candidates: p.candidates.map((c) => ({
+    ...c,
+    reason: plainEngineText(c.reason),
+    reasons: c.reasons.map(plainEngineText),
+    plan: c.plan.map(plainEngineText),
+  })),
+});
+
+const plainRow = (r: ItemScore): ItemScore => ({
+  ...r,
+  reason: plainEngineText(r.reason),
+  reasons: r.reasons.map(plainEngineText),
+  docs: r.docs.map(plainRow),
+  ...(r.pick && { pick: plainPick(r.pick) }),
+});
+
+/**
+ * A stored report in today's words (D14 follow-up, 9 Dec): engine text without codes or maths,
+ * and the two bus-factor sentences rebuilt from the stored numbers, so a scan from an earlier
+ * version reads the same as a new one. The numbers themselves are never changed.
+ */
+export function forDisplay(report: TeamReport): TeamReport {
+  const ranked = report.ranked.map(plainRow);
+  const byId = new Map(allScores({ ...report, ranked }).map((x) => [x.id, x]));
+  const team = report.team.name;
+  return {
+    ...report,
+    ranked,
+    critical: { ...report.critical, sentence: criticalSentence(team, report.critical, byId) },
+    contrast: contrastSentence(team, report.critical, report.classic, byId),
+  };
+}
+
 function attachDocs(
   scored: ItemScore[],
   units: readonly Unit[],

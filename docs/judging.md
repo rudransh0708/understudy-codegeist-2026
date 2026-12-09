@@ -27,7 +27,7 @@ hardcoded demo path."
 | Golden matrix: degraded scan, rate limits, consent decline/expiry, duplicate plan, Jira write retry | [golden-matrix.md](golden-matrix.md), checked by `tests/golden-matrix.test.ts`                         | ✅     |
 | Rate-limited scans resume instead of failing                                                        | `tests/scan-job.test.ts` (429 storm), [step4-live.md](step4-live.md)                                   | ✅     |
 | Live parity and live runs on the demo site                                                          | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)                 | ✅     |
-| Tests and coverage numbers                                                                          | 302 tests; engine lines 98.6%, branches 88.5% ([quality-bar.md](quality-bar.md))                       | ✅     |
+| Tests and coverage numbers                                                                          | 313 tests; engine lines 98.6%, branches 88.5% ([quality-bar.md](quality-bar.md))                       | ✅     |
 | Fresh-site test by an outside tester                                                                | Part D                                                                                                 | ⬜     |
 | Video beat: "works on any site" (fresh site → sample → live scan)                                   | [video-script.md](video-script.md)                                                                     | ⬜     |
 

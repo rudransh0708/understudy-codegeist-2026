@@ -1,0 +1,2122 @@
+{
+ "scanId": "sample",
+ "report": {
+  "team": {
+   "id": "nw:team:payments",
+   "name": "Northwind Payments"
+  },
+  "referenceDate": "2026-12-09",
+  "settings": {
+   "tauDays": 45,
+   "knowerShare": 0.2,
+   "criticalDueDays": 14,
+   "overloadCap": 15
+  },
+  "ranked": [
+   {
+    "id": "nw:item:billing-retries",
+    "key": null,
+    "title": "Billing retries",
+    "kind": "epic",
+    "rank": 1,
+    "F": 0.85,
+    "ownF": 0.85,
+    "label": "high",
+    "I": 0.85,
+    "K": 1,
+    "critical": true,
+    "knowers": [
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 1,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 1,
+      "contribution": 0.35,
+      "text": "linked to goal 'Q1 2027: cut failed payments 30%'"
+     },
+     {
+      "kind": "due",
+      "value": 1,
+      "contribution": 0.3,
+      "text": "due in 9 days"
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 1,
+      "contribution": 0.15,
+      "text": "5 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Priya has worked on this in the last 45 days",
+     "linked to goal 'Q1 2027: cut failed payments 30%'",
+     "due in 9 days",
+     "5 open child items",
+     "Lena only commented, as on most of the team’s work",
+     "linked doc 'Retry backoff design': known only by Priya"
+    ],
+    "reason": "Only Priya has worked on this in the last 45 days · linked to goal 'Q1 2027: cut failed payments 30%' · due in 9 days · 5 open child items · Lena only commented, as on most of the team’s work · linked doc 'Retry backoff design': known only by Priya",
+    "docs": [
+     {
+      "id": "nw:item:retry-backoff-design",
+      "key": null,
+      "title": "Retry backoff design",
+      "kind": "page",
+      "rank": 1,
+      "F": 0.765,
+      "ownF": 0.765,
+      "label": "high",
+      "I": 0.765,
+      "K": 1,
+      "critical": false,
+      "knowers": [
+       {
+        "id": "nw:person:priya",
+        "name": "Priya",
+        "share": 1
+       }
+      ],
+      "contributors": [
+       {
+        "id": "nw:person:priya",
+        "name": "Priya",
+        "share": 1,
+        "commentOnly": false
+       },
+       {
+        "id": "nw:person:lena",
+        "name": "Lena",
+        "share": 0,
+        "commentOnly": true
+       }
+      ],
+      "factors": [
+       {
+        "kind": "goal",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "due",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "priority",
+        "value": 0.5,
+        "contribution": 0.05,
+        "text": null
+       },
+       {
+        "kind": "scope",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "blocking",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "documents",
+        "value": 0.9,
+        "contribution": 0.715,
+        "text": "documents 'Billing retries'"
+       }
+      ],
+      "reasons": [
+       "Only Priya has worked on this in the last 45 days",
+       "documents 'Billing retries'",
+       "Lena only commented, as on most of the team’s work"
+      ],
+      "reason": "Only Priya has worked on this in the last 45 days · documents 'Billing retries' · Lena only commented, as on most of the team’s work",
+      "docs": []
+     }
+    ],
+    "pick": {
+     "unitId": "nw:item:billing-retries",
+     "covering": [
+      {
+       "id": "nw:person:priya",
+       "name": "Priya"
+      }
+     ],
+     "candidates": [
+      {
+       "id": "nw:person:sam",
+       "name": "Sam",
+       "score": 1.017,
+       "closeness": 1,
+       "sameTeam": true,
+       "open": 7,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [
+        "Refund webhooks",
+        "Rule simulator"
+       ],
+       "sharedWith": {
+        "knower": "Priya",
+        "items": [
+         "3-D Secure challenge flow",
+         "Payments team onboarding",
+         "Refund webhook contract",
+         "Refund webhooks"
+        ]
+       },
+       "reasons": [
+        "works on 2 items linked to Billing retries (Refund webhooks and Rule simulator)",
+        "co-worked with Priya on 4 items",
+        "same team",
+        "7 open items"
+       ],
+       "reason": "works on 2 items linked to Billing retries (Refund webhooks and Rule simulator) · co-worked with Priya on 4 items · same team · 7 open items",
+       "plan": [
+        "Pair with Priya on Decline-code classifier (soft vs hard) (child of Billing retries)",
+        "Read 'Retry backoff design'",
+        "Walk through how Refund webhooks connects to Billing retries with Priya",
+        "Read Priya's comments on Billing retries",
+        "Take Exponential backoff scheduler yourself, with Priya reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:mei",
+       "name": "Mei",
+       "score": 0.18,
+       "closeness": 0.38,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [
+        "Retry metrics dashboard"
+       ],
+       "sharedWith": null,
+       "reasons": [
+        "works on an item linked to Billing retries (Retry metrics dashboard)",
+        "6 open items"
+       ],
+       "reason": "works on an item linked to Billing retries (Retry metrics dashboard) · 6 open items",
+       "plan": [
+        "Pair with Priya on Decline-code classifier (soft vs hard) (child of Billing retries)",
+        "Read 'Retry backoff design'",
+        "Walk through how Retry metrics dashboard connects to Billing retries with Priya",
+        "Read Priya's comments on Billing retries",
+        "Take Exponential backoff scheduler yourself, with Priya reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:omar",
+       "name": "Omar",
+       "score": 0.051,
+       "closeness": 0.251,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Billing retries and 'Retry backoff design'",
+        "Read Priya's comments on Billing retries",
+        "Shadow Priya on Decline-code classifier (soft vs hard), then pair on it",
+        "Take Exponential backoff scheduler yourself, with Priya reviewing",
+        "Own Dunning email after final retry end to end"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:ali",
+       "name": "Ali",
+       "score": 0.028,
+       "closeness": 0.278,
+       "sameTeam": true,
+       "open": 16,
+       "status": "over capacity",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Priya",
+        "items": [
+         "3-D Secure challenge flow",
+         "Chargebacks",
+         "Payments team onboarding"
+        ]
+       },
+       "reasons": [
+        "co-worked with Priya on 3 items",
+        "same team",
+        "16 open items",
+        "over capacity: at or above the cap of 15 open items (R3)"
+       ],
+       "reason": "co-worked with Priya on 3 items · same team · 16 open items · over capacity: at or above the cap of 15 open items (R3)",
+       "plan": [
+        "Pair with Priya on Decline-code classifier (soft vs hard) (child of Billing retries)",
+        "Read 'Retry backoff design'",
+        "Read Priya's comments on Billing retries",
+        "Take Exponential backoff scheduler yourself, with Priya reviewing"
+       ]
+      }
+     ],
+     "noSafeBackup": null,
+     "plan": [
+      "Pair with Priya on Decline-code classifier (soft vs hard) (child of Billing retries)",
+      "Read 'Retry backoff design'",
+      "Walk through how Refund webhooks connects to Billing retries with Priya",
+      "Read Priya's comments on Billing retries",
+      "Take Exponential backoff scheduler yourself, with Priya reviewing"
+     ]
+    }
+   },
+   {
+    "id": "nw:item:ledger-reconciliation",
+    "key": null,
+    "title": "Ledger reconciliation",
+    "kind": "epic",
+    "rank": 2,
+    "F": 0.47,
+    "ownF": 0.47,
+    "label": "high",
+    "I": 0.47,
+    "K": 1,
+    "critical": true,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 1,
+      "contribution": 0.3,
+      "text": "due in 12 days"
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.8,
+      "contribution": 0.12,
+      "text": "4 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days",
+     "due in 12 days",
+     "4 open child items",
+     "Lena only commented, as on most of the team’s work",
+     "linked doc 'Ledger reconciliation runbook': known only by Ali"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days · due in 12 days · 4 open child items · Lena only commented, as on most of the team’s work · linked doc 'Ledger reconciliation runbook': known only by Ali",
+    "docs": [
+     {
+      "id": "nw:item:ledger-runbook",
+      "key": null,
+      "title": "Ledger reconciliation runbook",
+      "kind": "page",
+      "rank": 2,
+      "F": 0.423,
+      "ownF": 0.423,
+      "label": "high",
+      "I": 0.423,
+      "K": 1,
+      "critical": false,
+      "knowers": [
+       {
+        "id": "nw:person:ali",
+        "name": "Ali",
+        "share": 1
+       }
+      ],
+      "contributors": [
+       {
+        "id": "nw:person:ali",
+        "name": "Ali",
+        "share": 1,
+        "commentOnly": false
+       },
+       {
+        "id": "nw:person:lena",
+        "name": "Lena",
+        "share": 0,
+        "commentOnly": true
+       }
+      ],
+      "factors": [
+       {
+        "kind": "goal",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "due",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "priority",
+        "value": 0.5,
+        "contribution": 0.05,
+        "text": null
+       },
+       {
+        "kind": "scope",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "blocking",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "documents",
+        "value": 0.9,
+        "contribution": 0.373,
+        "text": "documents 'Ledger reconciliation'"
+       }
+      ],
+      "reasons": [
+       "Only Ali has worked on this in the last 45 days",
+       "documents 'Ledger reconciliation'",
+       "Lena only commented, as on most of the team’s work"
+      ],
+      "reason": "Only Ali has worked on this in the last 45 days · documents 'Ledger reconciliation' · Lena only commented, as on most of the team’s work",
+      "docs": []
+     }
+    ],
+    "pick": {
+     "unitId": "nw:item:ledger-reconciliation",
+     "covering": [
+      {
+       "id": "nw:person:ali",
+       "name": "Ali"
+      }
+     ],
+     "candidates": [
+      {
+       "id": "nw:person:sam",
+       "name": "Sam",
+       "score": 1.017,
+       "closeness": 1,
+       "sameTeam": true,
+       "open": 7,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Ali",
+        "items": [
+         "3-D Secure challenge flow",
+         "3DS challenge flow notes",
+         "Payments team onboarding"
+        ]
+       },
+       "reasons": [
+        "co-worked with Ali on 3 items",
+        "same team",
+        "7 open items"
+       ],
+       "reason": "co-worked with Ali on 3 items · same team · 7 open items",
+       "plan": [
+        "Pair with Ali on Nightly ledger vs PSP diff job (child of Ledger reconciliation)",
+        "Read 'Ledger reconciliation runbook'",
+        "Read Ali's comments on Ledger reconciliation",
+        "Take FX rounding tolerance yourself, with Ali reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:priya",
+       "name": "Priya",
+       "score": 0.633,
+       "closeness": 0.749,
+       "sameTeam": true,
+       "open": 11,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Ali",
+        "items": [
+         "3-D Secure challenge flow",
+         "Chargebacks",
+         "Payments team onboarding"
+        ]
+       },
+       "reasons": [
+        "co-worked with Ali on 3 items",
+        "same team",
+        "11 open items"
+       ],
+       "reason": "co-worked with Ali on 3 items · same team · 11 open items",
+       "plan": [
+        "Pair with Ali on Nightly ledger vs PSP diff job (child of Ledger reconciliation)",
+        "Read 'Ledger reconciliation runbook'",
+        "Read Ali's comments on Ledger reconciliation",
+        "Take FX rounding tolerance yourself, with Ali reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:omar",
+       "name": "Omar",
+       "score": -0.18,
+       "closeness": 0.02,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Ledger reconciliation and 'Ledger reconciliation runbook'",
+        "Read Ali's comments on Ledger reconciliation",
+        "Shadow Ali on Nightly ledger vs PSP diff job, then pair on it",
+        "Take FX rounding tolerance yourself, with Ali reviewing",
+        "Own Ledger export to finance end to end"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:mei",
+       "name": "Mei",
+       "score": -0.186,
+       "closeness": 0.014,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Ledger reconciliation and 'Ledger reconciliation runbook'",
+        "Read Ali's comments on Ledger reconciliation",
+        "Shadow Ali on Nightly ledger vs PSP diff job, then pair on it",
+        "Take FX rounding tolerance yourself, with Ali reviewing",
+        "Own Ledger export to finance end to end"
+       ],
+       "newToWork": true
+      }
+     ],
+     "noSafeBackup": null,
+     "plan": [
+      "Pair with Ali on Nightly ledger vs PSP diff job (child of Ledger reconciliation)",
+      "Read 'Ledger reconciliation runbook'",
+      "Read Ali's comments on Ledger reconciliation",
+      "Take FX rounding tolerance yourself, with Ali reviewing"
+     ]
+    }
+   },
+   {
+    "id": "nw:item:fraud-rules",
+    "key": null,
+    "title": "Fraud rules v2",
+    "kind": "epic",
+    "rank": 3,
+    "F": 0.11,
+    "ownF": 0.11,
+    "label": "medium",
+    "I": 0.11,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 1,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0,
+      "commentOnly": true
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.4,
+      "contribution": 0.06,
+      "text": "2 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Sam has worked on this in the last 45 days",
+     "2 open child items",
+     "Ali only commented · Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Only Sam has worked on this in the last 45 days · 2 open child items · Ali only commented · Lena only commented, as on most of the team’s work",
+    "docs": [],
+    "pick": {
+     "unitId": "nw:item:fraud-rules",
+     "covering": [
+      {
+       "id": "nw:person:sam",
+       "name": "Sam"
+      }
+     ],
+     "candidates": [
+      {
+       "id": "nw:person:priya",
+       "name": "Priya",
+       "score": 0.883,
+       "closeness": 1,
+       "sameTeam": true,
+       "open": 11,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [
+        "Billing retries"
+       ],
+       "sharedWith": {
+        "knower": "Sam",
+        "items": [
+         "3-D Secure challenge flow",
+         "Payments team onboarding",
+         "Refund webhook contract",
+         "Refund webhooks"
+        ]
+       },
+       "reasons": [
+        "works on an item linked to Fraud rules v2 (Billing retries)",
+        "co-worked with Sam on 4 items",
+        "same team",
+        "11 open items"
+       ],
+       "reason": "works on an item linked to Fraud rules v2 (Billing retries) · co-worked with Sam on 4 items · same team · 11 open items",
+       "plan": [
+        "Pair with Sam on Rule simulator (child of Fraud rules v2)",
+        "Walk through how Billing retries connects to Fraud rules v2 with Sam",
+        "Read Sam's comments on Velocity rule per card",
+        "Take Allowlist for B2B merchants yourself, with Sam reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:mei",
+       "name": "Mei",
+       "score": -0.148,
+       "closeness": 0.052,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Fraud rules v2",
+        "Read Sam's comments on Velocity rule per card",
+        "Shadow Sam on Rule simulator, then pair on it",
+        "Take Allowlist for B2B merchants yourself, with Sam reviewing",
+        "Own the next piece of Fraud rules v2 end to end, Sam on call"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:omar",
+       "name": "Omar",
+       "score": -0.157,
+       "closeness": 0.043,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Fraud rules v2",
+        "Read Sam's comments on Velocity rule per card",
+        "Shadow Sam on Rule simulator, then pair on it",
+        "Take Allowlist for B2B merchants yourself, with Sam reviewing",
+        "Own the next piece of Fraud rules v2 end to end, Sam on call"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:ali",
+       "name": "Ali",
+       "score": 0.326,
+       "closeness": 0.576,
+       "sameTeam": true,
+       "open": 16,
+       "status": "over capacity",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Sam",
+        "items": [
+         "3-D Secure challenge flow",
+         "3DS challenge flow notes",
+         "Payments team onboarding"
+        ]
+       },
+       "reasons": [
+        "co-worked with Sam on 3 items",
+        "same team",
+        "16 open items",
+        "over capacity: at or above the cap of 15 open items (R3)"
+       ],
+       "reason": "co-worked with Sam on 3 items · same team · 16 open items · over capacity: at or above the cap of 15 open items (R3)",
+       "plan": [
+        "Pair with Sam on Rule simulator (child of Fraud rules v2)",
+        "Read Sam's comments on Velocity rule per card",
+        "Take Allowlist for B2B merchants yourself, with Sam reviewing"
+       ]
+      }
+     ],
+     "noSafeBackup": null,
+     "plan": [
+      "Pair with Sam on Rule simulator (child of Fraud rules v2)",
+      "Walk through how Billing retries connects to Fraud rules v2 with Sam",
+      "Read Sam's comments on Velocity rule per card",
+      "Take Allowlist for B2B merchants yourself, with Sam reviewing"
+     ]
+    }
+   },
+   {
+    "id": "nw:item:settlement-reports",
+    "key": null,
+    "title": "Settlement reports",
+    "kind": "epic",
+    "rank": 4,
+    "F": 0.08,
+    "ownF": 0.08,
+    "label": "medium",
+    "I": 0.08,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 1,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.2,
+      "contribution": 0.03,
+      "text": "1 open child item"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Sam has worked on this in the last 45 days",
+     "1 open child item",
+     "Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Only Sam has worked on this in the last 45 days · 1 open child item · Lena only commented, as on most of the team’s work",
+    "docs": [],
+    "pick": {
+     "unitId": "nw:item:settlement-reports",
+     "covering": [
+      {
+       "id": "nw:person:sam",
+       "name": "Sam"
+      }
+     ],
+     "candidates": [
+      {
+       "id": "nw:person:priya",
+       "name": "Priya",
+       "score": 0.883,
+       "closeness": 1,
+       "sameTeam": true,
+       "open": 11,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Sam",
+        "items": [
+         "3-D Secure challenge flow",
+         "Payments team onboarding",
+         "Refund webhook contract",
+         "Refund webhooks"
+        ]
+       },
+       "reasons": [
+        "co-worked with Sam on 4 items",
+        "same team",
+        "11 open items"
+       ],
+       "reason": "co-worked with Sam on 4 items · same team · 11 open items",
+       "plan": [
+        "Pair with Sam on Daily settlement CSV (child of Settlement reports)",
+        "Read Sam's comments on Daily settlement CSV",
+        "Make the next change to Settlement reports yourself, with Sam reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:mei",
+       "name": "Mei",
+       "score": -0.161,
+       "closeness": 0.039,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Settlement reports",
+        "Read Sam's comments on Daily settlement CSV",
+        "Shadow Sam on Daily settlement CSV, then pair on it",
+        "Take Daily settlement CSV yourself, with Sam reviewing",
+        "Own the next piece of Settlement reports end to end, Sam on call"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:omar",
+       "name": "Omar",
+       "score": -0.163,
+       "closeness": 0.037,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Settlement reports",
+        "Read Sam's comments on Daily settlement CSV",
+        "Shadow Sam on Daily settlement CSV, then pair on it",
+        "Take Daily settlement CSV yourself, with Sam reviewing",
+        "Own the next piece of Settlement reports end to end, Sam on call"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:ali",
+       "name": "Ali",
+       "score": 0.455,
+       "closeness": 0.705,
+       "sameTeam": true,
+       "open": 16,
+       "status": "over capacity",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Sam",
+        "items": [
+         "3-D Secure challenge flow",
+         "3DS challenge flow notes",
+         "Payments team onboarding"
+        ]
+       },
+       "reasons": [
+        "co-worked with Sam on 3 items",
+        "same team",
+        "16 open items",
+        "over capacity: at or above the cap of 15 open items (R3)"
+       ],
+       "reason": "co-worked with Sam on 3 items · same team · 16 open items · over capacity: at or above the cap of 15 open items (R3)",
+       "plan": [
+        "Pair with Sam on Daily settlement CSV (child of Settlement reports)",
+        "Read Sam's comments on Daily settlement CSV",
+        "Make the next change to Settlement reports yourself, with Sam reviewing"
+       ]
+      }
+     ],
+     "noSafeBackup": null,
+     "plan": [
+      "Pair with Sam on Daily settlement CSV (child of Settlement reports)",
+      "Read Sam's comments on Daily settlement CSV",
+      "Make the next change to Settlement reports yourself, with Sam reviewing"
+     ]
+    }
+   },
+   {
+    "id": "nw:item:chargebacks",
+    "key": null,
+    "title": "Chargebacks",
+    "kind": "epic",
+    "rank": 5,
+    "F": 0.064,
+    "ownF": 0.064,
+    "label": "medium",
+    "I": 0.161,
+    "K": 1.6,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.75
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.25
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.75,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.25,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0.07142857142857142,
+      "contribution": 0.021,
+      "text": "due in 40 days"
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.6,
+      "contribution": 0.09,
+      "text": "3 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Shared by Ali (75%) and Priya (25%)",
+     "3 open child items",
+     "due in 40 days",
+     "Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Shared by Ali (75%) and Priya (25%) · 3 open child items · due in 40 days · Lena only commented, as on most of the team’s work",
+    "docs": [],
+    "pick": {
+     "unitId": "nw:item:chargebacks",
+     "covering": [
+      {
+       "id": "nw:person:ali",
+       "name": "Ali"
+      },
+      {
+       "id": "nw:person:priya",
+       "name": "Priya"
+      }
+     ],
+     "candidates": [
+      {
+       "id": "nw:person:sam",
+       "name": "Sam",
+       "score": 1.017,
+       "closeness": 1,
+       "sameTeam": true,
+       "open": 7,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": {
+        "knower": "Priya",
+        "items": [
+         "3-D Secure challenge flow",
+         "Payments team onboarding",
+         "Refund webhook contract",
+         "Refund webhooks"
+        ]
+       },
+       "reasons": [
+        "co-worked with Priya on 4 items",
+        "same team",
+        "7 open items"
+       ],
+       "reason": "co-worked with Priya on 4 items · same team · 7 open items",
+       "plan": [
+        "Pair with Ali on Evidence upload API (child of Chargebacks)",
+        "Read Priya's comments on Evidence upload API",
+        "Take Dispute deadline reminders yourself, with Ali reviewing"
+       ]
+      },
+      {
+       "id": "nw:person:omar",
+       "name": "Omar",
+       "score": -0.127,
+       "closeness": 0.073,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Chargebacks",
+        "Read Priya's comments on Evidence upload API",
+        "Shadow Ali on Evidence upload API, then pair on it",
+        "Take Dispute deadline reminders yourself, with Ali reviewing",
+        "Own Reason-code mapping end to end"
+       ],
+       "newToWork": true
+      },
+      {
+       "id": "nw:person:mei",
+       "name": "Mei",
+       "score": -0.152,
+       "closeness": 0.048,
+       "sameTeam": false,
+       "open": 6,
+       "status": "eligible",
+       "consent": null,
+       "linkedItems": [],
+       "sharedWith": null,
+       "reasons": [
+        "new to this work: no linked or shared work in the graph yet",
+        "6 open items"
+       ],
+       "reason": "new to this work: no linked or shared work in the graph yet · 6 open items",
+       "plan": [
+        "Orientation: read the brief for Chargebacks",
+        "Read Priya's comments on Evidence upload API",
+        "Shadow Ali on Evidence upload API, then pair on it",
+        "Take Dispute deadline reminders yourself, with Ali reviewing",
+        "Own Reason-code mapping end to end"
+       ],
+       "newToWork": true
+      }
+     ],
+     "noSafeBackup": null,
+     "plan": [
+      "Pair with Ali on Evidence upload API (child of Chargebacks)",
+      "Read Priya's comments on Evidence upload API",
+      "Take Dispute deadline reminders yourself, with Ali reviewing"
+     ]
+    }
+   },
+   {
+    "id": "nw:item:m-2",
+    "key": null,
+    "title": "Fix flaky settlement test",
+    "kind": "workItem",
+    "rank": 6,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days",
+     "Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days · Lena only commented, as on most of the team’s work",
+    "docs": []
+   },
+   {
+    "id": "nw:item:m-4",
+    "key": null,
+    "title": "Investigate duplicate payout for one merchant",
+    "kind": "workItem",
+    "rank": 7,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days",
+    "docs": []
+   },
+   {
+    "id": "nw:item:m-6",
+    "key": null,
+    "title": "Refresh card BIN table",
+    "kind": "workItem",
+    "rank": 8,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days",
+    "docs": []
+   },
+   {
+    "id": "nw:item:m-5",
+    "key": null,
+    "title": "Refund stuck in pending (support ticket)",
+    "kind": "workItem",
+    "rank": 9,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days",
+    "docs": []
+   },
+   {
+    "id": "nw:item:m-3",
+    "key": null,
+    "title": "Rotate PSP API keys",
+    "kind": "workItem",
+    "rank": 10,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days",
+    "docs": []
+   },
+   {
+    "id": "nw:item:m-1",
+    "key": null,
+    "title": "Upgrade PSP SDK to v5",
+    "kind": "workItem",
+    "rank": 11,
+    "F": 0.05,
+    "ownF": 0.05,
+    "label": "low",
+    "I": 0.05,
+    "K": 1,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 1,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Only Ali has worked on this in the last 45 days"
+    ],
+    "reason": "Only Ali has worked on this in the last 45 days",
+    "docs": []
+   },
+   {
+    "id": "nw:item:refund-webhooks",
+    "key": null,
+    "title": "Refund webhooks",
+    "kind": "epic",
+    "rank": 12,
+    "F": 0.017,
+    "ownF": 0.001,
+    "label": "low",
+    "I": 0.269,
+    "K": 2,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.52
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.48
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.52,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.48,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0.42857142857142855,
+      "contribution": 0.129,
+      "text": "due in 30 days"
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.6,
+      "contribution": 0.09,
+      "text": "3 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Shared by Sam (52%) and Priya (48%)",
+     "due in 30 days",
+     "3 open child items",
+     "Lena only commented, as on most of the team’s work",
+     "linked doc 'Refund webhook contract': known by Priya and Sam (the doc is the riskier part: F 0.02 vs 0.00 for the item)"
+    ],
+    "reason": "Shared by Sam (52%) and Priya (48%) · due in 30 days · 3 open child items · Lena only commented, as on most of the team’s work · linked doc 'Refund webhook contract': known by Priya and Sam (the doc is the riskier part: F 0.02 vs 0.00 for the item)",
+    "docs": [
+     {
+      "id": "nw:item:refund-webhook-contract",
+      "key": null,
+      "title": "Refund webhook contract",
+      "kind": "page",
+      "rank": 12,
+      "F": 0.017,
+      "ownF": 0.017,
+      "label": "low",
+      "I": 0.242,
+      "K": 1.93,
+      "critical": false,
+      "knowers": [
+       {
+        "id": "nw:person:priya",
+        "name": "Priya",
+        "share": 0.59
+       },
+       {
+        "id": "nw:person:sam",
+        "name": "Sam",
+        "share": 0.41
+       }
+      ],
+      "contributors": [
+       {
+        "id": "nw:person:priya",
+        "name": "Priya",
+        "share": 0.59,
+        "commentOnly": false
+       },
+       {
+        "id": "nw:person:sam",
+        "name": "Sam",
+        "share": 0.41,
+        "commentOnly": false
+       }
+      ],
+      "factors": [
+       {
+        "kind": "goal",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "due",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "priority",
+        "value": 0.5,
+        "contribution": 0.05,
+        "text": null
+       },
+       {
+        "kind": "scope",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "blocking",
+        "value": 0,
+        "contribution": 0,
+        "text": null
+       },
+       {
+        "kind": "documents",
+        "value": 0.9,
+        "contribution": 0.192,
+        "text": "documents 'Refund webhooks'"
+       }
+      ],
+      "reasons": [
+       "Shared by Priya (59%) and Sam (41%)",
+       "documents 'Refund webhooks'"
+      ],
+      "reason": "Shared by Priya (59%) and Sam (41%) · documents 'Refund webhooks'",
+      "docs": []
+     }
+    ]
+   },
+   {
+    "id": "nw:item:three-ds-notes",
+    "key": null,
+    "title": "3DS challenge flow notes",
+    "kind": "page",
+    "rank": 13,
+    "F": 0.003,
+    "ownF": 0.003,
+    "label": "low",
+    "I": 0.05,
+    "K": 1.93,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.59
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.41
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.59,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.41,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Shared by Sam (59%) and Ali (41%)",
+     "Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Shared by Sam (59%) and Ali (41%) · Lena only commented, as on most of the team’s work",
+    "docs": []
+   },
+   {
+    "id": "nw:item:checkout-3ds",
+    "key": null,
+    "title": "3-D Secure challenge flow",
+    "kind": "epic",
+    "rank": 14,
+    "F": 0,
+    "ownF": 0,
+    "label": "low",
+    "I": 0.49,
+    "K": 2.9,
+    "critical": true,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.39
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.36
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.25
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.39,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.36,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.25,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:lena",
+      "name": "Lena",
+      "share": 0,
+      "commentOnly": true
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 1,
+      "contribution": 0.35,
+      "text": "linked to goal 'Q1 2027: cut failed payments 30%'"
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0.6,
+      "contribution": 0.09,
+      "text": "3 open child items"
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Shared by Sam (39%), Ali (36%) and Priya (25%)",
+     "linked to goal 'Q1 2027: cut failed payments 30%'",
+     "3 open child items",
+     "Lena only commented, as on most of the team’s work"
+    ],
+    "reason": "Shared by Sam (39%), Ali (36%) and Priya (25%) · linked to goal 'Q1 2027: cut failed payments 30%' · 3 open child items · Lena only commented, as on most of the team’s work",
+    "docs": []
+   },
+   {
+    "id": "nw:item:payments-onboarding",
+    "key": null,
+    "title": "Payments team onboarding",
+    "kind": "page",
+    "rank": 15,
+    "F": 0,
+    "ownF": 0,
+    "label": "low",
+    "I": 0.05,
+    "K": 2.89,
+    "critical": false,
+    "knowers": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.42
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.29
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.29
+     }
+    ],
+    "contributors": [
+     {
+      "id": "nw:person:sam",
+      "name": "Sam",
+      "share": 0.42,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:ali",
+      "name": "Ali",
+      "share": 0.29,
+      "commentOnly": false
+     },
+     {
+      "id": "nw:person:priya",
+      "name": "Priya",
+      "share": 0.29,
+      "commentOnly": false
+     }
+    ],
+    "factors": [
+     {
+      "kind": "goal",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "due",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "priority",
+      "value": 0.5,
+      "contribution": 0.05,
+      "text": null
+     },
+     {
+      "kind": "scope",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     },
+     {
+      "kind": "blocking",
+      "value": 0,
+      "contribution": 0,
+      "text": null
+     }
+    ],
+    "reasons": [
+     "Shared by Sam (42%), Ali (29%) and Priya (29%)"
+    ],
+    "reason": "Shared by Sam (42%), Ali (29%) and Priya (29%)",
+    "docs": []
+   }
+  ],
+  "critical": {
+   "value": 1,
+   "groups": [
+    {
+     "people": [
+      {
+       "id": "nw:person:priya",
+       "name": "Priya"
+      }
+     ],
+     "stalls": [
+      {
+       "id": "nw:item:billing-retries",
+       "title": "Billing retries"
+      }
+     ]
+    },
+    {
+     "people": [
+      {
+       "id": "nw:person:ali",
+       "name": "Ali"
+      }
+     ],
+     "stalls": [
+      {
+       "id": "nw:item:ledger-reconciliation",
+       "title": "Ledger reconciliation"
+      }
+     ]
+    }
+   ],
+   "criticalUnits": 3,
+   "alreadyUncovered": [],
+   "searchedUpTo": 4,
+   "sentence": "One absence stalls critical work: if Priya is out, 'Billing retries' (linked to goal 'Q1 2027: cut failed payments 30%', due in 9 days) has no one else who knows it (1 other group of the same size too)."
+  },
+  "classic": {
+   "value": 3,
+   "removed": [
+    {
+     "id": "nw:person:priya",
+     "name": "Priya"
+    },
+    {
+     "id": "nw:person:ali",
+     "name": "Ali"
+    },
+    {
+     "id": "nw:person:sam",
+     "name": "Sam"
+    }
+   ],
+   "orphanedShare": 1,
+   "totalWeight": 16
+  },
+  "contrast": "The classic truck factor says Northwind Payments survives losing 2 people. But one absence stalls a goal-linked epic due in 9 days, and that is what decides whether a release slips.",
+  "broadcasters": [
+   {
+    "id": "nw:person:lena",
+    "name": "Lena"
+   }
+  ],
+  "excludedEdges": 0,
+  "meta": {
+   "fetchedAt": "2026-12-09T12:00:00.000Z",
+   "referenceDate": "2026-12-09",
+   "sourceCounts": {
+    "twg": 0,
+    "rest": 0,
+    "fixture": 228,
+    "consent": 0
+   },
+   "fallbacks": [],
+   "durationMs": 0,
+   "failedRequestIds": [],
+   "requests": 60
+  },
+  "readiness": {
+   "level": "ok",
+   "people": 4,
+   "liveItems": 18,
+   "hideTeamFactors": false,
+   "approximatedTeam": false,
+   "hasDocs": true,
+   "notes": []
+  }
+ },
+ "reused": 0,
+ "sample": true
+}
