@@ -51,6 +51,11 @@ export interface StalledUnit {
   noSafeBackup: string | null;
   /** True when the backup is outside the absent people's teams. */
   crossTeam: boolean;
+  /**
+   * A page that documents another stalled row: the id of that row, so surfaces fold it under
+   * the item as "+ linked doc", like the ranked list. Null for rows shown on their own.
+   */
+  foldedInto: string | null;
 }
 
 export interface AbsenceResult {
@@ -104,6 +109,8 @@ export function simulateAbsence(
   const goalName = new Map(snapshot.goals.map((g) => [g.id, g.name]));
   const outTeams = new Set(out.flatMap((id) => scope.pool.get(id)?.teamIds ?? []));
 
+  // The ranked row each attached doc belongs to (analyze.ts folds docs the same way).
+  const hostOf = new Map(report.ranked.flatMap((r) => r.docs.map((d) => [d.id, r.id] as const)));
   const stalled: StalledUnit[] = [];
   for (const row of allScores(report)) {
     const knowers = row.knowers.map((k) => k.id);
@@ -155,7 +162,13 @@ export function simulateAbsence(
       crossTeam: best
         ? !(scope.pool.get(best.id)?.teamIds ?? []).some((t) => outTeams.has(t))
         : false,
+      foldedInto: null,
     });
+  }
+  const stalledIds = new Set(stalled.map((s) => s.id));
+  for (const s of stalled) {
+    const host = hostOf.get(s.id);
+    if (host && stalledIds.has(host)) s.foldedInto = host;
   }
   stalled.sort((a, b) => b.F - a.F || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 
@@ -188,8 +201,14 @@ function headline(
   const verb = people.length === 1 ? 'is' : 'are';
   if (!stalled.length)
     return `If ${who} ${verb} out ${when}, nothing stalls: everything they know has another knower.`;
-  const due = stalled.filter((s) => s.dueInWindow.length).length;
-  const top = stalled[0] as StalledUnit;
+  // Count work as the ranked list shows it: a doc folded under its stalled item is not an item.
+  const rows = stalled.filter((s) => !s.foldedInto);
+  const docs = stalled.length - rows.length;
+  const due = rows.filter(
+    (r) =>
+      r.dueInWindow.length || stalled.some((s) => s.foldedInto === r.id && s.dueInWindow.length),
+  ).length;
+  const top = rows[0] as StalledUnit;
   const cover = top.understudy
     ? `${top.understudy.name} can cover ${top.title}${top.crossTeam ? ' (from another team)' : ''}`
     : `nobody can cover ${top.title}`;
@@ -197,8 +216,9 @@ function headline(
     goals ? `${goals} goal${goals === 1 ? '' : 's'} at risk` : '',
     due ? `${due} with a due date inside` : '',
   ].filter(Boolean);
+  const count = `${rows.length} ${rows.length === 1 ? 'item stalls' : 'items stall'}${docs ? ` with ${docs} linked doc${docs === 1 ? '' : 's'}` : ''}`;
   return (
-    `If ${who} ${verb} out ${when}, ${stalled.length} ${stalled.length === 1 ? 'item stalls' : 'items stall'}` +
+    `If ${who} ${verb} out ${when}, ${count}` +
     `${extras.length ? ` (${extras.join(', ')})` : ''}; ${cover}.`
   );
 }

@@ -2,8 +2,11 @@
 //   epic (hierarchy ≥ 1)   → a child task "Handover: <item> → <backup>"
 //   story/task (level 0)   → a sub-task with the same content
 //   anything else          → a comment on the item (fallback)
-// Idempotent by a label (or, for a comment, a marker line) derived from the plan's key, which is
-// searched before writing, so a retry after a lost response never creates a second artifact.
+// One open Jira handover per (item, backup), across days: before creating, it looks for
+//   1. this plan's own label (any status): a retry after a lost response,
+//   2. an open issue with the (item, backup) handover label, or an earlier plan's recorded
+//      Jira key that is still open: a new day's plan for the same handover reuses it.
+// Only then does it create. The date stays in the SQL plan history (D5), not in Jira.
 // Pure except for the JiraPort, which the app wires to Jira REST as the user (write:jira-work).
 import { createHash } from 'node:crypto';
 import type { ConsentState } from '../engine/pick';
@@ -16,6 +19,8 @@ export interface JiraArtifact {
   commentId: string | null;
   error: string | null;
   at: string;
+  /** True when an open handover from an earlier plan (another day) was linked, not created. */
+  reused?: boolean;
 }
 
 export interface JiraItemInfo {
@@ -38,8 +43,10 @@ export interface JiraIssueType {
 export interface JiraPort {
   item(issueKey: string): Promise<JiraItemInfo>;
   issueTypes(projectId: string): Promise<JiraIssueType[]>;
-  /** The key of an issue carrying this label, if one exists. */
-  findByLabel(label: string): Promise<string | null>;
+  /** The newest issue carrying this label, if any; only unresolved ones when openOnly. */
+  findByLabel(label: string, openOnly: boolean): Promise<string | null>;
+  /** Whether the issue exists and is not done (false for a deleted issue). */
+  isOpen(issueKey: string): Promise<boolean>;
   createIssue(fields: Record<string, unknown>): Promise<string>;
   /** The id of a comment on the item whose text contains the marker, if one exists. */
   findComment(issueKey: string, marker: string): Promise<string | null>;
@@ -70,8 +77,14 @@ export function chooseArtifact(
 export const planLabel = (planId: string) =>
   `understudy-plan-${createHash('sha256').update(planId).digest('hex').slice(0, 12)}`;
 
+/** One label per (item, backup): every day's plan for the same handover shares it. */
+export const handoverLabel = (issueKey: string, backupAccountId: string) =>
+  `understudy-handover-${issueKey.toLowerCase()}-${createHash('sha256').update(backupAccountId).digest('hex').slice(0, 8)}`;
+
 export interface PlanContent {
   planId: string;
+  /** Jira keys recorded on earlier plans for the same item and backup, newest first. */
+  earlierKeys?: string[];
   item: { key: string; title: string };
   backup: { accountId: string; name: string; consent: ConsentState | null };
   steps: string[];
@@ -136,8 +149,19 @@ export async function writeArtifact(
 ): Promise<JiraArtifact> {
   const at = now.toISOString();
   const label = planLabel(c.planId);
-  const marker = `Understudy plan ${label}`;
+  const shared = handoverLabel(c.item.key, c.backup.accountId);
+  // Comments have no status: one per (item, backup), found by this marker on any day.
+  const marker = `Understudy handover ${shared}`;
   let kind: JiraArtifact['kind'] = null;
+  const done = (issueKey: string, commentId: string | null, reused: boolean): JiraArtifact => ({
+    state: 'created',
+    kind,
+    issueKey,
+    commentId,
+    error: null,
+    at,
+    ...(reused && { reused }),
+  });
   try {
     const item = await port.item(c.item.key);
     const choice = chooseArtifact(item, await port.issueTypes(item.projectId));
@@ -145,36 +169,23 @@ export async function writeArtifact(
     const body = artifactBody(c, item.baseUrl, marker);
     if (choice.kind === 'comment') {
       const found = await port.findComment(item.key, marker);
-      const commentId = found ?? (await port.addComment(item.key, body));
-      return {
-        state: 'created',
-        kind,
-        issueKey: item.key,
-        commentId,
-        error: null,
-        at,
-      };
+      return done(item.key, found ?? (await port.addComment(item.key, body)), Boolean(found));
     }
-    const found = await port.findByLabel(label);
-    const issueKey =
-      found ??
-      (await port.createIssue({
-        project: { id: item.projectId },
-        issuetype: { id: choice.issueTypeId },
-        parent: { key: choice.parentKey },
-        summary: `Handover: ${c.item.title} → ${c.backup.name}`.slice(0, 255),
-        description: body,
-        labels: ['understudy', label],
-        ...(assignable(c.backup.consent) ? { assignee: { accountId: c.backup.accountId } } : {}),
-      }));
-    return {
-      state: 'created',
-      kind,
-      issueKey,
-      commentId: null,
-      error: null,
-      at,
-    };
+    const mine = await port.findByLabel(label, false);
+    if (mine) return done(mine, null, false);
+    const open = await port.findByLabel(shared, true);
+    if (open) return done(open, null, true);
+    for (const key of c.earlierKeys ?? []) if (await port.isOpen(key)) return done(key, null, true);
+    const issueKey = await port.createIssue({
+      project: { id: item.projectId },
+      issuetype: { id: choice.issueTypeId },
+      parent: { key: choice.parentKey },
+      summary: `Handover: ${c.item.title} → ${c.backup.name}`.slice(0, 255),
+      description: body,
+      labels: ['understudy', shared, label],
+      ...(assignable(c.backup.consent) ? { assignee: { accountId: c.backup.accountId } } : {}),
+    });
+    return done(issueKey, null, false);
   } catch (err) {
     return {
       state: 'failed',

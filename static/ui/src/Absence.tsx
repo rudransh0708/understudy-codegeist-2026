@@ -42,11 +42,14 @@ type Stalled = AbsenceView['stalled'][number];
 
 function StalledCard({
   s,
+  docs,
   sample,
   onAsk,
   busy,
 }: {
   s: Stalled;
+  /** Pages folded under this item ("+ linked doc"), as in the ranked list. */
+  docs: Stalled[];
   sample: boolean;
   onAsk: (s: Stalled) => void;
   busy: boolean;
@@ -74,6 +77,20 @@ function StalledCard({
           Known only by {s.knowers.join(' and ')}
           {s.goals.length ? ' · goal-linked' : ''}
         </Text>
+        {docs.map((d) => (
+          <Inline key={d.id} space="space.100" alignBlock="center" shouldWrap>
+            <Text size="small">+ linked doc: {d.title}</Text>
+            <Lozenge appearance={d.label === 'high' ? 'removed' : 'moved'}>
+              {d.label} · F {d.F.toFixed(2)}
+            </Lozenge>
+            <Text size="small" color="color.text.subtle">
+              known only by {d.knowers.join(' and ')}
+              {d.understudy && d.understudy.id !== s.understudy?.id
+                ? ` · backup ${d.understudy.name}`
+                : ''}
+            </Text>
+          </Inline>
+        ))}
         {u ? (
           <Inline space="space.150" alignBlock="center" spread="space-between" shouldWrap>
             <Stack space="space.050">
@@ -227,9 +244,18 @@ export function AbsenceSimulator() {
             </SectionMessage>
           )}
           <Stack space="space.150">
-            {view.stalled.map((s) => (
-              <StalledCard key={s.id} s={s} sample={view.sample} busy={busy} onAsk={ask} />
-            ))}
+            {view.stalled
+              .filter((s) => !s.foldedInto)
+              .map((s) => (
+                <StalledCard
+                  key={s.id}
+                  s={s}
+                  docs={view.stalled.filter((d) => d.foldedInto === s.id)}
+                  sample={view.sample}
+                  busy={busy}
+                  onAsk={ask}
+                />
+              ))}
           </Stack>
           <Text size="small" color="color.text.subtle">
             Scored {view.scan.scoredOn} · {view.scan.sources}

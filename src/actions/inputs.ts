@@ -104,24 +104,33 @@ export function absenceAnswer(view: AbsenceView, projectKey: string) {
     out: view.out.map((p) => p.name),
     from: view.from,
     to: view.to,
-    stalled: view.stalled.map((s) => ({
-      item: s.key ? `${s.key} ${s.title}` : s.title,
-      kind: s.kind,
-      fragility: `${s.label} (F ${s.F.toFixed(2)})`,
-      knownOnlyBy: s.knowers,
-      dueInWindow: s.dueInWindow.map((d) => `${d.key ?? d.title} due ${d.due}`),
-      goals: s.goals,
-      backup: s.understudy
-        ? {
-            name: s.understudy.name,
-            accountId: s.understudy.id,
-            reason: s.understudy.reason,
-            consent: s.understudy.consent ?? 'not asked',
-            otherTeam: s.crossTeam,
-          }
-        : null,
-      noSafeBackup: s.noSafeBackup,
-    })),
+    // Docs folded under their stalled item, as in the app.
+    stalled: view.stalled
+      .filter((s) => !s.foldedInto)
+      .map((s) => ({
+        item: s.key ? `${s.key} ${s.title}` : s.title,
+        linkedDocs: view.stalled
+          .filter((d) => d.foldedInto === s.id)
+          .map(
+            (d) =>
+              `${d.title} (${d.label}, F ${d.F.toFixed(2)}, known only by ${d.knowers.join(' and ')})`,
+          ),
+        kind: s.kind,
+        fragility: `${s.label} (F ${s.F.toFixed(2)})`,
+        knownOnlyBy: s.knowers,
+        dueInWindow: s.dueInWindow.map((d) => `${d.key ?? d.title} due ${d.due}`),
+        goals: s.goals,
+        backup: s.understudy
+          ? {
+              name: s.understudy.name,
+              accountId: s.understudy.id,
+              reason: s.understudy.reason,
+              consent: s.understudy.consent ?? 'not asked',
+              otherTeam: s.crossTeam,
+            }
+          : null,
+        noSafeBackup: s.noSafeBackup,
+      })),
     goalsAtRisk: view.goalsAtRisk.map((g) => `${g.name}: ${g.units.join(', ')}`),
     source: sourceOf(view, projectKey),
   };

@@ -79,6 +79,39 @@ describe('brief retrieval', () => {
     );
   });
 
+  it('reads page comment text live when the scan kept none, and names comments it could not read', async () => {
+    const snap = await northwind('nw:team:payments');
+    // As a scan from before 9 Dec stored them: page comments without text.
+    const blanked = {
+      ...snap,
+      comments: snap.comments.map((c) => (c.targetId === PAGE ? { ...c, text: '' } : c)),
+    };
+    const [page] = northwindPages([PAGE]);
+    const live = briefInputFrom(blanked, 'nw:item:billing-retries', '', [
+      {
+        ...(page as { id: string; title: string; adf: unknown }),
+        comments: [
+          { id: 'nw:comment:retry-backoff-design:1', text: 'Thanks, this is really clear.' },
+          { id: 'nw:comment:retry-backoff-design:2', text: 'What does the customer see?' },
+        ],
+      },
+    ]).input;
+    expect(
+      live.comments.filter((c) => c.itemKey === "'Retry backoff design'").map((c) => c.text),
+    ).toEqual(['Thanks, this is really clear.', 'What does the customer see?']);
+    expect(live.missing).toEqual([]);
+    const without = briefInputFrom(
+      blanked,
+      'nw:item:billing-retries',
+      '',
+      northwindPages([PAGE]),
+    ).input;
+    expect(without.comments.every((c) => c.text)).toBe(true);
+    expect(without.missing).toEqual([
+      "2 comments whose text could not be read (on 'Retry backoff design')",
+    ]);
+  });
+
   it('verifies a page citation like a comment: the section exists and supports it', async () => {
     const { input } = await withPages('nw:item:billing-retries');
     const ok = verifyBrief(

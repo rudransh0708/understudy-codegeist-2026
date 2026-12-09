@@ -34,7 +34,7 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | PAY-1 briefs with page sources that state the retry cap from the page | 1 | ≥ 1 | PASS | 1/1. Billing retries briefs whose recording cites the linked page: the cap (4 attempts over 72 hours) is a decision cited to the page’s decision section and verified. |
 | Briefs that say what is not included | 1 | ≥ 1 | PASS | 0/0. Stated by the app from retrieval: a linked page that could not be read. Linked pages are read since the Step 4 scopes. |
 | Recordings that yield a brief | 1 | ≥ 1 | PASS | 4/4. Within the one retry. |
-| Handover plan write rules | 1 | ≥ 1 | PASS | 7/7. Idempotent by row existence (D5); one Jira item per plan, found by its label on retry. |
+| Handover plan write rules | 1 | ≥ 1 | PASS | 8/8. Idempotent by row existence (D5); one open Jira handover per item and backup, across days; a retry finds its item by label. |
 
 ## Bus factors (must match exactly)
 
@@ -83,8 +83,8 @@ stalls when every knower is out; its backup is PICK with the absent people out.
 | A | priya | 2026-12-15 → 2026-12-31 | billing-retries, retry-backoff-design | billing-retries, retry-backoff-design | billing-retries → sam; retry-backoff-design → sam | PASS |
 | B | priya + sam | 2026-12-15 → 2026-12-31 | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries, fraud-rules, refund-webhook-contract, refund-webhooks, retry-backoff-design, settlement-reports | billing-retries → mei (cross-team); retry-backoff-design → mei (cross-team); fraud-rules → mei (cross-team); settlement-reports → mei (cross-team); refund-webhook-contract → omar (cross-team); refund-webhooks → omar (cross-team) | PASS |
 
-- **A.** If Priya is out 15 Dec–31 Dec, 2 items stall (1 goal at risk); Sam can cover Billing retries.
-- **B.** If Priya and Sam are out 15 Dec–31 Dec, 6 items stall (1 goal at risk); Mei can cover Billing retries (from another team).
+- **A.** If Priya is out 15 Dec–31 Dec, 1 item stalls with 1 linked doc (1 goal at risk); Sam can cover Billing retries.
+- **B.** If Priya and Sam are out 15 Dec–31 Dec, 4 items stall with 2 linked docs (1 goal at risk); Mei can cover Billing retries (from another team).
 
 **Broadcasters (R1).** The fixture includes Confluence page comments, as the live scan has read
 them since the Step 4 scopes (v6.0.0, 8 Dec). payments: expected lena, engine lena (PASS); platform: expected none, engine none (PASS).
@@ -113,9 +113,10 @@ decision section (replaced by a live recording after the Step 4 deploy).
 | First request creates the plan | PASS | created; 1 row |
 | The same request again says "already done" | PASS | already done; 1 row |
 | The plan is one Jira item: a child task of the epic, and a repeat adds none | PASS | created task PAY-100; 1 Jira item |
+| A new day’s plan for the same item and backup links the open Jira handover | PASS | PAY-100 linked; 2 rows, 1 Jira item |
 | A failed Jira write is recorded, and Retry never duplicates the Jira item | PASS | failed → created; 2 Jira items for 2 plans |
-| A lost insert race is "already done" only because the row exists | PASS | already done; 3 rows (next day, the other insert won) |
-| An ineligible backup is refused and nothing is written | PASS | error; 3 rows |
+| A lost insert race is "already done" only because the row exists | PASS | already done; 4 rows (next day, the other insert won) |
+| An ineligible backup is refused and nothing is written | PASS | error; 4 rows |
 | The plan carries the backup, steps, requester and time | PASS | PAY-1 → Sam, 5 steps |
 
 ## Ranking (both teams, by F)

@@ -8,7 +8,15 @@ import { adfBlocks } from '../adapters/adf';
 import type { BriefInput } from './brief';
 
 /** A linked page's body as fetched for the brief, or why it could not be read. */
-export type PageText = { id: string; title: string; adf: unknown } | { id: string; error: string };
+export type PageText =
+  | {
+      id: string;
+      title: string;
+      adf: unknown;
+      /** The page's comments read live at brief time (id → text), over the scan's copy. */
+      comments?: { id: string; text: string }[];
+    }
+  | { id: string; error: string };
 
 const STATUS = { todo: 'to do', in_progress: 'in progress', done: 'done' } as const;
 
@@ -44,10 +52,20 @@ export function briefInputFrom(
   const docs = s.pages.filter((p) => p.documents.some((d) => inUnit.has(d)));
   const pageTitle = new Map(docs.map((p) => [p.id, p.title]));
   // Comments on the item, its children and its linked pages.
-  const comments = s.comments
-    .filter((c) => inUnit.has(c.targetId) || pageTitle.has(c.targetId))
-    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   const fetched = new Map(pageTexts.map((p) => [p.id, p]));
+  // A page comment's text read live wins over the scan's copy (scans before 9 Dec kept none).
+  const liveText = new Map(
+    pageTexts.flatMap((p) =>
+      ('comments' in p ? (p.comments ?? []) : []).map((c) => [c.id, c.text]),
+    ),
+  );
+  const all = s.comments
+    .filter((c) => inUnit.has(c.targetId) || pageTitle.has(c.targetId))
+    .map((c) => ({ ...c, text: (liveText.get(c.id) ?? c.text).trim() }))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  // A comment with no text can support nothing: named as not included, never sent as empty.
+  const comments = all.filter((c) => c.text);
+  const blank = all.filter((c) => !c.text);
   const pages = docs.flatMap((p) => {
     const t = fetched.get(p.id);
     if (!t || 'error' in t) return [];
@@ -82,13 +100,22 @@ export function briefInputFrom(
       })),
       pages,
       // Stated by the app, never left to the model: a page that could not be read.
-      missing: docs
-        .filter((p) => !read.has(p.id))
-        .map((p) => {
-          const t = fetched.get(p.id);
-          const why = t && 'error' in t ? t.error : 'not fetched';
-          return `the linked Confluence page '${p.title}' (could not be read: ${why})`;
-        }),
+      missing: [
+        ...docs
+          .filter((p) => !read.has(p.id))
+          .map((p) => {
+            const t = fetched.get(p.id);
+            const why = t && 'error' in t ? t.error : 'not fetched';
+            return `the linked Confluence page '${p.title}' (could not be read: ${why})`;
+          }),
+        ...(blank.length
+          ? [
+              `${blank.length} comment${blank.length > 1 ? 's' : ''} whose text could not be read (on ${[
+                ...new Set(blank.map((c) => where(c.targetId))),
+              ].join(', ')})`,
+            ]
+          : []),
+      ],
     },
     citations: Object.fromEntries([
       ...comments.map((c) => [

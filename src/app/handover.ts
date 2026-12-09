@@ -117,6 +117,8 @@ export interface HandoverDeps {
   description: (issueKey: string) => Promise<string>;
   /** A linked Confluence page's body as ADF (Confluence REST, as the viewer). */
   page: (pageId: string) => Promise<{ title: string; adf: unknown }>;
+  /** A linked page's footer comments with their text (Confluence REST, as the viewer). */
+  pageComments: (pageId: string) => Promise<{ id: string; text: string }[]>;
   /** Jira REST as the viewer, for the plan's one artifact (write:jira-work). */
   jira: JiraPort;
   now: () => Date;
@@ -518,7 +520,12 @@ export class HandoverService {
     const pageTexts = await Promise.all(
       docs.map(async (p): Promise<PageText> => {
         try {
-          return { id: p.id, ...(await this.d.page(p.id)) };
+          const [body, comments] = await Promise.all([
+            this.d.page(p.id),
+            // The body is what matters; comments that can't be read fall back to the scan's copy.
+            this.d.pageComments(p.id).catch(() => undefined),
+          ]);
+          return { id: p.id, ...body, ...(comments && { comments }) };
         } catch (err) {
           return { id: p.id, error: err instanceof Error ? err.message : String(err) };
         }
@@ -660,7 +667,7 @@ export class HandoverService {
       jira,
       note:
         jira.state === 'created'
-          ? `Already done · ${jiraLine(jira)} (added to Jira now for this existing plan).`
+          ? `Already done · ${jiraLine(jira)} (${jira.reused ? 'the open handover from an earlier plan, linked' : 'added to Jira now'} for this existing plan).`
           : `Already done · the Jira write failed: ${jira.error ?? 'unknown error'}. Retry writes it once.`,
     };
   }
@@ -672,10 +679,19 @@ export class HandoverService {
     consent: Candidate['consent'],
   ): Promise<JiraArtifact> {
     const b = view.brief?.brief;
+    // Earlier days' plans for the same handover, with the Jira item they recorded.
+    const earlierKeys = (await this.d.plans.forUnit(plan.projectId, plan.unitId))
+      .filter((p) => p.id !== plan.id && p.backupAccountId === plan.backupAccountId)
+      .flatMap((p) =>
+        p.jira?.state === 'created' && p.jira.kind !== 'comment' && p.jira.issueKey
+          ? [p.jira.issueKey]
+          : [],
+      );
     const jira = await writeArtifact(
       this.d.jira,
       {
         planId: plan.id,
+        earlierKeys,
         item: { key: plan.issueKey, title: view.item.title },
         backup: { accountId: plan.backupAccountId, name: plan.backupName, consent },
         steps: plan.steps,

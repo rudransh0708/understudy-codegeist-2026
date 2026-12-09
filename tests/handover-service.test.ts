@@ -83,6 +83,7 @@ async function setup() {
     model: async () => model,
     description: async (key) => `Description of ${key}.`,
     page: async (id) => northwindPage(fixturePage.get(id) ?? id),
+    pageComments: async () => [],
     jira,
     now: clock,
   });
@@ -272,7 +273,11 @@ describe('PICK, consent and the one write (service)', () => {
       summary: 'Handover: Billing retries → Sam',
       parent: { key: 'PAY-1' },
       issuetype: { id: '10002' },
-      labels: ['understudy', expect.stringMatching(/^understudy-plan-[0-9a-f]{12}$/)],
+      labels: [
+        'understudy',
+        expect.stringMatching(/^understudy-handover-pay-1-[0-9a-f]{8}$/),
+        expect.stringMatching(/^understudy-plan-[0-9a-f]{12}$/),
+      ],
     });
     // Sam has not said yes yet: not assigned (D10).
     expect(fields.assignee).toBeUndefined();
@@ -384,6 +389,55 @@ describe('PICK, consent and the one write (service)', () => {
     });
     jira.down = null;
     await handover.createPlan(LEAD, PAY, unit, SAM);
+    await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(jira.created).toHaveLength(1);
+  });
+
+  it('a new day’s plan for the same item and backup links the open Jira handover, never a second one', async () => {
+    const { handover, scan, plans, jira, advance } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const day1 = await handover.createPlan(LEAD, PAY, unit, SAM);
+    if (day1.status !== 'created') throw new Error('not created');
+    advance(1);
+    const day2 = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(day2).toMatchObject({
+      status: 'created',
+      jira: { state: 'created', issueKey: day1.jira.issueKey, reused: true },
+    });
+    expect(plans.rows.size).toBe(2); // the SQL history keeps both days
+    expect(jira.created).toHaveLength(1);
+    // Once that handover is done in Jira, a later plan starts a new one.
+    const first = jira.created[0];
+    if (first) first.done = true;
+    advance(1);
+    const day3 = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(day3).toMatchObject({ status: 'created', jira: { state: 'created' } });
+    expect(jira.created).toHaveLength(2);
+    expect(day3.status === 'created' && day3.jira.reused).toBeFalsy();
+  });
+
+  it('links the Jira item an earlier plan recorded, even without the handover label (PAY-41)', async () => {
+    const { handover, scan, plans, jira, advance } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const made = await handover.createPlan(LEAD, PAY, unit, SAM);
+    if (made.status !== 'created') throw new Error('not created');
+    // As live on 9 Dec: the 8 Dec plan's Jira task carries only its plan label.
+    plans.rows.set(made.plan.id, {
+      ...made.plan,
+      jira: { ...made.jira, issueKey: 'PAY-41' },
+    });
+    jira.created.length = 0;
+    advance(1);
+    expect(await handover.createPlan(LEAD, PAY, unit, SAM)).toMatchObject({
+      status: 'created',
+      jira: { issueKey: 'PAY-41', reused: true },
+    });
+    expect(jira.created).toHaveLength(0);
+    // Deleted or done: a new handover is created.
+    jira.doneKeys.add('PAY-41');
+    advance(1);
     await handover.createPlan(LEAD, PAY, unit, SAM);
     expect(jira.created).toHaveLength(1);
   });

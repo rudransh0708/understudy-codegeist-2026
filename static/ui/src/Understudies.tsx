@@ -30,6 +30,8 @@ const card = xcss({
   borderStyle: 'solid',
   borderColor: 'color.border',
 });
+const noWrap = xcss({ whiteSpace: 'nowrap' });
+
 const raw = xcss({
   padding: 'space.100',
   backgroundColor: 'color.background.neutral',
@@ -52,24 +54,49 @@ function ConsentChip({ c }: { c: Candidate }) {
   return <Lozenge appearance={CONSENT[c.consent]}>{c.consent}</Lozenge>;
 }
 
+/** The fragility label beside F, so "0.77" never stands alone (principle 3). */
+const FragilityChip = ({ label }: { label: PickView['item']['label'] }) => (
+  <Lozenge appearance={label === 'high' ? 'removed' : label === 'medium' ? 'moved' : 'default'}>
+    {label}
+  </Lozenge>
+);
+
 /** Fragility before → after, when a rescan changed it (e.g. after a pledge). */
 function BeforeAfter({ item }: { item: PickView['item'] }) {
-  if (!item.before)
-    return (
-      <Text>
-        F {item.F.toFixed(2)} · K {item.K.toFixed(2)}
-      </Text>
-    );
   return (
-    <Text>
-      F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text> · K{' '}
-      {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text> (since the scan of{' '}
-      {item.before.scoredOn})
-    </Text>
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <FragilityChip label={item.label} />
+      {item.before ? (
+        <Text>
+          F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text> · K{' '}
+          {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text> (since the
+          scan of {item.before.scoredOn})
+        </Text>
+      ) : (
+        <Text>
+          F {item.F.toFixed(2)} · K {item.K.toFixed(2)}
+        </Text>
+      )}
+    </Inline>
   );
 }
 
-/** Text with "[comment 84921]" markers turned into links to the comment, like decisions. */
+/**
+ * True while the element is narrower than `px` (the Jira issue sidebar is ~300–400 px).
+ * https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver
+ */
+function useNarrow(px: number) {
+  const [narrow, setNarrow] = useState(false);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setNarrow((e?.contentRect.width ?? px) < px));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el, px]);
+  return [narrow, setEl] as const;
+}
+
 /**
  * What a citation is, from its target: "PAY-3 comment", "page" (a section of a linked page,
  * id "<pageId>#<n>") or "page comment".
@@ -80,6 +107,7 @@ export function citeLabel(id: string, target: string | undefined): string {
   return `${target} comment`;
 }
 
+/** Text with "[comment 84921]" markers turned into links to the comment, like decisions. */
 function Cited({
   text,
   citations,
@@ -216,6 +244,7 @@ export function ItemPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Candidate | null>(null);
   const [result, setResult] = useState<PlanResult | null>(null);
+  const [narrow, measure] = useNarrow(400);
 
   const load = useCallback(async () => {
     const v = await invoke('getItem', { unitId });
@@ -264,7 +293,7 @@ export function ItemPanel({
   const readOnly = sample;
 
   return (
-    <Box xcss={card}>
+    <Box xcss={card} ref={measure}>
       <Stack space="space.250">
         <Inline spread="space-between" alignBlock="center">
           <Heading size="medium">
@@ -306,15 +335,28 @@ export function ItemPanel({
             {shown.map((c) => {
               const canAsk =
                 !readOnly && c.status === 'eligible' && (!c.consent || c.consent === 'expired');
-              return (
-                <Inline key={c.id} space="space.150" alignBlock="start" spread="space-between">
-                  <Stack space="space.050">
-                    <Inline space="space.100" alignBlock="center">
+              const who = (
+                <Stack space="space.050">
+                  {/* Name and chip stay on one line; the name never breaks mid-word. */}
+                  <Inline space="space.100" alignBlock="center">
+                    <Box xcss={noWrap}>
                       <Text weight="bold">{c.name}</Text>
-                      <ConsentChip c={c} />
-                    </Inline>
-                    <Text color="color.text.subtle">{c.reason}</Text>
-                  </Stack>
+                    </Box>
+                    <ConsentChip c={c} />
+                  </Inline>
+                  <Text color="color.text.subtle">{c.reason}</Text>
+                </Stack>
+              );
+              const Row = narrow ? Stack : Inline;
+              return (
+                <Row
+                  key={c.id}
+                  space={narrow ? 'space.075' : 'space.150'}
+                  {...(narrow
+                    ? {}
+                    : { alignBlock: 'start' as const, spread: 'space-between' as const })}
+                >
+                  {who}
                   {canAsk && (
                     <Button
                       isDisabled={busy !== null}
@@ -328,7 +370,7 @@ export function ItemPanel({
                       Ask to be backup
                     </Button>
                   )}
-                </Inline>
+                </Row>
               );
             })}
             <Text size="small" color="color.text.subtle">
@@ -407,6 +449,15 @@ export function ItemPanel({
                 />
               </Inline>
             ))}
+            {result?.status === 'created' && result.jira.state === 'created' && (
+              <SectionMessage appearance="success">
+                Plan saved ·{' '}
+                {result.jira.kind === 'comment'
+                  ? `Jira comment on ${result.jira.issueKey}`
+                  : `Jira ${result.jira.kind === 'subtask' ? 'sub-task' : 'task'} ${result.jira.issueKey}`}
+                {result.jira.reused ? ' (the open handover from an earlier plan, linked)' : ''}.
+              </SectionMessage>
+            )}
             {result?.status === 'created' && result.jira.state === 'failed' && (
               <SectionMessage appearance="warning" title="Plan saved; the Jira write failed">
                 {result.jira.error} Use Retry: it never creates a second Jira item.
@@ -449,7 +500,8 @@ export function ItemPanel({
                 <Text color="color.text.subtle">
                   This is the app’s one write: the plan is saved in Understudy and added to Jira as
                   one handover item (a child task of an epic, a sub-task of a story or task), once
-                  per item, backup and day.
+                  per item, backup and day. An open Understudy handover for this item and backup
+                  already in Jira is linked instead of a second one.
                   {confirming.consent === 'pledged' || confirming.consent === 'trained'
                     ? ''
                     : ` ${confirming.name} hasn’t agreed yet: ask them first if you can.`}

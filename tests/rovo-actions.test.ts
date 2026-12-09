@@ -63,8 +63,12 @@ describe('Rovo action inputs', () => {
       { settings: DEFAULT_SETTINGS, now: '2026-12-03T12:00:00Z' },
     );
     const a = absenceAnswer({ ...r, sample: false, scan, members: [] }, 'PAY');
-    expect(a.headline).toMatch(/^If Priya is out 15 Dec–31 Dec, 2 items stall/);
+    expect(a.headline).toMatch(/^If Priya is out 15 Dec–31 Dec, 1 item stalls with 1 linked doc/);
+    expect(a.stalled).toHaveLength(1);
     expect(a.stalled[0]).toMatchObject({
+      linkedDocs: [
+        expect.stringMatching(/^Retry backoff design \(high, F \d\.\d\d, known only by Priya\)$/),
+      ],
       knownOnlyBy: ['Priya'],
       backup: { name: 'Sam', consent: 'not asked', otherTeam: false },
     });

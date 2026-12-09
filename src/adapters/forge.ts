@@ -7,7 +7,7 @@
 import api, { route } from '@forge/api';
 import type { JiraIssueType, JiraPort } from '../app/jira-artifact';
 import { adfToText } from './adf';
-import { RestGraphSource, type RestApi, type RestResponse } from './rest';
+import { adfValueText, RestGraphSource, type RestApi, type RestResponse } from './rest';
 import { twgRequest } from './twg/request';
 import { TwgGraphSource } from './twg/source';
 
@@ -90,6 +90,23 @@ export async function issueBasics(issueKey: string) {
   };
 }
 
+/** A page's footer comments with plain text, as the user (read:comment:confluence). */
+export async function pageCommentTexts(pageId: string): Promise<{ id: string; text: string }[]> {
+  const out: { id: string; text: string }[] = [];
+  let cursor: string | undefined;
+  do {
+    const res = await forgeRest.pageComments(pageId, cursor);
+    if (res.status !== 200 || !res.body) throw new Error(`Confluence comments: HTTP ${res.status}`);
+    for (const c of res.body.results ?? [])
+      out.push({ id: c.id, text: adfValueText(c.body?.atlas_doc_format?.value) });
+    const next = res.body._links?.next;
+    cursor = next
+      ? (new URLSearchParams(next.split('?')[1] ?? '').get('cursor') ?? undefined)
+      : undefined;
+  } while (cursor);
+  return out;
+}
+
 /** A Jira project's id and key, as the user (GET project, read:jira-work). */
 export async function projectBasics(idOrKey: string): Promise<{ id: string; key: string }> {
   const res = await api.asUser().requestJira(route`/rest/api/3/project/${idOrKey}`);
@@ -160,14 +177,24 @@ export const forgeJira: JiraPort = {
       hierarchyLevel: t.hierarchyLevel ?? 0,
     }));
   },
-  async findByLabel(label) {
+  async findByLabel(label, openOnly) {
+    // Labels come from planLabel/handoverLabel: lowercase letters, digits and hyphens only.
     const res = await forgeRest.searchJql({
-      jql: `labels = "${label}"`,
+      jql: `labels = "${label}"${openOnly ? ' AND statusCategory != Done' : ''} ORDER BY created DESC`,
       fields: ['key'],
       maxResults: 1,
     });
     if (res.status !== 200 || !res.body) throw new Error(`Jira search: HTTP ${res.status}`);
     return (res.body.issues?.[0] as { key?: string } | undefined)?.key ?? null;
+  },
+  async isOpen(issueKey) {
+    const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=status`);
+    if (res.status === 404) return false;
+    const b = await jiraJson<{ fields: { status?: { statusCategory?: { key?: string } } } }>(
+      res,
+      `GET issue ${issueKey}`,
+    );
+    return b.fields.status?.statusCategory?.key !== 'done';
   },
   async createIssue(fields) {
     const b = await jiraJson<{ key: string }>(

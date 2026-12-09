@@ -161,9 +161,13 @@ table's primary key, so asking twice the same day says "already done" and writes
 The plan is then written to Jira as the person who confirmed it, as **one** item: a child task
 "Handover: <item> → <backup>" under an epic, a sub-task under a story or task, or a comment
 where neither type exists. It carries the steps, the brief and a link back, and is assigned to
-the backup only once they have pledged. A label derived from the plan key is searched before
-writing, so a retry never creates a second item. If Jira refuses, the plan row says "Jira write
-failed" and **Retry** (Plans tab, item panel, or the Rovo action again) writes it once.
+the backup only once they have pledged. There is one open Jira handover per item and backup: before
+writing, it looks for this plan's label (a retry after a lost response), then an open issue with
+the item-and-backup label or an earlier plan's recorded Jira item, and links that instead of
+creating another. The date stays in Understudy's plan history. If Jira refuses, the plan row says "Jira write
+failed" and **Retry** (Plans tab, item panel, or the Rovo action again) writes it once. Plans saved
+before the Jira write show "Not in Jira yet · Create in Jira". Every Jira write is confirmed
+first.
 
 > **Screenshots to come** (taken after the Step 4 deploy and `npm run seed:refresh-dates`, see
 > the demo checklist):

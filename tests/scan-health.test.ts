@@ -95,6 +95,7 @@ function site() {
     model: () => Promise.reject(new Error('unused')),
     description: async () => '',
     page: () => Promise.reject(new Error('no pages in this test')),
+    pageComments: () => Promise.reject(new Error('no pages in this test')),
     jira: new MemoryJira(),
     now: () => now,
   });

@@ -14,7 +14,7 @@ export class MemoryJira implements JiraPort {
   /** Hierarchy level per item key; unlisted keys are epics. */
   levels = new Map<string, number>();
   types: JiraIssueType[] = TYPES;
-  created: { key: string; fields: Record<string, unknown> }[] = [];
+  created: { key: string; fields: Record<string, unknown>; done?: boolean }[] = [];
   comments: { id: string; issueKey: string; body: unknown }[] = [];
   /** Throw on every call while set. */
   down: string | null = null;
@@ -40,9 +40,21 @@ export class MemoryJira implements JiraPort {
     this.check();
     return this.types;
   }
-  async findByLabel(label: string) {
+  async findByLabel(label: string, openOnly: boolean) {
     this.check();
-    return this.created.find((c) => (c.fields.labels as string[]).includes(label))?.key ?? null;
+    return (
+      [...this.created]
+        .reverse()
+        .find((c) => (c.fields.labels as string[]).includes(label) && !(openOnly && c.done))?.key ??
+      null
+    );
+  }
+  /** Issues outside `created` (from before the handover label) by key: open unless listed. */
+  doneKeys = new Set<string>();
+  async isOpen(key: string) {
+    this.check();
+    const c = this.created.find((x) => x.key === key);
+    return c ? !c.done : !this.doneKeys.has(key) && /^PAY-\d+$/.test(key);
   }
   async createIssue(fields: Record<string, unknown>) {
     this.check();

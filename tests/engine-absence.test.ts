@@ -32,8 +32,13 @@ describe('simulateAbsence', () => {
       }),
     ]);
     expect(r.headline).toBe(
-      'If Priya is out 15 Dec–31 Dec, 2 items stall (1 goal at risk); Sam can cover Billing retries.',
+      'If Priya is out 15 Dec–31 Dec, 1 item stalls with 1 linked doc (1 goal at risk); Sam can cover Billing retries.',
     );
+    // The page is folded under the item it documents, as in the ranked list.
+    expect(r.stalled.map((s) => [s.title, s.foldedInto])).toEqual([
+      ['Billing retries', null],
+      ['Retry backoff design', 'nw:item:billing-retries'],
+    ]);
   });
 
   it('B: several people out at once; with Sam out too, Mei covers from another team', () => {
@@ -52,7 +57,7 @@ describe('simulateAbsence', () => {
     // Nobody out is ever the backup.
     expect(r.stalled.some((s) => ['Priya', 'Sam'].includes(s.understudy?.name ?? ''))).toBe(false);
     expect(r.headline).toMatch(
-      /^If Priya and Sam are out .*6 items stall.*Mei can cover Billing retries \(from another team\)/,
+      /^If Priya and Sam are out .*4 items stall with 2 linked docs.*Mei can cover Billing retries \(from another team\)/,
     );
   });
 
@@ -64,7 +69,8 @@ describe('simulateAbsence', () => {
     expect(due.every((d) => d.due >= '2026-12-03' && d.due <= '2026-12-31')).toBe(true);
     // The page inherits the due dates of the work it documents.
     expect(r.stalled.find((s) => s.title === 'Retry backoff design')?.dueInWindow).toEqual(due);
-    expect(r.headline).toContain('2 with a due date inside');
+    // Counted once per item: the folded page shares its item's due date.
+    expect(r.headline).toContain('1 with a due date inside');
     expect(run(['priya']).stalled[0]?.dueInWindow).toEqual([]);
   });
 

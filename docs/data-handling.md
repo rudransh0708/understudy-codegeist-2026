@@ -107,15 +107,20 @@ checked against the Forge docs when they are built.
 - **Step 4, the plan in Jira (built 8 Dec).** After the plan row, one Jira item, as the
   confirming user (`write:jira-work`, from the v6.0.0 upgrade): a child task of an epic, a
   sub-task of a story or task, or a comment as the fallback. Reads before writing (all
-  `read:jira-work`): the item's type, the project's create metadata, a JQL search for the
-  plan's label `understudy-plan-<12 hex of sha256(plan key)>` (or the comment marker). The
+  `read:jira-work`): the item's type, the project's create metadata, JQL searches for the
+  plan's label `understudy-plan-<12 hex of sha256(plan key)>` and the open handover label
+  `understudy-handover-<item key>-<8 hex of sha256(backup accountId)>`, and the status of any
+  Jira item an earlier plan for the same item and backup recorded. An open one is linked, not
+  duplicated (one open handover per item and backup, across days). Each write is confirmed. The
   outcome (state, kind, issue key, Jira's error) is stored on the plan row. Nothing else in
   Jira or Confluence is written.
 - **Step 4, briefs read the linked page.** At brief time, as the viewer: `GET
 /wiki/api/v2/pages/{id}?body-format=atlas_doc_format` (`read:page:confluence`). The page body
   is sent to Forge LLM with the rest of the brief input and is not stored; only the brief
   (with page-section citations) is. Page comments now carry their text
-  (`body-format=atlas_doc_format`); scoring never reads comment text.
+  (`body-format=atlas_doc_format`), and the brief also reads them live at brief time
+  (`read:comment:confluence`), so scans stored before the fix still give citable comments;
+  scoring never reads comment text.
 
 ### Step 4: the one major upgrade (what it adds, and why each scope)
 

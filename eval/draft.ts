@@ -146,6 +146,7 @@ async function writeCases(
     model: () => Promise.reject(new Error('no model in the write eval')),
     description: async () => '',
     page: async (id) => northwindPage(id),
+    pageComments: async () => [],
     jira,
     now: () => clock,
   });
@@ -179,8 +180,21 @@ async function writeCases(
       jira.created.length === 1,
     `${first.status === 'created' ? `${first.jira.state} ${first.jira.kind} ${first.jira.issueKey}` : 'no plan'}; ${jira.created.length} Jira item`,
   );
-  // A Jira write that fails is recorded on the row; the retry after a lost response finds the
-  // item by its label instead of creating a second one.
+  // The next day's plan for the same item and backup links the open handover: one in Jira.
+  clock = new Date(clock.getTime() + 86_400_000);
+  const nextDay = await create();
+  add(
+    'A new day’s plan for the same item and backup links the open Jira handover',
+    nextDay.status === 'created' &&
+      nextDay.jira.reused === true &&
+      first.status === 'created' &&
+      nextDay.jira.issueKey === first.jira.issueKey &&
+      jira.created.length === 1,
+    `${nextDay.status === 'created' ? `${nextDay.jira.issueKey}${nextDay.jira.reused ? ' linked' : ''}` : nextDay.status}; ${plans.rows.size} rows, ${jira.created.length} Jira item`,
+  );
+  // That handover is then done in Jira, so the next plan needs a new item. Its write fails
+  // (the response is lost after Jira created it); Retry finds it by its label.
+  for (const c of jira.created) c.done = true;
   clock = new Date(clock.getTime() + 86_400_000);
   jira.loseResponseOnce = true;
   const lost = await create();
@@ -200,14 +214,14 @@ async function writeCases(
   const race = await create();
   add(
     'A lost insert race is "already done" only because the row exists',
-    race.status === 'already done' && plans.rows.size === 3,
+    race.status === 'already done' && plans.rows.size === 4,
     `${race.status}; ${plans.rows.size} rows (next day, the other insert won)`,
   );
   const over = row?.pick?.candidates.find((c) => c.status !== 'eligible');
   const refused = await create(over?.id ?? 'nw:person:nobody');
   add(
     'An ineligible backup is refused and nothing is written',
-    refused.status === 'error' && plans.rows.size === 3,
+    refused.status === 'error' && plans.rows.size === 4,
     `${refused.status}; ${plans.rows.size} rows`,
   );
   add(
@@ -271,7 +285,7 @@ export async function evaluateDraft(
       writes.filter((w) => w.pass).length,
       writes.length,
       th.idempotency,
-      'Idempotent by row existence (D5); one Jira item per plan, found by its label on retry.',
+      'Idempotent by row existence (D5); one open Jira handover per item and backup, across days; a retry finds its item by label.',
     ),
   ];
   return { checks, briefs, writes, pass: checks.every((c) => c.pass) };

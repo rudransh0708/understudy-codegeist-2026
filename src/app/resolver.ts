@@ -5,7 +5,7 @@
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { randomUUID } from 'node:crypto';
-import { forgeJira, issueBasics, liveSource, pageBody } from '../adapters/forge';
+import { forgeJira, issueBasics, liveSource, pageBody, pageCommentTexts } from '../adapters/forge';
 import type { ConsentState } from '../engine/pick';
 import { forgeBriefModel } from '../llm/forge-model';
 import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
@@ -57,6 +57,7 @@ export const handover = () =>
     model: () => forgeBriefModel(),
     description: async (key) => (await issueBasics(key)).description,
     page: pageBody,
+    pageComments: pageCommentTexts,
     jira: forgeJira,
     now: () => new Date(),
   });
