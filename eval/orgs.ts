@@ -109,8 +109,12 @@ export function checkHarbor(
           .candidates.filter((c) => c.status === 'eligible')
           .map((c) => keyOf(c.id))
       : [];
-    add(`Backup for ${b.id}`, b.understudy, got.slice(0, 3).join(' > ') || 'none');
-    checks[checks.length - 1]!.pass = got[0] === b.understudy;
+    checks.push({
+      name: `Backup for ${b.id}`,
+      expected: b.understudy,
+      got: got.slice(0, 3).join(' > ') || 'none',
+      pass: got[0] === b.understudy,
+    });
     if (truth.overCapacity.length) {
       const all = row
         ? pickUnderstudies(
