@@ -294,7 +294,20 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     orientation-first plan; over capacity needs a second confirm
   - a completed plan now counts on the docs it had the backup read: PAY-1 0.77 → 0.56 live
   - End check: v6.0.0, v6.3.0 and v6.4.0 eligible
-- [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up:
+- [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up. Done so far (9 Dec):
+  - Part A, hardening: plain errors with a "Details" toggle on every screen; readiness notes
+    and "about N minutes left" while scanning; large projects (D12); everyone sees the
+    project's scan, filtered to what they can open (D13); the judge-site matrix a–g and the
+    [golden matrix](docs/golden-matrix.md); fair baselines and a second, blind org (Harbor) in
+    the [evaluation](docs/evaluation.md). 284 tests.
+  - Part B, the first 60 seconds: welcome strip with FIND → PICK → DRAFT and "How it works",
+    plain words with the maths on hover, tab counts, the item panel in a modal, an app icon,
+    [usability test script](docs/usability-test.md).
+  - Part C, sample mode: the Northwind sample on first open (absence A preset, the recorded
+    brief, writes shown off with "Scan your own team…"), "View sample" and back, Rovo answers
+    from the sample and says so.
+
+  Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
   - two golden test matrices on a fresh site
   - evaluation table

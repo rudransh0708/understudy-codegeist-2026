@@ -33,6 +33,8 @@ modules:
       resolver:
         function: understudy-resolver
       title: Understudy
+      # A path inside the main-ui resource (Vite copies static/ui/public into the build).
+      icon: icon.svg
 
   # Step 4 Part C, placeholder until then. The docs deprecate jira:issueGlance in favour of
   # jira:issueContext: a collapsible panel on the right for "secondary contextual information".

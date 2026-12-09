@@ -342,24 +342,26 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
         <BackupRequests onAnswered={() => void load()} />
 
         {shown && (
-          <Stack space="space.075">
-            <ProgressBar
-              ariaLabel="Scan progress"
-              value={shown.total ? shown.done / shown.total : 0}
-              isIndeterminate={shown.batches === 0 && shown.done === 0}
-            />
-            <Text size="small" color="color.text.subtle">
-              {shown.batches === 0 && shown.done === 0
-                ? 'Finding your team’s work…'
-                : `${shown.done} of ${shown.total} items${eta ? ` · ${eta}` : ''}`}
-            </Text>
-            {waiting !== null && (
-              <Text size="small" color="color.text.warning">
-                Atlassian is rate-limiting us, resuming in {waiting} s… Your last scan stays below
-                meanwhile.
+          <Box role="status" aria-live="polite">
+            <Stack space="space.075">
+              <ProgressBar
+                ariaLabel="Scan progress"
+                value={shown.total ? shown.done / shown.total : 0}
+                isIndeterminate={shown.batches === 0 && shown.done === 0}
+              />
+              <Text size="small" color="color.text.subtle">
+                {shown.batches === 0 && shown.done === 0
+                  ? 'Finding your team’s work…'
+                  : `${shown.done} of ${shown.total} items${eta ? ` · ${eta}` : ''}`}
               </Text>
-            )}
-          </Stack>
+              {waiting !== null && (
+                <Text size="small" color="color.text.warning">
+                  Atlassian is rate-limiting us, resuming in {waiting} s… Your last scan stays below
+                  meanwhile.
+                </Text>
+              )}
+            </Stack>
+          </Box>
         )}
 
         {error !== null && <ErrorNote error={error} title="The scan didn’t finish" />}

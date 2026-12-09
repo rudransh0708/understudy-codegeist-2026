@@ -114,6 +114,19 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 | 4    | 12–16 Dec (freeze 16 Dec) | Custom UI Resilience page + absence simulator, one major upgrade adding all Confluence REST scopes (page read for brief content + comments), issue panel, Confluence badge, Rovo agent + skill, `rovo:mcp` read-only tools. **End:** deploy, then paste `forge eligibility` output; must still be eligible.                                                                                                                                                                      |
 | 5    | 17–21 Dec (submit 21 Dec) | Resilience trend (14 Dec → 18 Dec before/after rescans), two golden test matrices on a fresh site, evaluation table, hardening, video, Devpost. MCP end check (S9): production deploy, "Sharing within organization", both read-only tools (`get_backup_for_item`, `simulate_absence`) on under Connected apps → Tools (decided 9 Dec), Claude Code test on PAY-1 with asUser identity recorded. **End:** deploy, then paste `forge eligibility` output; must still be eligible. |
 
+## Key findings and decisions (Step 5)
+
+- D12 large projects: spaces over 12 pages are listed by REST (180 days); over 15 people,
+  pages are listed per space and bodies read in batches. 2,380 items: 130 calls, every limit
+  held (runtime simulated at 300 ms/call; a real-site number comes in Part D).
+- D13: once anyone scans a project, every viewer sees that scan filtered by their own Jira
+  (JQL per project) and Confluence (pages by id) access, cached 10 min per viewer. Hidden
+  items are counts only; briefs show only if every source is visible. No new scope.
+- The sample is the default only before any scan; "View sample" switches both ways. Sample
+  briefs replay the CI recordings (no AI call); sample writes are shown disabled.
+- Baselines choose from PICK's own pool (`candidatePool`); Harbor's ground truth was
+  committed before its first run. Report misses and ties, never tune to win.
+
 ## Key findings and decisions (Step 4)
 
 - Consent edges (pledged 0.5 / trained 1.0) also go on the ≤ 2 docs the plan has the backup

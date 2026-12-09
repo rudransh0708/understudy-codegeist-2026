@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Understudy">
+  <!-- Two people, one stepping in behind the other: the understudy. -->
+  <circle cx="9" cy="7" r="3.5" fill="#1868DB"/>
+  <path d="M2.5 20c0-3.9 2.9-6.5 6.5-6.5s6.5 2.6 6.5 6.5z" fill="#1868DB"/>
+  <circle cx="16.5" cy="8.5" r="3" fill="none" stroke="#6A9A23" stroke-width="1.8"/>
+  <path d="M13.8 14.6c.8-.4 1.7-.6 2.7-.6 3.1 0 5.5 2.3 5.5 6h-4.6" fill="none" stroke="#6A9A23" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
