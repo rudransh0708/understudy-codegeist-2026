@@ -1,0 +1,75 @@
+{
+  "provenance": "live 2026-12-09, v6.x (Step 4), claude-sonnet-5-5, PAY-1 on the demo site: the model's submit_brief arguments, verbatim from the app's 'Show raw model output', with the linked page 'Retry backoff design' and its comments read live. One call, 3279 tokens in total and $0.0169, as the app showed them; the input/output token split was not captured. The retry cap is cited to the page's decision section (5505025#3).",
+  "unit": "nw:item:billing-retries",
+  "model": "claude-sonnet-5-5",
+  "commentIds": {
+    "84902": "nw:comment:billing-retries:1",
+    "84903": "nw:comment:billing-retries:2",
+    "84904": "nw:comment:billing-retries:3",
+    "84920": "nw:comment:br-1:1",
+    "84921": "nw:comment:br-1:2",
+    "84922": "nw:comment:br-2:1",
+    "84923": "nw:comment:br-3:1",
+    "84924": "nw:comment:br-4:1",
+    "84925": "nw:comment:br-4:2",
+    "84926": "nw:comment:br-5:1",
+    "5505025": "nw:item:retry-backoff-design",
+    "5570561": "nw:comment:retry-backoff-design:1",
+    "5603329": "nw:comment:retry-backoff-design:2"
+  },
+  "commentIdsNote": "Live Jira comment ids → fixture ids, from the seed's creation order (PAY-1's 3 comments, then the children's 7, as seed/northwind.yaml lists them). Every citation in the output agrees with it; 84926 (the load test) was assumed by position in the 8 Dec recording; this one cites it, and the replay verifies it against the fixture's comment (≥ 30% overlap). Page 5505025 is 'Retry backoff design' (the brief cites its section #3, the decision); 5570561 and 5603329 are Lena's two comments on it, in the seed's order (the brief's open question quotes the second one, uncited).",
+  "outputs": [
+    {
+      "arguments": {
+        "summary": "PAY-1 (Billing retries, in progress, due 2026-12-12) retries soft-declined card payments on a backoff schedule instead of failing the invoice on the first decline. The scheduler (PAY-9) and decline-code classifier (PAY-10) are in progress. The audit log (PAY-11), dunning email (PAY-12) and load test (PAY-13) are to do. All five child items are assigned to Priya Raman. She expects a first recovery rate from staging next week.",
+        "decisions": [
+          {
+            "commentId": "84902",
+            "text": "Scope is soft declines only (insufficient funds, issuer unavailable). Hard declines such as stolen card must never be retried."
+          },
+          {
+            "commentId": "5505025#3",
+            "text": "Cap card retries at 4 attempts over 72 hours, with exponential backoff (1h, 6h, 24h, 72h). Why: issuers start soft-blocking merchants who retry the same card too often, and the data shows almost no recoveries after the fourth attempt."
+          },
+          {
+            "commentId": "84920",
+            "text": "PAY-9 uses a delayed queue per attempt rather than a cron sweep, so retries land close to the scheduled time."
+          },
+          {
+            "commentId": "84922",
+            "text": "PAY-10 mapped 41 PSP decline codes. Codes 05 and 51 are soft. Codes 41, 43 and 54 are hard and never retried."
+          },
+          {
+            "commentId": "84923",
+            "text": "PAY-11: each attempt logs decline code, attempt number and next scheduled time, so support can answer \"why was I charged twice?\"."
+          },
+          {
+            "commentId": "84924",
+            "text": "PAY-12: the dunning email only goes out after attempt 4 fails, never in between. The copy is drafted."
+          },
+          {
+            "commentId": "84926",
+            "text": "PAY-13 load test target is 2,000 scheduled retries per minute without delaying first-attempt charges."
+          }
+        ],
+        "openQuestions": [
+          "Will merchants be able to see the next retry time? Lena Novak asked on PAY-9 and the input has no answer.",
+          "What does the customer see between retry attempts? Lena Novak asked for a line on this on the 'Retry backoff design' page, and the input shows no reply or page update.",
+          "Has Legal reviewed the dunning email copy? Lena Novak said it should be reviewed before launch, and the input doesn't say whether it has been or who will request it.",
+          "Is the Q1 failed-payments goal on track? Priya Raman said yes, but no recovery number exists yet. Finance wants a first number before the holidays."
+        ],
+        "risks": [
+          "The first recovery rate from staging is expected next week. If it slips, Finance may not get a number before the holidays.",
+          "Three of five child items (PAY-11, PAY-12, PAY-13) haven't started, and the epic is due 2026-12-12. All work is assigned to one person, Priya Raman, so her absence stalls everything.",
+          "Legal review of the dunning copy is not confirmed and could block the PAY-12 launch.",
+          "A classifier mistake could cause a hard-decline code (41, 43, 54) to be retried. The design says these must never be retried. Only codes 05, 51, 41, 43 and 54 are listed in the input, although 41 codes were mapped.",
+          "The retry cap (4 attempts) and the email timing (after attempt 4) must stay consistent across the scheduler and PAY-12. Otherwise customers could get early emails or extra retries that trigger issuer soft-blocking.",
+          "Retry volume may delay first-attempt charges if the load test (PAY-13, 2,000 retries per minute) is not run in time.",
+          "The merchant and customer visibility questions are unresolved. This may add scope late."
+        ]
+      },
+      "totalTokens": 3279,
+      "costUsd": 0.0169
+    }
+  ]
+}

@@ -30,7 +30,7 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Consent-loop rules | 1 | ≥ 1 | PASS | all 4 hold |
 | Absence scenarios (exact) | 1 | ≥ 1 | PASS | 2/2. Stalled items, backups and cross-team cover, as the seed states them. |
 | Broadcasters (R1), page comments included | 1 | ≥ 1 | PASS | payments: lena; platform: none |
-| Brief citations shown that verify | 1 | ≥ 1 | PASS | 12/12. Every decision shown cites a comment or page section that exists and shares ≥ 30% of its terms. |
+| Brief citations shown that verify | 1 | ≥ 1 | PASS | 17/17. Every decision shown cites a comment or page section that exists and shares ≥ 30% of its terms. |
 | PAY-1 briefs with page sources that state the retry cap from the page | 1 | ≥ 1 | PASS | 1/1. Billing retries briefs whose recording cites the linked page: the cap (4 attempts over 72 hours) is a decision cited to the page’s decision section and verified. |
 | Briefs that say what is not included | 1 | ≥ 1 | PASS | 0/0. Stated by the app from retrieval: a linked page that could not be read. Linked pages are read since the Step 4 scopes. |
 | Recordings that yield a brief | 1 | ≥ 1 | PASS | 4/4. Within the one retry. |
@@ -92,18 +92,18 @@ them since the Step 4 scopes (v6.0.0, 8 Dec). payments: expected lena, engine le
 ## DRAFT: briefs on recorded outputs
 
 Each recording is replayed through `briefInputFrom` → `generateBrief`, the code the app
-runs, with the linked pages as the seed wrote them; CI never calls the live LLM. The live
-PAY-1 recording (v5.7.0, before the Step 4 scopes) is the model’s output from the
-demo site, verbatim; its Jira comment ids are mapped to the fixture’s by the seed’s creation
-order. Three synthetic recordings were written by hand to exercise the verifier: a decision
-it must drop, a first answer it must retry, and the retry cap cited to the linked page’s
-decision section (replaced by a live recording after the Step 4 deploy).
+runs, with the linked pages as the seed wrote them; CI never calls the live LLM. Two live
+PAY-1 recordings are the model’s output from the demo site, verbatim: v5.7.0 (before the
+Step 4 scopes, no page) and Step 4 (the page read live, the retry cap cited to its decision
+section). Live Jira comment and page ids are mapped to the fixture’s by the seed’s creation
+order. Two synthetic recordings were written by hand to exercise the verifier: a decision
+it must drop, and a first answer it must retry.
 
 | Item | Recording | Calls | Decisions proposed | Shown | Shown and verified | Page citations | Dropped because | States the missing page | Model said so too | Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | billing-retries | synthetic | 1 | 4 | 3 | 3 | 0 | shares 0% of its terms with comment nw:comment:billing-retries:2 (needs 30%) | n/a | n/a | $0.0067 |
 | billing-retries | live 2026-12-08 ~11:10Z, v5.7.0, claude-sonnet-5-5, PAY-1 on the demo site | 1 | 5 | 5 | 5 | 0 | — | n/a | n/a | $0.0158 |
-| billing-retries | synthetic | 1 | 2 | 2 | 2 | 1 | — | n/a | n/a | $0.0083 |
+| billing-retries | live 2026-12-09, v6.x (Step 4), claude-sonnet-5-5, PAY-1 on the demo site | 1 | 7 | 7 | 7 | 1 | — | n/a | n/a | $0.0169 |
 | ledger-reconciliation | synthetic | 2 | 3 | 2 | 2 | 0 | comment 84902 is not in the input | n/a | n/a | $0.0076 |
 
 **The one write: create_handover_plan**

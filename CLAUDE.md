@@ -27,7 +27,7 @@ Confluence byline, the handover in Jira, Rovo `simulate_absence` + a reusable `r
 
 Steps 1–3 are done (tags `step-1-done`, `step-2-done`, `step-3-done`). Step 3 passed live on
 v5.8.0 ([step3-live.md](docs/step3-live.md)), including S7: Rovo actions read the graph as the
-user. CI replays the live PAY-1 brief alongside two synthetic recordings.
+user. CI replays two live PAY-1 briefs (v5.7.0, and Step 4 with the page cited) alongside two synthetic recordings.
 Every step from here on must meet
 [docs/quality-bar.md](docs/quality-bar.md).
 
