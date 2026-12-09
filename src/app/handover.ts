@@ -7,6 +7,7 @@
 // - The one write, create_handover_plan, is idempotent by row existence (D5): the key
 //   (issueKey, backupAccountId, date) is the plans table's PRIMARY KEY.
 import { simulateAbsence, type AbsenceResult } from '../engine/absence';
+import { AI_UNAVAILABLE, UserFacingError } from './errors';
 import { allScores, type ItemScore } from '../engine/analyze';
 import { canMove, effectiveState } from '../engine/consent';
 import {
@@ -34,7 +35,7 @@ import { writeArtifact, type JiraArtifact, type JiraPort } from './jira-artifact
 import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
-import { SAMPLE_KEY, sampleSnapshot } from './sample';
+import { ensureSample, sampleSnapshot } from './sample';
 import { sourcesLine } from './sources';
 
 export interface ConsentRecord extends Consent {
@@ -173,6 +174,8 @@ export interface AbsenceRequest {
   people?: string[];
   from?: string;
   to?: string;
+  /** Simulate on the Northwind sample even if the viewer has their own scan. */
+  sample?: boolean;
 }
 
 /** The Jira issue panel: the item's view, or why there is none yet. */
@@ -216,17 +219,28 @@ export function planStatus(
 export class HandoverService {
   constructor(private readonly d: HandoverDeps) {}
 
+  /**
+   * The viewer's own scan, or (read-only paths) the sample: when they have no scan, when they
+   * ask for it, or when the unit asked about is a sample unit (the panel opened in sample view).
+   */
   private async report(
     viewer: string,
     project: Project,
     allowSample = false,
+    want: { sample?: boolean; unitId?: string } = {},
   ): Promise<StoredReport> {
-    const r =
-      (await this.d.scans.getReport({ viewer, projectId: project.id })) ??
-      (allowSample ? await this.d.scans.getReport(SAMPLE_KEY) : null);
-    if (!r || (r.sample && !allowSample))
-      throw new Error(`Scan ${project.key} first: understudies come from your own scan`);
-    return r;
+    const own = await this.d.scans.getReport({ viewer, projectId: project.id });
+    if (!allowSample) {
+      if (!own || own.sample)
+        throw new UserFacingError(
+          `Scan ${project.key} first: asking people and creating plans need your own scan, not the sample.`,
+        );
+      return own;
+    }
+    const inOwn =
+      own && want.unitId ? allScores(own.report).some((s) => s.id === want.unitId) : true;
+    if (own && !want.sample && inOwn) return own;
+    return ensureSample(this.d.scans, this.d.now(), withDefaults());
   }
 
   private static row(r: StoredReport, unitId: string): ItemScore {
@@ -268,7 +282,7 @@ export class HandoverService {
    * so the sample works too. Backups use the scan's settings and today's consent states.
    */
   async simulate(viewer: string, project: Project, req: AbsenceRequest = {}): Promise<AbsenceView> {
-    const r = await this.report(viewer, project, true);
+    const r = await this.report(viewer, project, true, { sample: req.sample });
     const snapshot = await this.snapshot(r);
     const members = buildScope(snapshot)
       .members.map((m) => ({ id: m.id, name: m.name }))
@@ -307,7 +321,7 @@ export class HandoverService {
 
   /** The panel for one ranked item: its pick (live consent applied), plans and latest brief. */
   async view(viewer: string, project: Project, unitId: string): Promise<PickView> {
-    const r = await this.report(viewer, project, true);
+    const r = await this.report(viewer, project, true, { unitId });
     const row = HandoverService.row(r, unitId);
     const pick = row.pick ?? r.report.ranked.find((x) => x.docs.some((d) => d.id === unitId))?.pick;
     const consents = await this.consents(project.id);
@@ -657,7 +671,13 @@ export class HandoverService {
     const hash = sourcesHash(input);
     const cached = await this.d.briefs.byHash(project.id, unitId, hash);
     if (cached) return { ...cached, cached: true };
-    const result = await generateBrief(await this.d.model(), input);
+    // The AI part can be off or failing on a site (Forge LLM): say so, everything else works.
+    let result: Awaited<ReturnType<typeof generateBrief>>;
+    try {
+      result = await generateBrief(await this.d.model(), input);
+    } catch (err) {
+      throw new UserFacingError(AI_UNAVAILABLE, err instanceof Error ? err.message : String(err));
+    }
     const last = result.attempts.at(-1);
     const stored: StoredBrief = {
       id: `${unitId}|${hash}`,

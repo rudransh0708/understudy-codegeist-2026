@@ -5,6 +5,7 @@ import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService, planStatus } from '../src/app/handover';
 import { Service, type KeyValue } from '../src/app/service';
 import type { BriefModel } from '../src/llm/brief';
+import { AI_UNAVAILABLE, plainError } from '../src/app/errors';
 import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
 import { MemoryStore } from './helpers/memory-store';
@@ -199,6 +200,25 @@ describe('PICK, consent and the one write (service)', () => {
     await expect(handover.ask(LEAD, PAY, unit, 'acc-priya')).rejects.toThrow(
       /not a suggested backup/,
     );
+  });
+
+  it('without AI (Forge LLM off or failing) the brief says so in plain words', async () => {
+    const { handover, scan } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const noAi = new HandoverService({
+      ...(handover as unknown as { d: object }).d,
+      model: async () => {
+        throw new Error('Model claude-sonnet-5-5 is not active here');
+      },
+    } as never);
+    const err = await noAi.brief(LEAD, PAY, unit).catch((e: unknown) => e);
+    expect(plainError(err)).toEqual({
+      summary: AI_UNAVAILABLE,
+      details: 'Model claude-sonnet-5-5 is not active here',
+    });
+    // Everything else still works: the view, the ask and the plan don't need the model.
+    expect((await handover.view(LEAD, PAY, unit)).pick?.candidates.length).toBeGreaterThan(0);
   });
 
   it('drafts a cited brief once per set of sources, with its cost', async () => {

@@ -38,11 +38,12 @@ function make(now = new Date('2026-12-03T12:00:00Z')) {
 }
 
 describe('Understudy service (resolver logic)', () => {
-  it('shows the sample report before any scan, then the viewer’s own scan, and ends sample mode', async () => {
-    const { service, kv } = make();
+  it('shows the sample until the viewer scans, then their own scan; one switch both ways', async () => {
+    const { service } = make();
     const first = await service.results('viewer-a', PAY);
     expect(first).toMatchObject({
       sample: true,
+      hasOwnScan: false,
       staleSince: null,
       progress: null,
       overloadCap: 15,
@@ -53,13 +54,23 @@ describe('Understudy service (resolver logic)', () => {
     let p = await service.start('viewer-a', PAY, false);
     while (p.status === 'details') p = await service.batch('viewer-a', PAY);
     expect(p.status).toBe('done');
-    expect(kv.m.get('sampleMode')).toBe(false);
 
     const own = await service.results('viewer-a', PAY);
-    expect(own).toMatchObject({ sample: false, progress: { status: 'done' } });
+    expect(own).toMatchObject({ sample: false, hasOwnScan: true, progress: { status: 'done' } });
     expect(own.report?.ranked[0]?.key).toBe('PAY-1');
-    // Another viewer never sees viewer-a's cache (D1), and sample mode is over.
-    expect((await service.results('viewer-b', PAY)).report).toBeNull();
+    // "See the sample": the sample, without the own scan's health or staleness mixed in.
+    const sample = await service.results('viewer-a', PAY, { sample: true });
+    expect(sample).toMatchObject({
+      sample: true,
+      hasOwnScan: true,
+      health: null,
+      staleSince: null,
+    });
+    expect(sample.report?.ranked[0]?.title).toBe('Billing retries');
+    // Another viewer never sees viewer-a's cache (D1): they get the sample until they scan.
+    const b = await service.results('viewer-b', PAY);
+    expect(b).toMatchObject({ sample: true, hasOwnScan: false });
+    expect(b.report?.ranked[0]?.title).toBe('Billing retries');
   });
 
   it('stores the overload cap per project and rejects invalid values', async () => {

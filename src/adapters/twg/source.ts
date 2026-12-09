@@ -65,6 +65,12 @@ export interface TwgDeps {
   policy?: (onNoRoom: CallPolicy['onNoRoom']) => CallPolicy;
 }
 
+/** Past this many team members, discovery lists pages per space, not per person (D12). */
+export const PAGES_BY_PERSON_MAX = 15;
+
+/** Graph pages of work items listed in discovery before a space counts as large (D12). */
+export const LARGE_SPACE_PAGES = 12;
+
 /** Per-page Confluence queries are spaced out instead of sent in a burst (rate limit, 8 Dec). */
 export const PAGE_GAP_MS = 250;
 
@@ -77,10 +83,26 @@ export class TwgGraphSource implements GraphSource {
    *  in phase 2 it ends the batch and the rest runs in the next one (D1). */
   private readonly noRoom = new WeakMap<Meter, CallPolicy['onNoRoom']>();
 
-  private async graph(q: Query, input: string, meter: Meter, log: SourceLog, minGapMs = 0) {
+  private async graph(
+    q: Query,
+    input: string,
+    meter: Meter,
+    log: SourceLog,
+    minGapMs = 0,
+    maxPages?: number,
+  ) {
     const onNoRoom = this.noRoom.get(meter) ?? 'split';
     const policy = (this.deps.policy ?? defaultPolicy)(onNoRoom);
-    return fetchAll(this.deps.call, q, input, meter, log.failedRequestIds, policy, minGapMs);
+    return fetchAll(
+      this.deps.call,
+      q,
+      input,
+      meter,
+      log.failedRequestIds,
+      policy,
+      minGapMs,
+      maxPages,
+    );
   }
 
   async discover(target: ScanTarget): Promise<Discovery> {
@@ -215,11 +237,15 @@ export class TwgGraphSource implements GraphSource {
     const workItems: WorkItem[] = [];
     const edges: Edge[] = [];
     for (const s of spaces.filter((x) => x.product === 'jira')) {
+      // A large space would spend the whole phase-1 call paging the graph 25 items at a time:
+      // past LARGE_SPACE_PAGES pages, Jira REST (100 per page) lists the items instead (D12).
       const g = await this.graph(
         QUERIES.spaceWorkItems,
         ari.jiraProject(cloudId, s.id),
         meter,
         log,
+        0,
+        LARGE_SPACE_PAGES,
       );
       let r: Awaited<ReturnType<RestGraphSource['jiraItems']>>;
       try {
@@ -239,7 +265,9 @@ export class TwgGraphSource implements GraphSource {
         addFallback(
           log,
           'work items',
-          `jiraSpaceWorkItems(${s.key}) failed: ${g.error}; Jira REST used`,
+          g.overflow
+            ? `large space: more than ${LARGE_SPACE_PAGES * 25} work items in ${s.key}, listed with Jira REST (100 per page) so the scan's first call fits its time limit`
+            : `jiraSpaceWorkItems(${s.key}) failed: ${g.error}; Jira REST used`,
           r.items.length,
         );
         workItems.push(...r.items);
@@ -324,10 +352,30 @@ export class TwgGraphSource implements GraphSource {
     const confluence = new Set(spaces.filter((s) => s.product === 'confluence').map((s) => s.id));
     const keyToId = new Map(workItems.filter((w) => w.key).map((w) => [w.key as string, w.id]));
     const pages = new Map<string, Page>();
-    if (confluence.size) {
+    let pagesWithoutBody: string[] | undefined;
+    const members = [...people.values()].filter(
+      (p) => p.teamIds.length && p.accountType === 'atlassian',
+    );
+    if (confluence.size && members.length > PAGES_BY_PERSON_MAX) {
+      // One graph query per person doesn't fit one call for a large team: list the spaces'
+      // pages with Confluence REST instead (250 per request), logged (D12).
+      addFallback(
+        log,
+        'pages',
+        `large team: ${members.length} people, so pages are listed per space with Confluence REST instead of one graph query per person`,
+      );
+      pagesWithoutBody = await this.restPages(
+        [...confluence],
+        keyToId,
+        pages,
+        edges,
+        meter,
+        log,
+        true,
+      );
+    } else if (confluence.size) {
       let failures = 0;
-      for (const p of people.values()) {
-        if (!p.teamIds.length || p.accountType !== 'atlassian') continue;
+      for (const p of members) {
         const r = await this.graph(QUERIES.userWork, ari.user(p.id), meter, log);
         if (!r.ok) {
           failures += 1;
@@ -408,6 +456,7 @@ export class TwgGraphSource implements GraphSource {
       pages: [...pages.values()],
       edges,
       workload,
+      ...(pagesWithoutBody?.length && { pagesWithoutBody }),
     });
   }
 
@@ -419,16 +468,20 @@ export class TwgGraphSource implements GraphSource {
     edges: Edge[],
     meter: Meter,
     log: SourceLog,
-  ) {
+    /** List only: bodies (and so their links) are read in phase 2. */
+    light = false,
+  ): Promise<string[]> {
+    const withoutBody: string[] = [];
     for (const spaceId of spaceIds) {
       try {
         for (const p of await this.deps.rest.spacePages(spaceId, meter)) {
-          const full = await this.deps.rest.page(p.id, meter);
-          const mapped = mapRestPage(full, keyToId);
+          const mapped = mapRestPage(light ? p : await this.deps.rest.page(p.id, meter), keyToId);
           pages.set(mapped.page.id, mapped.page);
           edges.push(...mapped.edges);
+          if (light) withoutBody.push(mapped.page.id);
         }
-        addFallback(log, 'pages', 'graph page discovery failed: Confluence REST', pages.size);
+        if (!light)
+          addFallback(log, 'pages', 'graph page discovery failed: Confluence REST', pages.size);
       } catch (err) {
         if (err instanceof BudgetExhausted) throw err;
         addFallback(
@@ -438,6 +491,7 @@ export class TwgGraphSource implements GraphSource {
         );
       }
     }
+    return withoutBody;
   }
 
   async details(discovery: Discovery, ids: readonly string[], budget: Budget): Promise<Details> {
@@ -463,6 +517,10 @@ export class TwgGraphSource implements GraphSource {
         .map((e) => [e.targetId, e.personId]),
     );
     const goals = new Map<string, string>();
+    const withoutBody = new Set(discovery.pagesWithoutBody);
+    const keyToId = new Map(
+      discovery.workItems.filter((w) => w.key).map((w) => [w.key as string, w.id]),
+    );
     try {
       for (const id of ids) {
         // An id needs at most ~4 requests; never start one that can't finish.
@@ -470,6 +528,11 @@ export class TwgGraphSource implements GraphSource {
         if (items.has(id)) await this.itemDetails(id, out, meter, log, goals);
         else if (pages.has(id))
           await this.pageDetails(id, pages.get(id) as Page, authorOf.get(id), out, meter, log);
+        if (pages.has(id) && withoutBody.has(id)) {
+          const full = await this.deps.rest.page(id, meter);
+          const docs = mapRestPage(full, keyToId).page.documents;
+          if (docs.length) out.documents[id] = docs;
+        }
         out.done.push(id);
       }
     } catch (err) {

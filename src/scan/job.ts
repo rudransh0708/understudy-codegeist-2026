@@ -19,7 +19,7 @@ import {
 import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
-import { RateLimited } from '../adapters/meter';
+import { BudgetExhausted, RateLimited } from '../adapters/meter';
 import { scanHealth, type ScanHealth } from './health';
 import { rowsToDetails, splitDetails, type DetailRow } from './split';
 
@@ -125,6 +125,8 @@ export const rateLimitedNow = (ms: number) =>
 export const SCAN_FAILED = {
   stalled:
     'The scan stopped making progress (3 batches in a row fetched nothing). Your last good scan is still shown. Try again in a few minutes.',
+  tooBig:
+    'This space has more work than the scan could list in one step. Try again: Atlassian is often faster on a second try. If it keeps happening, tell us the space size.',
   rateLimited:
     'Atlassian kept rate-limiting the scan for 10 minutes. Your last good scan is still shown. Try again later: the scan picks up where it stopped.',
 };
@@ -175,9 +177,12 @@ export async function startScan(
   try {
     discovery = await source.discover(target);
   } catch (err) {
+    if (!(err instanceof BudgetExhausted)) throw err;
     // Asked to wait before the scan could start: say so, and let the UI try again.
-    if (!(err instanceof RateLimited)) throw err;
-    const resumeInMs = Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, err.waitMs));
+    const resumeInMs =
+      err instanceof RateLimited
+        ? Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, err.waitMs))
+        : undefined;
     return {
       scanId: '',
       status: 'failed',
@@ -188,8 +193,8 @@ export async function startScan(
       requests: 0,
       startedAt,
       finishedAt: null,
-      error: rateLimitedNow(resumeInMs),
-      resumeInMs,
+      error: resumeInMs ? rateLimitedNow(resumeInMs) : SCAN_FAILED.tooBig,
+      ...(resumeInMs && { resumeInMs }),
     };
   }
   const scanId = newId();

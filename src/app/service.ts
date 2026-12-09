@@ -5,9 +5,9 @@ import { scanHealth, withoutBefore } from '../scan/health';
 import type { GraphSource } from '../engine/ports';
 import { progressOf, scanBatch, startScan, type ScanKey, type ScanStore } from '../scan/job';
 import { staleSince, type Results } from './contract';
-import { SAMPLE_KEY, sampleReport } from './sample';
+import { ensureSample } from './sample';
 
-/** Small values read by key (D5): settings per project and the sample-mode flag. */
+/** Small values read by key (D5): settings per project. */
 export interface KeyValue {
   get<T>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
@@ -29,7 +29,6 @@ export interface ServiceDeps {
   consents?: (projectId: string) => Promise<Consent[]>;
 }
 
-const SAMPLE_FLAG = 'sampleMode';
 const settingsKey = (projectId: string) => `settings:${projectId}`;
 
 export class Service {
@@ -51,36 +50,34 @@ export class Service {
     return { overloadCap };
   }
 
-  /** D7 fallback: set up sample mode on first open if the install path did not. */
-  private async sample() {
-    const flag = await this.d.kv.get<boolean>(SAMPLE_FLAG);
-    if (flag === false) return null;
-    const stored = await this.d.store.getReport(SAMPLE_KEY);
-    if (flag === true && stored) return stored;
-    const fresh = await sampleReport(this.d.now(), withDefaults());
-    await this.d.store.putReport(SAMPLE_KEY, fresh);
-    await this.d.kv.set(SAMPLE_FLAG, true);
-    return fresh;
-  }
-
-  async results(viewer: string, project: Project): Promise<Results> {
+  /**
+   * The viewer's own scan of this project, or the Northwind sample when they have none yet or
+   * ask for it (`sample`): one click both ways, never mixed (D7, revised in Step 5).
+   */
+  async results(
+    viewer: string,
+    project: Project,
+    opts: { sample?: boolean } = {},
+  ): Promise<Results> {
     const key = this.key(viewer, project);
     const [own, state, settings] = await Promise.all([
       this.d.store.getReport(key),
       this.d.store.getState(key),
       this.settings(project.id),
     ]);
-    const shown = own ?? (await this.sample());
-    const health = own ? scanHealth(own.report.meta) : null;
+    const shown =
+      own && !opts.sample ? own : await ensureSample(this.d.store, this.d.now(), withDefaults());
+    const health = shown === own && own ? scanHealth(own.report.meta) : null;
     return {
       project,
       report: shown ? (health?.degraded ? withoutBefore(shown.report) : shown.report) : null,
       health,
-      degradedRun: own?.degradedRun ?? null,
+      degradedRun: shown === own ? (own?.degradedRun ?? null) : null,
       sample: shown?.sample ?? false,
+      hasOwnScan: Boolean(own),
       reused: shown?.reused ?? 0,
       progress: state ? progressOf(state) : null,
-      staleSince: own ? staleSince(own.report.meta.fetchedAt, this.d.now()) : null,
+      staleSince: own && shown === own ? staleSince(own.report.meta.fetchedAt, this.d.now()) : null,
       overloadCap: settings.overloadCap,
     };
   }
@@ -106,18 +103,10 @@ export class Service {
       { jiraSpaceId: project.id, jiraSpaceKey: project.key },
       incremental,
     );
-    return this.afterStep(p);
+    return p;
   }
 
   async batch(viewer: string, project: Project) {
-    return this.afterStep(
-      await scanBatch(await this.jobDeps(project.id), this.key(viewer, project)),
-    );
-  }
-
-  /** D7: the first real scan ends sample mode. */
-  private async afterStep<P extends { status: string }>(p: P) {
-    if (p.status === 'done') await this.d.kv.set(SAMPLE_FLAG, false);
-    return p;
+    return scanBatch(await this.jobDeps(project.id), this.key(viewer, project));
   }
 }

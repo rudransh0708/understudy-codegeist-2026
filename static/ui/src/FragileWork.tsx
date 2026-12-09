@@ -152,7 +152,7 @@ export function FragileWork() {
   const [openUnit, setOpenUnit] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const r = await invoke('getResults');
+    const r = await invoke('getResults', {});
     setResults(r);
     return r;
   }, []);
@@ -204,7 +204,7 @@ export function FragileWork() {
   };
 
   useEffect(() => {
-    invoke('getResults').then(setResults, (e: unknown) => setError(message(e)));
+    invoke('getResults', {}).then(setResults, (e: unknown) => setError(message(e)));
   }, []);
 
   const report = results?.report;

@@ -92,7 +92,13 @@ const manualOf = (v: unknown): { acceptOverCapacity?: boolean } | undefined =>
     ? { acceptOverCapacity: (v as { acceptOverCapacity?: unknown }).acceptOverCapacity === true }
     : undefined;
 
-const absenceOf = (a: { people?: unknown; from?: unknown; to?: unknown }): AbsenceRequest => ({
+const absenceOf = (a: {
+  people?: unknown;
+  from?: unknown;
+  to?: unknown;
+  sample?: unknown;
+}): AbsenceRequest => ({
+  ...(a.sample === true && { sample: true }),
   people: people(a.people),
   from: optionalDate(a.from, 'from'),
   to: optionalDate(a.to, 'to'),
@@ -104,9 +110,9 @@ const str = (v: unknown, name: string): string => {
 };
 
 export const handler = makeResolver<Defs>({
-  getResults: ({ context }) => {
+  getResults: ({ payload, context }) => {
     const c = who(context as Ctx);
-    return service(c.cloudId).results(c.viewer, c.project);
+    return service(c.cloudId).results(c.viewer, c.project, { sample: payload?.sample === true });
   },
   startScan: ({ context }) => {
     const c = who(context as Ctx);

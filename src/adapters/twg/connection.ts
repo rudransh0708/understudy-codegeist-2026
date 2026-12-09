@@ -27,7 +27,10 @@ export type GraphCall = (
 
 export type GraphNode = { __typename?: string; id?: string } & Record<string, unknown>;
 
-export type FetchResult = { ok: true; nodes: GraphNode[] } | { ok: false; error: string };
+export type FetchResult =
+  | { ok: true; nodes: GraphNode[] }
+  /** `overflow`: more pages than the caller allowed (a size limit, not a failed request). */
+  | { ok: false; error: string; overflow?: boolean };
 
 const PAGE_SIZE = 25;
 const MAX_PAGES = 40;
@@ -77,10 +80,11 @@ export async function fetchAll(
   failedIds: string[],
   policy: CallPolicy = defaultPolicy('split'),
   minGapMs = 0,
+  maxPages = MAX_PAGES,
 ): Promise<FetchResult> {
   const nodes: GraphNode[] = [];
   let after: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     const variables = { input, first: PAGE_SIZE, ...(after && { after }), ...query.variables };
     let r: Attempt | undefined;
     for (let i = 0; ; i++) {
@@ -136,5 +140,5 @@ export async function fetchAll(
     if (!next || next === after) return { ok: false, error: 'hasNextPage without a new endCursor' };
     after = next;
   }
-  return { ok: false, error: `more than ${MAX_PAGES} pages` };
+  return { ok: false, error: `more than ${maxPages} pages`, overflow: true };
 }

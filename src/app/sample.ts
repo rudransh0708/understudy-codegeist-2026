@@ -7,7 +7,7 @@ import { picksForReport } from '../engine/pick';
 import type { GraphSnapshot } from '../engine/graph';
 import type { EngineSettings } from '../engine/settings';
 import { collectSnapshot } from '../scan/collect';
-import type { ScanKey, StoredReport } from '../scan/job';
+import type { ScanKey, ScanStore, StoredReport } from '../scan/job';
 
 /** Where the sample report is stored: no real viewer or project has these ids. */
 export const SAMPLE_KEY: ScanKey = { viewer: 'sample', projectId: 'northwind-payments' };
@@ -33,4 +33,20 @@ export async function sampleReport(now: Date, settings: EngineSettings): Promise
   });
   for (const row of report.ranked) row.pick = picks[row.id];
   return { scanId: 'sample', report, reused: 0, sample: true };
+}
+
+/**
+ * The sample report, stored once per day: its dates are offsets from "today", so "due in 9
+ * days" stays true (D7, revised in Step 5: anyone without their own scan sees it).
+ */
+export async function ensureSample(
+  store: Pick<ScanStore, 'getReport' | 'putReport'>,
+  now: Date,
+  settings: EngineSettings,
+): Promise<StoredReport> {
+  const stored = await store.getReport(SAMPLE_KEY);
+  if (stored && stored.report.referenceDate === now.toISOString().slice(0, 10)) return stored;
+  const fresh = await sampleReport(now, settings);
+  await store.putReport(SAMPLE_KEY, fresh);
+  return fresh;
 }

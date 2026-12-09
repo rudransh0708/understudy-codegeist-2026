@@ -41,9 +41,11 @@ export const STALE_AFTER_DAYS = 7;
 
 export interface Results {
   project: { id: string; key: string };
-  /** The viewer's last finished scan, else the sample report while sample mode is on (D7). */
+  /** The viewer's last finished scan, else (or when asked) the Northwind sample (D7). */
   report: TeamReport | null;
   sample: boolean;
+  /** The viewer has their own scan of this project (so "Back to your team" can switch). */
+  hasOwnScan: boolean;
   /** Rows reused from the previous scan by an incremental rescan. */
   reused: number;
   /** The scan in progress or the last one, so the page can resume it. */
@@ -58,7 +60,7 @@ export interface Results {
 }
 
 export type Defs = {
-  getResults: () => Results;
+  getResults: (args: { sample?: boolean }) => Results;
   /** Phase 1 of a full scan. */
   startScan: () => Progress;
   /** Phase 1 of an incremental scan: refetches only what changed since the last scan. */

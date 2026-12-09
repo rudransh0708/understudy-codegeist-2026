@@ -216,10 +216,14 @@ export class RestGraphSource implements GraphSource {
 
   constructor(private readonly api: RestApi) {}
 
-  /** Every work item in a Jira space with the fields the graph lacks. */
+  /**
+   * The work items of a Jira space with the fields the graph lacks: all live work, and done work
+   * updated in the last 180 days. Older done work adds almost nothing: knowledge halves every
+   * τ·ln 2 ≈ 31 days (τ = 45), so after 180 days an edge keeps ~2% of its weight (D12).
+   */
   async jiraItems(spaceKey: string, spaceId: string, meter: Meter): Promise<JiraItems> {
     return this.search(
-      `project = "${spaceKey}" ORDER BY key ASC`,
+      `project = "${spaceKey}" AND (statusCategory != Done OR updated >= -180d) ORDER BY key ASC`,
       JQL_FIELDS,
       () => spaceId,
       meter,

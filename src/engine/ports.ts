@@ -50,6 +50,8 @@ export interface Discovery {
   edges: Edge[];
   /** Open assigned work items per person, site-wide (R3, D10). Absent → counted in the scan. */
   workload?: Record<string, number>;
+  /** Pages listed without their body (large teams, D12): phase 2 reads it for their links. */
+  pagesWithoutBody?: string[];
   log: SourceLog;
 }
 

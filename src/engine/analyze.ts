@@ -19,6 +19,7 @@ import {
 import { importanceOf, round, type Importance, type ImportanceFactor } from './importance';
 import { findBroadcasters, knowledgeOf, type Knowledge } from './knowledge';
 import { buildReasons, displayNames, list } from './reasons';
+import { readinessOf, type Readiness } from './readiness';
 import { buildScope, type Unit } from './scope';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
 import type { UnderstudyPick } from './pick';
@@ -67,6 +68,8 @@ export interface TeamReport {
   broadcasters: { id: string; name: string }[];
   excludedEdges: number;
   meta: SnapshotMeta;
+  /** What this data can support (absent on reports stored before Step 5). */
+  readiness?: Readiness;
 }
 
 /** Every scored unit, rows and their attached docs, in rank order. */
@@ -211,6 +214,7 @@ export function analyzeTeam(
     broadcasters: [...broadcasters].sort().map((id) => ({ id, name: nameOf(id) })),
     excludedEdges: scope.excludedEdges,
     meta: snapshot.meta,
+    readiness: readinessOf(snapshot, scope, allScores({ ranked: rows }).length),
   };
 }
 

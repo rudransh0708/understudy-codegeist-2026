@@ -10,6 +10,7 @@ import { fetchAll } from '../adapters/twg/connection';
 import { ari, QUERIES } from '../adapters/twg/queries';
 import { twgRequest } from '../adapters/twg/request';
 import { resolvePeople } from '../app/handover';
+import { plainError } from '../app/errors';
 import { handover } from '../app/resolver';
 import type { Candidate } from '../engine/pick';
 import {
@@ -27,6 +28,11 @@ import {
 } from './inputs';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** What an agent may repeat to a person: a plain summary, with details for support. */
+const plain = (err: unknown) => {
+  const p = plainError(err);
+  return p.details ? { error: p.summary, details: p.details } : { error: p.summary };
+};
 
 function invoker(p: ActionPayload): string {
   const id = p.context?.accountId;
@@ -99,7 +105,7 @@ async function evaluateNamed(
     const [id] = resolvePeople([q], options);
     return evaluatedAnswer(await service.evaluate(viewer, project, unitId, id as string));
   } catch (err) {
-    return { name: q, error: message(err) };
+    return { name: q, ...plain(err) };
   }
 }
 
@@ -148,7 +154,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
       liveCheck: cloudId ? await liveCheck(cloudId, issue.id) : { graph: 'no cloudId' },
     };
   } catch (err) {
-    return { error: `Could not get backups for ${issueKey}: ${message(err)}` };
+    return { issueKey, ...plain(err) };
   }
 }
 
@@ -183,7 +189,7 @@ export async function createHandoverPlan(payload: ActionPayload) {
       ...(r.status === 'already done' && { note: r.note }),
     };
   } catch (err) {
-    return { status: 'error', error: message(err) };
+    return { status: 'error', ...plain(err) };
   }
 }
 
@@ -227,6 +233,6 @@ export async function simulateAbsence(payload: ActionPayload, context: ActionCon
           : { graph: cloudId ? 'nothing stalls: no item to read' : 'no cloudId' },
     };
   } catch (err) {
-    return { error: `Could not simulate the absence: ${message(err)}` };
+    return plain(err);
   }
 }
