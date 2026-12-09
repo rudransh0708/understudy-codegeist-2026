@@ -28,7 +28,13 @@ export interface Budget {
 }
 
 /** Start from a team, or from a Jira space (a project page) whose linked team is looked up. */
-export type ScanTarget = { teamId: string } | { jiraSpaceId: string; jiraSpaceKey: string };
+export type ScanTarget = ({ teamId: string } | { jiraSpaceId: string; jiraSpaceKey: string }) & {
+  /**
+   * The last of the UI's tries to start: a graph call still failing after its retries falls back
+   * to REST (a degraded scan) instead of asking to wait again.
+   */
+  lastTry?: boolean;
+};
 
 /** What each call cost and what fell back (D3). */
 export interface SourceLog {

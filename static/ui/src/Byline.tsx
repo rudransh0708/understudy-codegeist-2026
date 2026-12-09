@@ -2,6 +2,7 @@
 // to that Jira item. Read-only.
 import Button from '@atlaskit/button/new';
 import Lozenge from '@atlaskit/lozenge';
+import Tooltip from '@atlaskit/tooltip';
 import { Box, Stack, Text } from '@atlaskit/primitives';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke, router } from '@forge/bridge';
@@ -35,9 +36,11 @@ export function Byline() {
       <Stack space="space.150">
         <Text weight="bold">{badge.line}</Text>
         {page && (
-          <Lozenge appearance={page.label === 'high' ? 'removed' : 'moved'}>
-            {page.label} fragility · F {page.F.toFixed(2)}
-          </Lozenge>
+          <Tooltip content={`Fragility score F ${page.F.toFixed(2)}`}>
+            <Lozenge appearance={page.label === 'high' ? 'removed' : 'moved'}>
+              {page.label} fragility
+            </Lozenge>
+          </Tooltip>
         )}
         <Text>
           {backup

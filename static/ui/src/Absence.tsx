@@ -71,9 +71,9 @@ function StalledCard({
             {s.key ? `${s.key} · ` : ''}
             {s.title}
           </Text>
-          <Lozenge appearance={s.label === 'high' ? 'removed' : 'moved'}>
-            {s.label} · F {s.F.toFixed(2)}
-          </Lozenge>
+          <Tooltip content={`Fragility score F ${s.F.toFixed(2)}`}>
+            <Lozenge appearance={s.label === 'high' ? 'removed' : 'moved'}>{s.label}</Lozenge>
+          </Tooltip>
           {s.kind === 'page' && <Lozenge>page</Lozenge>}
           {s.dueInWindow.map((d) => (
             <Lozenge key={d.id} appearance="removed" isBold>
@@ -88,9 +88,9 @@ function StalledCard({
         {docs.map((d) => (
           <Inline key={d.id} space="space.100" alignBlock="center" shouldWrap>
             <Text size="small">+ linked doc: {d.title}</Text>
-            <Lozenge appearance={d.label === 'high' ? 'removed' : 'moved'}>
-              {d.label} · F {d.F.toFixed(2)}
-            </Lozenge>
+            <Tooltip content={`Fragility score F ${d.F.toFixed(2)}`}>
+              <Lozenge appearance={d.label === 'high' ? 'removed' : 'moved'}>{d.label}</Lozenge>
+            </Tooltip>
             <Text size="small" color="color.text.subtle">
               known only by {d.knowers.join(' and ')}
               {d.understudy && d.understudy.id !== s.understudy?.id
@@ -240,8 +240,8 @@ export function AbsenceSimulator() {
       {asked && <SectionMessage appearance="success">{asked}</SectionMessage>}
       {view?.sample && (
         <SectionMessage appearance="discovery" title="Sample team: Northwind Payments">
-          Priya is out 15–31 December: see what stalls and who could cover. Change the people or
-          dates to try your own scenario. {WRITES_OFF}
+          Priya is out {day(view.from)}–{day(view.to)}: see what stalls and who could cover. Change
+          the people or dates to try your own scenario. {WRITES_OFF}
         </SectionMessage>
       )}
       {view?.scan.degradedRun && (

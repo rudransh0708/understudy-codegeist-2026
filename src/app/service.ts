@@ -103,12 +103,12 @@ export class Service {
     };
   }
 
-  async start(viewer: string, project: Project, incremental: boolean) {
+  async start(viewer: string, project: Project, incremental: boolean, lastTry = false) {
     const deps = await this.jobDeps(project.id);
     const p = await startScan(
       deps,
       this.key(viewer, project),
-      { jiraSpaceId: project.id, jiraSpaceKey: project.key },
+      { jiraSpaceId: project.id, jiraSpaceKey: project.key, lastTry },
       incremental,
     );
     return p;

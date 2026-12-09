@@ -24,7 +24,7 @@ import {
 } from '../../engine/ports';
 import type { Edge, Page, Person, Space, StatusCategory, Team, WorkItem } from '../../engine/types';
 import { linkedIssueKeys } from '../adf';
-import { BudgetExhausted, Meter } from '../meter';
+import { BudgetExhausted, Meter, RateLimited } from '../meter';
 import { mapRestPage, type RestGraphSource } from '../rest';
 import { fetchAll, type GraphCall, type GraphNode } from './connection';
 import { defaultPolicy, type CallPolicy } from './pacing';
@@ -108,7 +108,9 @@ export class TwgGraphSource implements GraphSource {
   async discover(target: ScanTarget): Promise<Discovery> {
     const { cloudId, rest } = this.deps;
     const meter = new Meter(PHASE1_BUDGET, this.deps.now);
-    this.noRoom.set(meter, 'fail');
+    // Discovery can't be resumed half-way: a wait that doesn't fit asks the UI to start again
+    // after it; on the UI's last try, the call falls back to REST instead (degraded).
+    this.noRoom.set(meter, target.lastTry ? 'fail' : 'wait');
     const log = emptyLog();
     const finish = (d: Omit<Discovery, 'log'>): Discovery => {
       log.requests = meter.requests;
@@ -428,6 +430,7 @@ export class TwgGraphSource implements GraphSource {
       if (!p.teamIds.length || p.accountType !== 'atlassian') continue;
       const r = await this.graph(QUERIES.userAssigned, ari.user(p.id), meter, log).catch(
         (err: unknown) => {
+          if (err instanceof RateLimited) throw err;
           if (err instanceof BudgetExhausted) return { ok: false as const, error: 'budget' };
           throw err;
         },

@@ -12,7 +12,9 @@ export interface ScanHealth {
   graphShare: number | null;
   failedGraphCalls: number;
   degraded: boolean;
-  /** Plain words, e.g. "2 Teamwork Graph calls failed: Permission checks are …". */
+  /** For people: what happened, in plain words (no operation names or Atlassian text). */
+  summary: string | null;
+  /** For support, behind "Details": "2 Teamwork Graph calls failed: …", graph share. */
   why: string | null;
 }
 
@@ -44,6 +46,11 @@ export function scanHealth(meta: SnapshotMeta, lastGood?: SnapshotMeta | null): 
     graphShare: share,
     failedGraphCalls: failed,
     degraded: reasons.length > 0,
+    summary: reasons.length
+      ? failed
+        ? 'Atlassian’s Teamwork Graph was temporarily unavailable during this scan, so part of it was read from Jira and Confluence directly.'
+        : 'Atlassian’s Teamwork Graph answered for much less of your work than in your last complete scan.'
+      : null,
     why: reasons.length ? reasons.join('; ') : null,
   };
 }

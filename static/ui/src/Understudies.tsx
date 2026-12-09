@@ -25,6 +25,8 @@ import type { Candidate } from '../../../src/engine/pick';
 import { splitCitations } from '../../../src/llm/cite';
 
 const invoke = makeInvoke<Defs>();
+const BRIEF_ID = 'understudy-brief';
+
 /** What the sample can't do, said the same way everywhere (Part C). */
 export const WRITES_OFF = 'Scan your own team to ask people and create Jira tasks.';
 
@@ -93,37 +95,30 @@ const FragilityChip = ({ label }: { label: PickView['item']['label'] }) => (
 /** Whether two scores differ as shown (two decimals). */
 const changed = (a: number, b: number) => a.toFixed(2) !== b.toFixed(2);
 
-/** Fragility before → after, when a rescan changed it (e.g. after a pledge). */
+/** Fragility in words; the scores (F, K) only on hover (Step 5: maths out of the main UI). */
 function BeforeAfter({ item }: { item: PickView['item'] }) {
+  const b = item.before;
+  const moved = b && changed(b.F, item.F);
+  const trend = moved ? (item.F < (b?.F ?? 0) ? 'falling' : 'rising') : null;
+  const n = item.knowers.length;
   return (
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <FragilityChip label={item.label} />
-      {item.before ? (
-        <Text>
-          {/* A value that didn't change is shown once, without "→". */}
-          {changed(item.before.F, item.F) ? (
-            <>
-              F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text>
-            </>
-          ) : (
-            <>F {item.F.toFixed(2)}</>
-          )}{' '}
-          ·{' '}
-          {changed(item.before.K, item.K) ? (
-            <>
-              K {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text>
-            </>
-          ) : (
-            <>K {item.K.toFixed(2)}</>
-          )}{' '}
-          (since the scan of {item.before.scoredOn})
+    <Tooltip
+      content={`Fragility score F ${item.F.toFixed(2)} (importance × how concentrated the knowledge is); effective number of people who know it, K ${item.K.toFixed(2)}${b ? `. Since the scan of ${b.scoredOn}: F ${b.F.toFixed(2)} → ${item.F.toFixed(2)}, K ${b.K.toFixed(2)} → ${item.K.toFixed(2)}` : ''}.`}
+    >
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Text>Fragility:</Text>
+        <FragilityChip label={item.label} />
+        {trend && b && (
+          <Text>
+            {trend} ({b.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text>) since{' '}
+            {b.scoredOn}
+          </Text>
+        )}
+        <Text color="color.text.subtle">
+          · {n} {n === 1 ? 'person really knows' : 'people really know'} this
         </Text>
-      ) : (
-        <Text>
-          F {item.F.toFixed(2)} · K {item.K.toFixed(2)}
-        </Text>
-      )}
-    </Inline>
+      </Inline>
+    </Tooltip>
   );
 }
 
@@ -279,8 +274,11 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
 export function ItemPanel({
   unitId,
   onClose,
+  focusBrief = false,
 }: {
   unitId: string;
+  /** Opened from the welcome strip's "Draft" step: scroll to the brief once loaded. */
+  focusBrief?: boolean;
   /** Absent in the Jira issue panel, which Jira itself collapses. */
   onClose?: () => void;
 }) {
@@ -292,6 +290,14 @@ export function ItemPanel({
   const [result, setResult] = useState<PlanResult | null>(null);
   const [asked, setAsked] = useState<string | null>(null);
   const [narrow, measure] = useNarrow(400);
+
+  // "Draft" from the welcome strip: bring the brief section into view, and focus it.
+  useEffect(() => {
+    if (!focusBrief || !view) return;
+    const el = document.getElementById(BRIEF_ID);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el?.focus({ preventScroll: true });
+  }, [focusBrief, view]);
 
   const load = useCallback(async () => {
     const v = await invoke('getItem', { unitId });
@@ -359,7 +365,8 @@ export function ItemPanel({
         {error !== null && <ErrorNote error={error} />}
         {view.scan.degraded && (
           <SectionMessage appearance="warning">
-            From a degraded scan ({view.scan.why}): fragility may be understated.
+            {view.scan.summary} Some links may be missing, so this work can look less fragile than
+            it is.
           </SectionMessage>
         )}
         {readOnly && (
@@ -424,9 +431,9 @@ export function ItemPanel({
               );
             })}
             <Text size="small" color="color.text.subtle">
-              Picked from the Teamwork Graph: who works closest to this item (Personalized
-              PageRank), on the same team, with room in their workload. The person asked accepts or
-              declines in Understudy; a decline hides them for 30 days.
+              Picked from who works closest to this in the Teamwork Graph, with room in their
+              workload. The person asked accepts or declines in Understudy; a decline hides them for
+              30 days.
             </Text>
             {!readOnly && (
               <AskSomeoneElse
@@ -455,7 +462,9 @@ export function ItemPanel({
 
         {item.key && (
           <Stack space="space.100">
-            <Heading size="small">Handover brief</Heading>
+            <div id={BRIEF_ID} tabIndex={-1}>
+              <Heading size="small">Handover brief</Heading>
+            </div>
             {brief?.model === SAMPLE_BRIEF_MODEL && (
               <Text size="small" color="color.text.subtle">
                 Recorded sample brief: replayed through the same citation check, with no AI call.

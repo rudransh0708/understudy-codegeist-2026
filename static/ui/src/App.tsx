@@ -11,7 +11,7 @@ import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Defs, Results } from '../../../src/app/contract';
 import { AbsenceSimulator } from './Absence';
-import { FragileWork } from './FragileWork';
+import { FragileWork, type Focus } from './FragileWork';
 import { Plans } from './Plans';
 import { BackupRequests } from './Requests';
 
@@ -48,22 +48,28 @@ const remember = (dismissed: boolean) => {
   }
 };
 
-const STEPS = [
+const STEPS: { verb: string; step: Focus['step']; link: string; text: string }[] = [
   {
     verb: '1. Find',
+    step: 'find',
+    link: 'Show the most fragile item',
     text: 'Fragile work: the items only one person really knows, ranked by how much they matter.',
   },
   {
     verb: '2. Pick',
+    step: 'pick',
+    link: 'See its backup',
     text: 'A backup for each, from who already works nearby in the Teamwork Graph. They say yes or no.',
   },
   {
     verb: '3. Draft',
+    step: 'draft',
+    link: 'Read its handover brief',
     text: 'A handover with the decisions made and why, each citing its source. A lead approves one Jira task.',
   },
 ];
 
-function Welcome({ onClose }: { onClose: () => void }) {
+function Welcome({ onClose, onStep }: { onClose: () => void; onStep: (s: Focus['step']) => void }) {
   return (
     <Box xcss={strip} role="region" aria-label="How Understudy works">
       <Stack space="space.150">
@@ -79,6 +85,11 @@ function Welcome({ onClose }: { onClose: () => void }) {
               <Stack space="space.050">
                 <Text weight="bold">{s.verb}</Text>
                 <Text>{s.text}</Text>
+                <Box>
+                  <Button appearance="subtle" spacing="compact" onClick={() => onStep(s.step)}>
+                    {s.link} →
+                  </Button>
+                </Box>
               </Stack>
             </Box>
           ))}
@@ -100,6 +111,12 @@ export function App() {
   const [fragile, setFragile] = useState<number | null>(null);
   const [requests, setRequests] = useState<number | null>(null);
   const [plans, setPlans] = useState<number | null>(null);
+  const [tab, setTab] = useState(0);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const showStep = (step: Focus['step']) => {
+    setTab(0);
+    setFocus((f) => ({ step, n: (f?.n ?? 0) + 1 }));
+  };
 
   // Counts for the tab labels; a failed count just shows no badge.
   useEffect(() => {
@@ -121,6 +138,7 @@ export function App() {
       <Stack space="space.200">
         {welcome ? (
           <Welcome
+            onStep={showStep}
             onClose={() => {
               remember(true);
               setWelcome(false);
@@ -141,14 +159,22 @@ export function App() {
           </Box>
         )}
         {/* shouldUnmountTabPanelOnChange: each tab reloads its data when opened. */}
-        <Tabs id="understudy" shouldUnmountTabPanelOnChange>
+        <Tabs
+          id="understudy"
+          shouldUnmountTabPanelOnChange
+          selected={tab}
+          onChange={(i) => {
+            setTab(i);
+            setFocus(null);
+          }}
+        >
           <TabList>
             <Tab>{label('Fragile work', fragile)}</Tab>
             <Tab>Absence simulator</Tab>
             <Tab>{label('Requests for me', requests)}</Tab>
             <Tab>{label('Plans', plans)}</Tab>
           </TabList>
-          {panel(<FragileWork onResults={onResults} />)}
+          {panel(<FragileWork onResults={onResults} focus={focus} />)}
           {panel(<AbsenceSimulator />)}
           {panel(<BackupRequests onAnswered={() => undefined} showEmpty />)}
           {panel(<Plans />)}

@@ -138,7 +138,7 @@ describe('a degraded scan never shows fake progress', () => {
     const view = await s.handover.view(LEAD, PAY, unit);
     expect(view.scan.degradedRun?.why).toMatch(/failed/);
     expect(sourceOf(view, 'PAY', new Date(`${view.scan.scoredOn}T12:00:00Z`))).toMatch(
-      /from the Teamwork Graph, read as you\)\. A later scan on 2026-12-08 was degraded .* and was not used\.$/,
+      /from the Teamwork Graph, read as you\)\. A later scan on 2026-12-08 was incomplete because Atlassian’s Teamwork Graph was temporarily unavailable, so this is the last complete scan\.$/,
     );
 
     // The graph is back: a good scan replaces it and the banner goes.
@@ -159,7 +159,7 @@ describe('a degraded scan never shows fake progress', () => {
     const view = await s.handover.view(LEAD, PAY, unit);
     expect(view.scan.degraded).toBe(true);
     expect(sourceOf(view, 'PAY', new Date(`${view.scan.scoredOn}T12:00:00Z`))).toMatch(
-      /0% from the Teamwork Graph.*Degraded scan: .*may be understated\.$/,
+      /0% from the Teamwork Graph.*temporarily unavailable during this scan.*less fragile than it is\.$/,
     );
 
     // A good scan after it is not compared with it (like with like).

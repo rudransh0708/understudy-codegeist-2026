@@ -2,7 +2,7 @@
 // sole knower, and R6/R7 match docs/northwind.md and seed/ground-truth.json.
 import { describe, expect, it } from 'vitest';
 import truth from '../seed/ground-truth.json';
-import { allScores, analyzeTeam } from '../src/engine/analyze';
+import { allScores, analyzeTeam, classicLine } from '../src/engine/analyze';
 import { liveConditions } from '../eval/live';
 import { northwind } from './helpers/build';
 
@@ -83,9 +83,11 @@ describe('Northwind, against the ground truth', async () => {
 
   it('contrasts the two bus factors in one sentence, as northwind.md does', () => {
     expect(payments.contrast).toBe(
-      'The classic truck factor says Northwind Payments survives losing 2 people. But one ' +
-        'absence stalls a goal-linked epic due in 9 days, and that is what decides whether a ' +
-        'release slips.',
+      'The classic truck factor says Northwind Payments survives any 2 people being out. But ' +
+        'just one absence (Priya) stalls a goal-linked epic due in 9 days.',
+    );
+    expect(classicLine(payments.classic.value)).toBe(
+      'Classic truck factor: 3 (the team only stalls if 3 people are out)',
     );
   });
 

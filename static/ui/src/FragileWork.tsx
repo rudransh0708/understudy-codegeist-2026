@@ -7,9 +7,10 @@ import DynamicTable from '@atlaskit/dynamic-table';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import ModalDialog, { ModalBody, ModalTransition } from '@atlaskit/modal-dialog';
-import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
+import { Box, Inline, Pressable, Stack, Text, xcss } from '@atlaskit/primitives';
 import ProgressBar from '@atlaskit/progress-bar';
 import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message';
+import Skeleton from '@atlaskit/skeleton';
 import Tooltip from '@atlaskit/tooltip';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ import type { Defs, Progress, Results } from '../../../src/app/contract';
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
 import { restUseLine, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
+import { classicLine } from '../../../src/engine/wording';
 import { ErrorNote } from './ErrorNote';
 import { BackupRequests } from './Requests';
 import { ItemPanel } from './Understudies';
@@ -61,7 +63,7 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
         <Box xcss={panel}>
           <Stack space="space.100">
             <Tooltip content="Classic truck factor (R7, Avelino et al. 2016): how many people can leave before more than half of the weighted work has nobody who knows it.">
-              <Text weight="bold">Classic truck factor: {classic.value}</Text>
+              <Text weight="bold">{classicLine(classic.value)}</Text>
             </Tooltip>
             <Text color="color.text.subtle">
               Losing {classic.removed.map((m) => m.name).join(', ') || 'nobody'} leaves{' '}
@@ -77,19 +79,43 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
 
 function Sources({ report, reused }: { report: TeamReport; reused: number }) {
   const { fallbacks, requests, failedRequestIds } = report.meta;
+  // The source mix stays visible (D3); call-level reasons are for support, behind Details.
+  const details = [
+    `${requests} requests`,
+    ...(reused ? [`${reused} items reused from the previous scan`] : []),
+    ...(failedRequestIds.length ? [`${failedRequestIds.length} failed graph calls logged`] : []),
+    ...fallbacks.map(restUseLine),
+  ].join(' · ');
   return (
     <Stack space="space.050">
       <Text size="small" color="color.text.subtle">
-        Data sources: {sourcesLine(report.meta)} · {requests} requests
-        {reused ? ` · ${reused} items reused from the previous scan` : ''}
-        {failedRequestIds.length ? ` · ${failedRequestIds.length} failed graph calls logged` : ''}
+        Data sources: {sourcesLine(report.meta)}
       </Text>
-      {fallbacks.map((f) => (
-        <Text key={f.kind + f.signal + f.reason} size="small" color="color.text.subtle">
-          {restUseLine(f)}
-        </Text>
-      ))}
+      <Details text={details} />
     </Stack>
+  );
+}
+
+/** Raw, technical text for support: hidden until asked for. */
+export function Details({ text }: { text: string | null | undefined }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  return (
+    <Box>
+      <Button
+        appearance="subtle"
+        spacing="compact"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {open ? 'Hide details' : 'Details'}
+      </Button>
+      {open && (
+        <Text size="small" color="color.text.subtle">
+          {text}
+        </Text>
+      )}
+    </Box>
   );
 }
 
@@ -102,14 +128,57 @@ const head = {
   ],
 };
 
+// The item's title opens its panel: a real button (Tab, Enter, Space), styled as a link.
+const titleLink = xcss({
+  padding: 'space.0',
+  backgroundColor: 'color.background.neutral.subtle',
+  color: 'color.link',
+  textAlign: 'start',
+  fontWeight: 'font.weight.medium',
+  ':hover': { textDecoration: 'underline' },
+});
+
+const rowId = (id: string) => `understudy-row-${id}`;
+
+/** The page's shape while the first answer loads: buttons, two cards, a few rows. */
+function LoadingSkeleton() {
+  return (
+    <Stack space="space.200" aria-busy="true" aria-label="Loading your team’s work">
+      <Skeleton width="16rem" height="2rem" borderRadius="var(--ds-radius-small)" isShimmering />
+      <Inline space="space.200">
+        <Skeleton width="20rem" height="5rem" borderRadius="var(--ds-radius-medium)" isShimmering />
+        <Skeleton width="20rem" height="5rem" borderRadius="var(--ds-radius-medium)" isShimmering />
+      </Inline>
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton
+          key={i}
+          width="100%"
+          height="2.5rem"
+          borderRadius="var(--ds-radius-small)"
+          isShimmering
+        />
+      ))}
+    </Stack>
+  );
+}
+
 const row = (s: ItemScore, open: (id: string) => void) => ({
   key: s.id,
+  // A click anywhere on the row opens the item too; the title is the keyboard path.
+  onClick: () => open(s.id),
   cells: [
     {
       key: 'item',
       content: (
         <Stack space="space.050">
-          <Text weight="medium">{s.key ? `${s.key} · ${s.title}` : s.title}</Text>
+          <Pressable
+            id={rowId(s.id)}
+            xcss={titleLink}
+            onClick={() => open(s.id)}
+            aria-label={`Open ${s.key ? `${s.key} ` : ''}${s.title}: backup and handover`}
+          >
+            {s.key ? `${s.key} · ${s.title}` : s.title}
+          </Pressable>
           {s.docs.map((d) => (
             <Text key={d.id} size="small" color="color.text.subtle">
               + linked doc · {d.title} · {who(d)}
@@ -215,13 +284,27 @@ function Whose({
   );
 }
 
-export function FragileWork({ onResults }: { onResults?: (r: Results) => void }) {
+/** A welcome-strip step to show: the top item's row, its panel, or its brief. */
+export interface Focus {
+  step: 'find' | 'pick' | 'draft';
+  /** Bumped on every click, so the same step works twice. */
+  n: number;
+}
+
+export function FragileWork({
+  onResults,
+  focus,
+}: {
+  onResults?: (r: Results) => void;
+  focus?: Focus | null;
+}) {
   const [results, setResults] = useState<Results | null>(null);
   const [viewSample, setViewSample] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [openUnit, setOpenUnit] = useState<string | null>(null);
+  const [closedStep, setClosedStep] = useState<number | null>(null);
   const [waiting, setWaiting] = useState<number | null>(null);
   const [eta, setEta] = useState<string | null>(null);
   /** Progress and "about N minutes left", from the pace so far. */
@@ -253,11 +336,14 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
   // Atlassian rate-limits us, the scan pauses for as long as the server asks, then resumes.
   const drive = useCallback(
     async (kind: 'startScan' | 'rescan' | 'scanBatch') => {
-      let p = await invoke(kind);
-      // Rate-limited before the scan could start: try again, a few times.
+      const call = (lastTry = false) =>
+        kind === 'scanBatch' ? invoke('scanBatch') : invoke(kind, { lastTry });
+      let p = await call();
+      // Atlassian was busy before the scan could start: try again, a few times. The last try
+      // finishes on REST where the graph still fails (a degraded scan, flagged) rather than wait.
       for (let tries = 0; p.status === 'failed' && p.resumeInMs && tries < 5; tries++) {
         await pause(p.resumeInMs);
-        p = await invoke(kind);
+        p = await call(tries === 4);
       }
       track(p);
       while (p.status === 'details') {
@@ -288,6 +374,7 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
   const switchSample = (on: boolean) => {
     setViewSample(on);
     setOpenUnit(null);
+    if (focus) setClosedStep(focus.n);
     void load(on).catch(setError);
   };
 
@@ -305,7 +392,24 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
   const real = results && !results.sample;
   const unfinished = !busy && results?.progress?.status === 'details';
   const shown = busy ? progress : null;
-  const title = report?.ranked.find((r) => r.id === openUnit)?.title;
+
+  // The welcome strip's steps: Find shows the top item, Pick opens it, Draft opens its brief.
+  // Derived from `focus` (no state set in an effect); closing marks that click as handled.
+  const top = report?.ranked[0]?.id;
+  useEffect(() => {
+    if (focus?.step !== 'find' || !top) return;
+    const el = document.getElementById(rowId(top));
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, [focus, top]);
+  const fromStep = focus && focus.step !== 'find' && closedStep !== focus.n && top ? top : null;
+  const shownUnit = openUnit ?? fromStep;
+  const title = report?.ranked.find((r) => r.id === shownUnit)?.title;
+  const briefFocus = !openUnit && focus?.step === 'draft';
+  const close = () => {
+    setOpenUnit(null);
+    if (focus) setClosedStep(focus.n);
+  };
 
   return (
     <Box>
@@ -318,26 +422,31 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
           </Text>
         </Stack>
 
-        <Inline space="space.100" alignBlock="center" shouldWrap>
-          <Button appearance="primary" isDisabled={busy} onClick={() => void run('startScan')()}>
-            {real ? 'Full rescan' : `Scan your own team (${results?.project.key ?? '…'}) →`}
-          </Button>
-          {real && results.source === 'own' && (
-            <Button isDisabled={busy} onClick={() => void run('rescan')()}>
-              Rescan changes
+        {/* Until we know whether this project has a scan, a skeleton: never a "Scan your own
+            team" that flips to a scan a moment later. */}
+        {!results && error === null && <LoadingSkeleton />}
+        {results && (
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Button appearance="primary" isDisabled={busy} onClick={() => void run('startScan')()}>
+              {results.hasScan ? 'Full rescan' : `Scan your own team (${results.project.key}) →`}
             </Button>
-          )}
-          {unfinished && (
-            <Button isDisabled={busy} onClick={() => void run('scanBatch')()}>
-              Resume scan
-            </Button>
-          )}
-          {real && (
-            <Button appearance="subtle" isDisabled={busy} onClick={() => switchSample(true)}>
-              View sample
-            </Button>
-          )}
-        </Inline>
+            {real && results.source === 'own' && (
+              <Button isDisabled={busy} onClick={() => void run('rescan')()}>
+                Rescan changes
+              </Button>
+            )}
+            {unfinished && (
+              <Button isDisabled={busy} onClick={() => void run('scanBatch')()}>
+                Resume scan
+              </Button>
+            )}
+            {real && (
+              <Button appearance="subtle" isDisabled={busy} onClick={() => switchSample(true)}>
+                View sample
+              </Button>
+            )}
+          </Inline>
+        )}
 
         <BackupRequests onAnswered={() => void load()} />
 
@@ -356,8 +465,7 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
               </Text>
               {waiting !== null && (
                 <Text size="small" color="color.text.warning">
-                  Atlassian is rate-limiting us, resuming in {waiting} s… Your last scan stays below
-                  meanwhile.
+                  Atlassian is busy, retrying in {waiting} s… Your last scan stays below meanwhile.
                 </Text>
               )}
             </Stack>
@@ -371,16 +479,21 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
         {results?.health?.degraded && (
           <SectionMessage
             appearance="warning"
-            title="The Teamwork Graph didn’t answer: scores may be too low"
+            title="Part of this scan is missing"
             actions={[
               <SectionMessageAction key="retry" onClick={() => void run('startScan')()}>
-                Retry
+                Scan again
               </SectionMessageAction>,
             ]}
           >
-            {results.health.why}. Without the graph, goal links, linked pages and some contributions
-            are missing, so work can look less fragile than it is. Changes since an earlier scan are
-            not shown.
+            <Stack space="space.100">
+              <Text>
+                {results.health.summary} Goal links, linked pages and some contributions may be
+                missing, so work can look less fragile than it is, and changes since your last scan
+                aren’t shown. Scan again in a few minutes.
+              </Text>
+              <Details text={results.health.why} />
+            </Stack>
           </SectionMessage>
         )}
         {results?.degradedRun && (
@@ -393,8 +506,14 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
               </SectionMessageAction>,
             ]}
           >
-            {results.degradedRun.health.why}. Showing the last complete scan, scored{' '}
-            {results.report?.referenceDate}, so changes are only compared like with like.
+            <Stack space="space.100">
+              <Text>
+                Atlassian’s Teamwork Graph was temporarily unavailable, so that scan was incomplete.
+                You’re seeing your last complete scan, from {results.report?.referenceDate}. Scan
+                again in a few minutes to refresh it.
+              </Text>
+              <Details text={results.degradedRun.health.why} />
+            </Stack>
           </SectionMessage>
         )}
         {results?.staleSince && (
@@ -402,8 +521,6 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
             These scores come from a scan more than a week old. Rescan to refresh them.
           </SectionMessage>
         )}
-
-        {!results && error === null && <ProgressBar ariaLabel="Loading" isIndeterminate />}
 
         {report && (
           <>
@@ -427,10 +544,15 @@ export function FragileWork({ onResults }: { onResults?: (r: Results) => void })
         )}
       </Stack>
       <ModalTransition>
-        {openUnit && (
-          <ModalDialog onClose={() => setOpenUnit(null)} width="x-large" label={title}>
+        {shownUnit && (
+          <ModalDialog onClose={close} width="x-large" label={title}>
             <ModalBody>
-              <ItemPanel key={openUnit} unitId={openUnit} onClose={() => setOpenUnit(null)} />
+              <ItemPanel
+                key={shownUnit}
+                unitId={shownUnit}
+                onClose={close}
+                focusBrief={briefFocus}
+              />
             </ModalBody>
           </ModalDialog>
         )}

@@ -19,6 +19,7 @@ import {
   instantPolicy,
 } from './helpers/fake-site';
 import { MemoryStore } from './helpers/memory-store';
+import { scanHealth } from '../src/scan/health';
 
 const REF = new Date('2026-12-03T12:00:00Z');
 const key = { viewer: 'acc-viewer', projectId: '10000' };
@@ -176,10 +177,71 @@ describe('chunked scan job', () => {
       const rest = new RestGraphSource(fakeRest({ restRateLimit: { from: 0, count: 1 } }));
       const p = await startScan(deps(rest), key, PAY);
       expect(p).toMatchObject({ status: 'failed', resumeInMs: 20_000 });
-      expect(p.error).toBe('Atlassian is rate-limiting us, resuming in 20 s…');
+      expect(p.error).toBe('Atlassian is busy, retrying in 20 s…');
       // The retry goes through.
       const steps = await runToEnd(deps(rest));
       expect(steps.at(-1)?.status).toBe('done');
+    });
+  });
+
+  describe('transient graph errors (live 9 Dec: "Permission checks are temporarily unavailable")', () => {
+    // One retry that never fits a short batch, so a transient error ends the batch and asks to
+    // wait, exactly like a 429.
+    const tPolicy = (onNoRoom: CallPolicy['onNoRoom']) => ({
+      ...instantPolicy(onNoRoom),
+      transientMs: [20_000],
+    });
+    const flaky = (opts: FakeOptions) =>
+      new TwgGraphSource({
+        call: fakeGraph(opts),
+        rest: new RestGraphSource(fakeRest(opts)),
+        cloudId: CLOUD,
+        policy: tPolicy,
+      });
+    const short = { maxRequests: 20, maxMs: 10_000 };
+
+    it('a storm mid-scan that clears: the scan waits, resumes and completes, not degraded', async () => {
+      const clean = fakeGraph();
+      await runToEnd(deps(twgWith(clean)));
+      const from = Math.floor(clean.calls.length / 2);
+      const d = deps(flaky({ transient: { from, count: 6 } }), new MemoryStore(), short);
+      const steps = await runToEnd(d);
+      const waits = steps.filter((s) => s.resumeInMs);
+      expect(waits.length).toBeGreaterThanOrEqual(3);
+      expect(waits[0]?.error ?? '').not.toMatch(/Permission|graph|Query/i);
+      expect(steps.at(-1)).toMatchObject({ status: 'done', error: null });
+      const stored = await (d.store as MemoryStore).getReport(key);
+      const meta = stored?.report.meta;
+      expect(meta && scanHealth(meta).degraded).toBe(false);
+      expect(meta?.failedRequestIds).toEqual([]);
+    });
+
+    it('a storm during discovery asks to wait; the next try scans cleanly', async () => {
+      const opts = { transient: { from: 0, count: 1 } };
+      const call = fakeGraph(opts);
+      const source = new TwgGraphSource({
+        call,
+        rest: new RestGraphSource(fakeRest(opts)),
+        cloudId: CLOUD,
+        policy: tPolicy,
+      });
+      const p = await startScan(deps(source), key, PAY);
+      expect(p).toMatchObject({ status: 'failed', resumeInMs: 20_000 });
+      expect(p.error).toBe('Atlassian is busy, retrying in 20 s…');
+      const steps = await runToEnd(deps(source));
+      expect(steps.at(-1)).toMatchObject({ status: 'done', error: null });
+      const meta = (await (deps(source).store as MemoryStore).getReport(key))?.report.meta;
+      expect(meta === undefined || !scanHealth(meta).degraded).toBe(true);
+    });
+
+    it('if it persists to the last try, the scan finishes on REST, flagged degraded', async () => {
+      const store = new MemoryStore();
+      const source = flaky({ transient: { from: 0, count: 100_000 } });
+      const p = await startScan(deps(source, store), key, { ...PAY, lastTry: true });
+      let last = p;
+      while (last.status === 'details') last = await scanBatch(deps(source, store, short), key);
+      const meta = (await store.getReport(key))?.report.meta;
+      expect(meta && scanHealth(meta).degraded).toBe(true);
     });
   });
 

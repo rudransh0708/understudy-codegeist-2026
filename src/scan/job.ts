@@ -120,8 +120,9 @@ export const MAX_WAITING_MS = 10 * 60_000;
 /** Bounds on the pause the UI makes before the next batch. */
 const RESUME_MS = { min: 1000, max: 60_000 };
 
+/** Shown while a scan waits on a 429 or a "temporarily unavailable" graph error. */
 export const rateLimitedNow = (ms: number) =>
-  `Atlassian is rate-limiting us, resuming in ${Math.round(ms / 1000)} s…`;
+  `Atlassian is busy, retrying in ${Math.round(ms / 1000)} s…`;
 
 /** Plain words for the two ways a scan gives up; the last good scan stays on screen. */
 export const SCAN_FAILED = {
@@ -130,7 +131,7 @@ export const SCAN_FAILED = {
   tooBig:
     'This space has more work than the scan could list in one step. Try again: Atlassian is often faster on a second try. If it keeps happening, tell us the space size.',
   rateLimited:
-    'Atlassian kept rate-limiting the scan for 10 minutes. Your last good scan is still shown. Try again later: the scan picks up where it stopped.',
+    'Atlassian stayed busy for 10 minutes, so the scan paused. Your last complete scan is still shown. Try again later: the scan picks up where it stopped.',
 };
 
 export const progressOf = (s: ScanState): Progress => ({

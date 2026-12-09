@@ -66,7 +66,7 @@ describe('PICK on Northwind', async () => {
     const p = pickFor(pay, payReport, 'billing-retries', { out: [id('sam')] });
     const ali = p.candidates.find((c) => c.id === id('ali'));
     expect(ali?.status).toBe('over capacity');
-    expect(ali?.reason).toMatch(/over capacity: at or above the cap of 15 open items \(R3\)/);
+    expect(ali?.reason).toMatch(/over capacity: at or above the cap of 15 open items/);
     expect(p.candidates[0]?.status).toBe('eligible');
   });
 
@@ -267,7 +267,7 @@ describe('PICK on small graphs', () => {
     });
     const p = pickUnderstudies(snap, 'x', ['a'], opts);
     expect(p.noSafeBackup).toBe(
-      'No safe backup: b is over capacity (R3); c only commented or did no work here (R2).',
+      'No safe backup: b is over capacity; c only commented or did no work here.',
     );
     expect(p.plan).toEqual([]);
   });

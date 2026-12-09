@@ -104,9 +104,9 @@ how many people must go before more than 50% of that weight has no knower.
 | Payments | **1** (Priya alone, or Ali alone) | 3          | Priya, Ali, Sam (100% orphaned) |
 | Platform | **1** (Mei alone)                 | 2          | Mei, Omar (87.5% orphaned)      |
 
-The classic metric says Payments survives losing two people. But one absence stalls a
-goal-linked epic due in 9 days, and that is what decides whether a release slips. So
-Understudy leads with the critical bus factor and shows the classic one only for reference.
+Classic truck factor: 3 (the team only stalls if 3 people are out). The classic metric says
+Payments survives any 2 people being out. But just one absence (Priya) stalls a goal-linked
+epic due in 9 days. So Understudy leads with the critical bus factor and shows the classic one only for reference.
 The data was not reshaped to make the classic numbers come out any particular way.
 
 ## Decisions in the data

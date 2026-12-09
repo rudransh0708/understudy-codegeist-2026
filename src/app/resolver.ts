@@ -125,13 +125,13 @@ export const handler = makeResolver<Defs>({
     const c = who(context as Ctx);
     return service(c.cloudId).results(c.viewer, c.project, { sample: payload?.sample === true });
   },
-  startScan: ({ context }) => {
+  startScan: ({ payload, context }) => {
     const c = who(context as Ctx);
-    return service(c.cloudId).start(c.viewer, c.project, false);
+    return service(c.cloudId).start(c.viewer, c.project, false, payload?.lastTry === true);
   },
-  rescan: ({ context }) => {
+  rescan: ({ payload, context }) => {
     const c = who(context as Ctx);
-    return service(c.cloudId).start(c.viewer, c.project, true);
+    return service(c.cloudId).start(c.viewer, c.project, true, payload?.lastTry === true);
   },
   scanBatch: ({ context }) => {
     const c = who(context as Ctx);

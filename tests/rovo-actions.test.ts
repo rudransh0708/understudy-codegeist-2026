@@ -11,7 +11,7 @@ import {
   projectKeyOf,
   sourceOf,
 } from '../src/actions/inputs';
-import { analyzeTeam } from '../src/engine/analyze';
+import { analyzeTeam, classicLine } from '../src/engine/analyze';
 import { simulateAbsence } from '../src/engine/absence';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { northwind } from './helpers/build';
@@ -21,6 +21,7 @@ const scan = {
   sources: '183 signals: 134 graph · 49 REST',
   graphShare: 0.73,
   degraded: false,
+  summary: null,
   why: null,
   degradedRun: null,
 };
@@ -64,7 +65,19 @@ describe('Rovo action inputs', () => {
       { out: ['nw:person:priya'], from: '2026-12-15', to: '2026-12-31' },
       { settings: DEFAULT_SETTINGS, now: '2026-12-03T12:00:00Z' },
     );
-    const a = absenceAnswer({ ...r, sample: false, scan, members: [] }, 'PAY');
+    const resilience = {
+      oneAbsence: report.critical.sentence,
+      classic: classicLine(report.classic.value),
+      contrast: report.contrast,
+    };
+    const a = absenceAnswer({ ...r, sample: false, scan, members: [], resilience }, 'PAY');
+    // The same sentences as the page's cards and banner.
+    expect(a.teamResilience?.classic).toBe(
+      'Classic truck factor: 3 (the team only stalls if 3 people are out)',
+    );
+    expect(a.teamResilience?.contrast).toMatch(
+      /survives any 2 people being out\. But just one absence \(Priya\)/,
+    );
     expect(a.headline).toMatch(/^If Priya is out 15 Dec–31 Dec, 1 item stalls with 1 linked doc/);
     expect(a.stalled).toHaveLength(1);
     expect(a.stalled[0]).toMatchObject({

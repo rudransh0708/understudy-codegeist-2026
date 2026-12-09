@@ -21,10 +21,20 @@ export class UserFacingError extends Error {
 export const AI_UNAVAILABLE =
   'AI briefs aren’t available on this site right now. Everything else works: you can still ask a backup and create the handover plan, just without the drafted brief.';
 
+/** Live 9 Dec: "Permission checks are temporarily unavailable" from the graph (not a 403). */
+export const GRAPH_UNAVAILABLE =
+  'Atlassian’s Teamwork Graph is temporarily unavailable. Your last complete scan is shown; we’ll retry automatically.';
+
 const RULES: { test: RegExp; summary: string }[] = [
   {
     test: /rate.?limit|too many requests|\b429\b/i,
     summary: 'Atlassian is rate-limiting us. Wait a minute, then try again.',
+  },
+  {
+    // After rate limits, before the permission rule: "Permission checks are temporarily
+    // unavailable" is an outage, not a 403. Also any "<graphOperation> failed: …" text.
+    test: /temporarily unavailable|AUTH_TYPE_UNAVAILABLE|^[a-z]\w*(\([^)]*\))? failed: /i,
+    summary: GRAPH_UNAVAILABLE,
   },
   {
     test: /\b40[13]\b|not permitted|permission|forbidden|unauthori[sz]ed/i,

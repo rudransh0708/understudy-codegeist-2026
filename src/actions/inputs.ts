@@ -58,10 +58,10 @@ export function sourceOf(
       : `, ${Math.round(scan.graphShare * 100)}% from the Teamwork Graph`;
   const head = `Your Understudy scan of ${projectKey} scored ${scan.scoredOn} (${scan.sources}${share}, read as you).`;
   const degraded = scan.degraded
-    ? ` Degraded scan: ${scan.why ?? 'the Teamwork Graph was unavailable'}, so fragility may be understated.`
+    ? ` ${scan.summary ?? 'Atlassian’s Teamwork Graph was temporarily unavailable during this scan.'} Some links may be missing, so work can look less fragile than it is.`
     : '';
   const later = scan.degradedRun
-    ? ` A later scan on ${scan.degradedRun.finishedAt.slice(0, 10)} was degraded (${scan.degradedRun.why ?? 'Teamwork Graph unavailable'}) and was not used.`
+    ? ` A later scan on ${scan.degradedRun.finishedAt.slice(0, 10)} was incomplete because Atlassian’s Teamwork Graph was temporarily unavailable, so this is the last complete scan.`
     : '';
   const age = Math.floor((now.getTime() - Date.parse(`${scan.scoredOn}T00:00:00Z`)) / 86_400_000);
   const stale =
@@ -135,6 +135,8 @@ export function absenceAnswer(view: AbsenceView, projectKey: string) {
         noSafeBackup: s.noSafeBackup,
       })),
     goalsAtRisk: view.goalsAtRisk.map((g) => `${g.name}: ${g.units.join(', ')}`),
+    // The same sentences as the Understudy page's two cards and banner.
+    ...(view.resilience && { teamResilience: view.resilience }),
     source: sourceOf(view, projectKey),
   };
 }

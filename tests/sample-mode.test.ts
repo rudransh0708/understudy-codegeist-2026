@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import truth from '../seed/ground-truth.json';
 import { plainError } from '../src/app/errors';
-import { HandoverService } from '../src/app/handover';
+import { HandoverService, SAMPLE_ABSENCE } from '../src/app/handover';
 import { SAMPLE_BRIEF_MODEL } from '../src/app/sample-brief-model';
 import { Service } from '../src/app/service';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
@@ -15,7 +15,7 @@ const PROJECT = { id: '77777', key: 'JUDGE' };
 const NOW = new Date('2026-12-03T12:00:00Z');
 const id = (k: string) => `nw:item:${k}`;
 
-function setup() {
+function setup(now = NOW) {
   const store = new MemoryStore();
   const kv = new MemoryKv();
   const jira = new MemoryJira();
@@ -25,7 +25,7 @@ function setup() {
     source: () => {
       throw new Error('the sample makes no graph calls');
     },
-    now: () => NOW,
+    now: () => now,
     newId: () => 'x',
   });
   const handover = new HandoverService({
@@ -40,7 +40,7 @@ function setup() {
     page: async () => ({ title: '', adf: null }),
     pageComments: async () => [],
     jira,
-    now: () => NOW,
+    now: () => now,
     kv,
   });
   return { service, handover, jira };
@@ -105,6 +105,27 @@ describe('sample mode matches the evaluation story', () => {
       error: expect.stringMatching(/Scan JUDGE first/),
     });
     expect(jira.created).toEqual([]);
+  });
+
+  it('never looks stale: in January 2027 every sample date is shifted to that day', async () => {
+    const jan = new Date('2027-01-20T09:00:00Z');
+    const { service, handover } = setup(jan);
+    const a = truth.absences.find((x) => x.id === 'A');
+    expect(SAMPLE_ABSENCE).toEqual(a?.window);
+    const r = await service.results('judge', PROJECT);
+    // Scan date, due dates and "due in N days" all count from the viewer's today.
+    expect(r.report?.referenceDate).toBe('2027-01-20');
+    const billing = r.report?.ranked.find((x) => x.id === id('billing-retries'));
+    const due = billing?.factors.find((f) => f.kind === 'due');
+    expect(due?.text).toMatch(/due in 9 days/);
+    const sim = await handover.simulate('judge', PROJECT, {});
+    expect({ from: sim.from, to: sim.to }).toEqual({ from: '2027-02-01', to: '2027-02-17' });
+    expect(sim.stalled.map((s) => s.id).sort()).toEqual((a?.stalls ?? []).map(id).sort());
+    for (const s of sim.stalled)
+      for (const d of s.dueInWindow) expect(d.due >= '2027-01-20').toBe(true);
+    const view = await handover.view('judge', PROJECT, id('billing-retries'));
+    expect(view.scan.scoredOn).toBe('2027-01-20');
+    expect(JSON.stringify(view)).not.toMatch(/2026-1[12]-/);
   });
 
   it('a project someone has scanned opens on that scan; "View sample" still works', async () => {

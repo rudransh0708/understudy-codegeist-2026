@@ -23,6 +23,8 @@ export interface FakeOptions {
   /** A 429 storm: graph calls number `from` (0-based) to `from + count - 1` answer HTTP 429
    *  with Retry-After `retryAfterS` (default 30). */
   rateLimit?: { from: number; count: number; retryAfterS?: number };
+  /** Live 9 Dec: graph calls `from` … answer "Permission checks are temporarily unavailable". */
+  transient?: { from: number; count: number };
   /** No Atlassian team is linked to any space (a site without Teams set up). */
   noTeams?: boolean;
   /** The same for Jira search (REST): searchJql calls `from` … answer 429. */
@@ -245,6 +247,22 @@ export function fakeSite(
           body: { data: null, errors: [{ message: 'Rate limit exceeded for this request.' }] },
           ids: {} as Record<string, string>,
           retryAfter: String(opts.rateLimit?.retryAfterS ?? 30),
+        };
+      if (inStorm(calls.length - 1, opts.transient))
+        return {
+          status: 200,
+          body: {
+            data: null,
+            errors: [
+              {
+                message:
+                  'Permission checks are temporarily unavailable. Please retry after a short delay.',
+                extensions: { request_id: `req-${calls.length}` },
+              },
+            ],
+          },
+          ids: { request_id: `req-${calls.length}` } as Record<string, string>,
+          retryAfter: null,
         };
       if (opts.failFields?.includes(field) || (opts.failRate && random() < opts.failRate)) {
         const body: GraphQLResponse = {

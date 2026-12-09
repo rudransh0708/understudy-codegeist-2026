@@ -1,12 +1,13 @@
 // Pages one curated query to the end (hasNextPage false), counting each request against the
 // batch budget and recording support ids of failed calls.
 // https://developer.atlassian.com/platform/teamwork-graph/curated-queries/#pagination-and-limits
-import { BudgetExhausted, type Meter } from '../meter';
+import { BudgetExhausted, RateLimited, type Meter } from '../meter';
 import type { GraphQLResponse } from './paging';
 import {
   classify,
   defaultPolicy,
   fitsWait,
+  hintedDelayMs,
   retryAfterMs,
   type CallPolicy,
   type Failure,
@@ -56,7 +57,7 @@ async function attempt(call: GraphCall, document: string, variables: Record<stri
     error: `${res.status !== 200 ? `HTTP ${res.status} ` : ''}${msg}`.trim(),
     failure: classify(res.status, msg),
     ids: Object.values(res.ids),
-    retryAfter: retryAfterMs(res.retryAfter),
+    retryAfter: retryAfterMs(res.retryAfter) ?? hintedDelayMs(msg),
   } satisfies Attempt;
 }
 
@@ -111,10 +112,12 @@ export async function fetchAll(
       if (!fitsWait(meter, wait)) {
         // No room to wait in this call: end the batch so the rest runs in the next one, or (in
         // discovery, which can't be resumed) fail just this query.
+        // A transient failure is a wait like a 429: the batch is pending progress, not empty.
         if (policy.onNoRoom === 'split') {
-          if (r.failure === 'rate-limit') meter.askedToWait(wait);
+          meter.askedToWait(wait);
           throw new BudgetExhausted();
         }
+        if (policy.onNoRoom === 'wait') throw new RateLimited(wait);
         r = { ...r, error: `${r.error} (no time left in this call to wait ${wait} ms)` };
         break;
       }

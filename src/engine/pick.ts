@@ -412,7 +412,7 @@ function candidateReasons(
   if (c.sameTeam) parts.push('same team');
   parts.push(`${c.open} open ${c.open === 1 ? 'item' : 'items'}`);
   if (c.status === 'over capacity')
-    parts.push(`over capacity: at or above the cap of ${settings.overloadCap} open items (R3)`);
+    parts.push(`over capacity: at or above the cap of ${settings.overloadCap} open items`);
   if (c.status === 'declined') parts.push('declined in the last 30 days');
   return parts;
 }
@@ -479,9 +479,9 @@ function noBackupReason(
     (id) => !covered.includes(id) && !all.some((c) => c.id === id),
   );
   const parts = [
-    over.length ? `${list(over)} ${over.length === 1 ? 'is' : 'are'} over capacity (R3)` : '',
+    over.length ? `${list(over)} ${over.length === 1 ? 'is' : 'are'} over capacity` : '',
     declined.length ? `${list(declined)} declined` : '',
-    others.length ? `${list(others.map(nameOf))} only commented or did no work here (R2)` : '',
+    others.length ? `${list(others.map(nameOf))} only commented or did no work here` : '',
   ].filter(Boolean);
   return `No safe backup: ${parts.length ? parts.join('; ') : 'nobody else is in the team or a linked team'}.`;
 }

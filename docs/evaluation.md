@@ -43,8 +43,8 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | payments | 1 | 1 | priya, ali | 3 (priya, ali, sam; 1) | 3 (priya, ali, sam; 1) | PASS |
 | platform | 1 | 1 | mei | 2 (mei, omar; 0.875) | 2 (mei, omar; 0.875) | PASS |
 
-- **Northwind Payments.** One absence stalls critical work: if Priya is out, 'Billing retries' (linked to goal 'Q1 2027: cut failed payments 30%', due in 9 days) has no one else who knows it (1 other group of the same size too). The classic truck factor says Northwind Payments survives losing 2 people. But one absence stalls a goal-linked epic due in 9 days, and that is what decides whether a release slips.
-- **Northwind Platform.** One absence stalls critical work: if Mei is out, 'Search reindex' (due in 11 days) has no one else who knows it. The classic truck factor says Northwind Platform survives losing 1 person. But one absence stalls an epic due in 11 days, and that is what decides whether a release slips.
+- **Northwind Payments.** One absence stalls critical work: if Priya is out, 'Billing retries' (linked to goal 'Q1 2027: cut failed payments 30%', due in 9 days) has no one else who knows it (1 other group of the same size too). The classic truck factor says Northwind Payments survives any 2 people being out. But just one absence (Priya) stalls a goal-linked epic due in 9 days.
+- **Northwind Platform.** One absence stalls critical work: if Mei is out, 'Search reindex' (due in 11 days) has no one else who knows it. The classic truck factor says Northwind Platform survives any one person being out. But just one absence (Mei) stalls an epic due in 11 days.
 
 ## PICK: understudies
 

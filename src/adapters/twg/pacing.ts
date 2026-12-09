@@ -11,7 +11,23 @@ import type { Meter } from '../meter';
 export type Failure = 'rate-limit' | 'transient' | 'permanent';
 
 const RATE_LIMIT = /rate limit|too many requests|reduce your request rate/i;
-const TRANSIENT = /temporar|retry|timed? ?out|unavailable/i;
+const TRANSIENT = /temporar|retry|timed? ?out|unavailable|AUTH_TYPE_UNAVAILABLE/i;
+
+/** A delay the error text itself suggests ("retry after 30 seconds"), as milliseconds. */
+export function hintedDelayMs(message: string): number | undefined {
+  const m =
+    /(?:retry|try again)[^.\d]*?(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec(?:ond)?s?|min(?:ute)?s?)\b/i.exec(
+      message,
+    );
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  const unit = (m[2] ?? 's').toLowerCase();
+  return unit.startsWith('ms') || unit.startsWith('milli')
+    ? n
+    : unit.startsWith('m')
+      ? n * 60_000
+      : n * 1000;
+}
 
 export function classify(status: number, message: string): Failure {
   if (status === 429 || RATE_LIMIT.test(message)) return 'rate-limit';
@@ -64,8 +80,12 @@ export interface CallPolicy {
   jitter: () => number;
   sleep: (ms: number) => Promise<void>;
   pacer: Pacer;
-  /** What to do when a wait does not fit the budget: end the batch, or fail this call. */
-  onNoRoom: 'split' | 'fail';
+  /**
+   * What to do when a wait does not fit the budget: end the batch ("split", phase 2), ask the
+   * UI to start again after the wait ("wait", discovery), or fail this call ("fail", discovery's
+   * last try).
+   */
+  onNoRoom: 'split' | 'wait' | 'fail';
 }
 
 /** Room left for the call after the wait: keep ~1.5 s for the request itself. */
@@ -78,7 +98,8 @@ const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolv
 const shared = new Pacer();
 
 export const defaultPolicy = (onNoRoom: CallPolicy['onNoRoom']): CallPolicy => ({
-  transientMs: [500, 1500],
+  // Up to 3 retries for "temporarily unavailable" as for rate limits (live, 9 Dec).
+  transientMs: [2000, 5000, 10_000],
   rateLimitMs: [2000, 5000, 10_000],
   jitter: () => 0.8 + Math.random() * 0.4,
   sleep: sleepMs,

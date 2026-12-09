@@ -36,6 +36,7 @@ import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
 import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
 import { sampleBrief } from './sample-brief';
+import { classicLine } from '../engine/wording';
 import type { KeyValue } from './service';
 import {
   scrubber,
@@ -170,9 +171,11 @@ export interface PickView {
     sources: string;
     graphShare: number | null;
     degraded: boolean;
+    /** Plain words for people; `why` is for Details only. */
+    summary: string | null;
     why: string | null;
     /** A later scan that was degraded and kept out of the view. */
-    degradedRun: { finishedAt: string; why: string | null } | null;
+    degradedRun: { finishedAt: string; summary: string | null; why: string | null } | null;
   };
   /** Why a stored brief isn't shown to this viewer (D13). */
   briefNote?: string;
@@ -181,6 +184,8 @@ export interface PickView {
 /** The absence simulator's answer, with the scan it came from and who can be chosen. */
 export interface AbsenceView extends AbsenceResult {
   sample: boolean;
+  /** The team's two bus factors in the page's words (null on small teams, as on the page). */
+  resilience: { oneAbsence: string; classic: string; contrast: string | null } | null;
   scan: PickView['scan'];
   /** The team's people, for the picker. */
   members: { id: string; name: string }[];
@@ -310,9 +315,14 @@ export class HandoverService {
       sources: sourcesLine(r.report.meta),
       graphShare: health?.graphShare ?? null,
       degraded: health?.degraded ?? false,
+      summary: health?.summary ?? null,
       why: health?.why ?? null,
       degradedRun: r.degradedRun
-        ? { finishedAt: r.degradedRun.finishedAt, why: r.degradedRun.health.why }
+        ? {
+            finishedAt: r.degradedRun.finishedAt,
+            summary: r.degradedRun.health.summary,
+            why: r.degradedRun.health.why,
+          }
         : null,
     };
   }
@@ -332,12 +342,15 @@ export class HandoverService {
     const members = buildScope(snapshot)
       .members.map((m) => ({ id: m.id, name: m.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    // The sample opens on the evaluation's absence A: Priya out 15–31 Dec (Part C).
+    // The sample opens on the evaluation's absence A: Priya out from today + 12 to today + 28
+    // days (15–31 Dec from the fixture's 3 Dec), so it never looks stale (Part C).
     const people = req.people?.length ? req.people : r.sample ? ['Priya'] : [];
     const out = people.length
       ? resolvePeople(people, members)
       : (r.report.critical.groups[0]?.people.map((p) => p.id) ?? []);
-    const { from, to } = defaultWindow(this.d.now(), req);
+    const { from, to } = r.sample
+      ? sampleWindow(this.d.now(), req)
+      : defaultWindow(this.d.now(), req);
     const now = this.d.now().toISOString();
     const consents = r.sample ? [] : await this.consents(project.id);
     const result = simulateAbsence(
@@ -353,6 +366,13 @@ export class HandoverService {
     return HandoverService.scrub(r, {
       ...result,
       sample: r.sample,
+      resilience: r.report.readiness?.hideTeamFactors
+        ? null
+        : {
+            oneAbsence: r.report.critical.sentence,
+            classic: classicLine(r.report.classic.value),
+            contrast: r.report.contrast,
+          },
       scan: HandoverService.scanInfo(r),
       members,
     });
@@ -973,6 +993,17 @@ export function resolvePeople(
  * The window asked for, else the demo default: 15–31 Dec while that is still ahead, otherwise
  * the two weeks from a week today.
  */
+/** The sample's absence A (seed/ground-truth.json), as day offsets from today. */
+export const SAMPLE_ABSENCE = { fromOffsetDays: 12, toOffsetDays: 28 };
+
+export function sampleWindow(now: Date, req: { from?: string; to?: string }) {
+  const plus = (d: number) => utcDate(new Date(now.getTime() + d * 86_400_000));
+  return {
+    from: req.from ?? plus(SAMPLE_ABSENCE.fromOffsetDays),
+    to: req.to ?? plus(SAMPLE_ABSENCE.toOffsetDays),
+  };
+}
+
 export function defaultWindow(now: Date, req: { from?: string; to?: string }) {
   if (req.from && req.to) return { from: req.from, to: req.to };
   const year = now.getUTCFullYear();

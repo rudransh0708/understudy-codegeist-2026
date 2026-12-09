@@ -26,7 +26,7 @@ export function IssuePanel() {
   const scan = async () => {
     setError(null);
     try {
-      let p = await invoke('startScan');
+      let p = await invoke('startScan', {});
       setProgress(p);
       while (p.status === 'details') {
         p = await invoke('scanBatch');

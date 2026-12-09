@@ -70,10 +70,10 @@ export interface Results {
 
 export type Defs = {
   getResults: (args: { sample?: boolean }) => Results;
-  /** Phase 1 of a full scan. */
-  startScan: () => Progress;
+  /** Phase 1 of a full scan. `lastTry`: degrade rather than ask to wait again. */
+  startScan: (args: { lastTry?: boolean }) => Progress;
   /** Phase 1 of an incremental scan: refetches only what changed since the last scan. */
-  rescan: () => Progress;
+  rescan: (args: { lastTry?: boolean }) => Progress;
   /** One phase-2 batch (≤ 90 requests / 12.5 s). */
   scanBatch: () => Progress;
   saveSettings: (args: { overloadCap: number }) => { overloadCap: number };

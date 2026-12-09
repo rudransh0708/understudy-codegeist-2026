@@ -20,6 +20,7 @@ import { importanceOf, round, type Importance, type ImportanceFactor } from './i
 import { findBroadcasters, knowledgeOf, type Knowledge } from './knowledge';
 import { buildReasons, displayNames, list } from './reasons';
 import { readinessOf, type Readiness } from './readiness';
+import { people } from './wording';
 import { buildScope, type Unit } from './scope';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
 import type { UnderstudyPick } from './pick';
@@ -84,7 +85,7 @@ export function labelOf(F: number, s: EngineSettings): FragilityLabel {
   return 'low';
 }
 
-const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+export { classicLine } from './wording';
 
 export function analyzeTeam(
   snapshot: Snapshot,
@@ -254,7 +255,7 @@ function attachDocs(
     if (top.F > row.ownF) {
       row.F = top.F;
       row.label = labelOf(top.F, settings);
-      parts[0] += ` (the doc is the riskier part: F ${top.F.toFixed(2)} vs ${row.ownF.toFixed(2)} for the item)`;
+      parts[0] += ' (the doc is the riskier part)';
     }
     row.reasons = [...row.reasons, ...parts];
     row.reason = row.reasons.join(' · ');
@@ -306,9 +307,10 @@ function contrastSentence(
   const due = item?.factors.find((f) => f.kind === 'due' && f.contribution > 0)?.text;
   const noun = item?.kind === 'page' ? 'page' : item?.kind === 'epic' ? 'epic' : 'work item';
   const what = `${goal ? 'a goal-linked' : noun === 'epic' ? 'an' : 'a'} ${noun}${due ? ` ${due}` : ''}`;
+  const who = top.people.map((p) => p.name).join(' and ');
+  const survives = r7.value - 1 === 1 ? 'any one person' : `any ${people(r7.value - 1)}`;
   return (
-    `The classic truck factor says ${team} survives losing ${people(r7.value - 1)}. ` +
-    `But ${r6.value === 1 ? 'one absence' : `${r6.value} absences`} stalls ${goal || due ? what : `'${item?.title ?? ''}'`}, ` +
-    'and that is what decides whether a release slips.'
+    `The classic truck factor says ${team} survives ${survives} being out. ` +
+    `But just ${r6.value === 1 ? `one absence (${who}) stalls` : `${r6.value} absences (${who}) stall`} ${goal || due ? what : `'${item?.title ?? ''}'`}.`
   );
 }

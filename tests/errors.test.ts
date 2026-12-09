@@ -17,13 +17,19 @@ describe('plainError', () => {
       ['Jira REST GET issue PAY-404: HTTP 404', /couldn’t find that/],
       ['Model claude-sonnet-5-5 is not active here', /AI briefs aren’t available/],
       ['HTTP 503 Service Unavailable', /didn’t answer in time/],
+      // Live 9 Dec, shown raw (with a double period) in the scan warning: an outage, not a 403.
+      [
+        'atlassianUserWorkQuery failed: Permission checks are temporarily unavailable. Please retry after a short delay.',
+        /Teamwork Graph is temporarily unavailable\. Your last complete scan is shown/,
+      ],
+      ['jiraSpaceWorkItems(PAY) failed: AUTH_TYPE_UNAVAILABLE', /temporarily unavailable/],
       ["TypeError: Cannot read properties of undefined (reading 'id')", /on our side/],
       ['graphql error: field jiraWorkItem not found on type Query', /couldn’t find|on our side/],
     ];
     for (const [raw, want] of cases) {
       const p = plainError(new Error(raw));
       expect(p.summary, raw).toMatch(want);
-      expect(p.summary).not.toMatch(/HTTP|TypeError|graphql/);
+      expect(p.summary).not.toMatch(/HTTP|TypeError|graphql|Query|\.\./);
       expect(p.details).toBe(raw);
     }
   });
