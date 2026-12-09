@@ -647,8 +647,10 @@ export class HandoverService {
         status: 'already done',
         plan,
         jira: plan.jira,
-        note: `This plan already exists, with its Jira item ${plan.jira.issueKey}. Nothing new was written.`,
+        note: `Already done · ${jiraLine(plan.jira)}. Nothing new was written.`,
       };
+    // No Jira item yet: a plan saved before the Jira write existed (no `jira` on the row), or a
+    // failed attempt. Written once; the label search keeps a lost response from duplicating it.
     const consent =
       view.pick?.candidates.find((x) => x.id === plan.backupAccountId)?.consent ?? null;
     const jira = await this.writeJira(plan, view, consent);
@@ -658,8 +660,8 @@ export class HandoverService {
       jira,
       note:
         jira.state === 'created'
-          ? `The plan already existed; its Jira item ${jira.issueKey} is now written.`
-          : 'The plan already exists; the Jira write failed again.',
+          ? `Already done · ${jiraLine(jira)} (added to Jira now for this existing plan).`
+          : `Already done · the Jira write failed: ${jira.error ?? 'unknown error'}. Retry writes it once.`,
     };
   }
 
@@ -689,6 +691,12 @@ export class HandoverService {
     await this.d.plans.setJira(plan.id, jira);
     return jira;
   }
+}
+
+/** "Jira task PAY-12", "Jira sub-task PAY-13", "Jira comment on PAY-1". */
+export function jiraLine(j: JiraArtifact): string {
+  if (j.kind === 'comment') return `Jira comment on ${j.issueKey ?? '?'}`;
+  return `Jira ${j.kind === 'subtask' ? 'sub-task' : 'task'} ${j.issueKey ?? '?'}`;
 }
 
 /** Citation markers mean nothing outside the app: "[comment 123]" is dropped from Jira text. */

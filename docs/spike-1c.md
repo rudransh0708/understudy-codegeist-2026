@@ -681,7 +681,7 @@ done there. `rovo:mcp` itself deploys and stays eligible (v5.0.0, v5.1.0).
 **Decision.**
 
 - Keep `rovo:mcp` in the manifest, unless the graph blocker below turns out to be caused by it.
-- At Step 5: deploy to **production**, set distribution to **Sharing within organization**, turn on only `get_backup_for_item` in admin → Connected apps → Tools, then run the Claude Code MCP test. End check: the tool is callable on PAY-1 and the asUser identity is recorded.
+- At Step 5: deploy to **production**, set distribution to **Sharing within organization**, turn on both read-only tools, `get_backup_for_item` and `simulate_absence` (Step 4 Part E; decided 9 Dec), in admin → Connected apps → Tools, then run the Claude Code MCP test. End check: the tool is callable on PAY-1 and the asUser identity is recorded.
 
 **Fallback if it fails or breaks eligibility.** Ship `rovo:mcp` only for Rovo Studio (no
 external toggle), or move it to a separate version or environment, after asking.

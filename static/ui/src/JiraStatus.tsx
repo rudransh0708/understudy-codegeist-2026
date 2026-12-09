@@ -1,8 +1,9 @@
-// A plan's Jira item (Step 4): a link once written, or "Jira write failed · Retry". The retry
-// writes the same plan again; the label search on the backend keeps it to one Jira item.
+// A plan's Jira item (Step 4): a link once written, "Not in Jira yet · Create in Jira" for a plan
+// saved before the Jira write, or "Jira write failed · Retry". Both buttons write the same plan
+// again; the label search on the backend keeps it to one Jira item.
 import Button from '@atlaskit/button/new';
 import Lozenge from '@atlaskit/lozenge';
-import { Inline, Text } from '@atlaskit/primitives';
+import { Inline } from '@atlaskit/primitives';
 import { router } from '@forge/bridge';
 import type { Plan } from '../../../src/app/contract';
 
@@ -18,7 +19,18 @@ export function JiraStatus({
   busy?: boolean;
 }) {
   const j = plan.jira;
-  if (!j) return <Text color="color.text.subtle">Not in Jira yet</Text>;
+  // A plan saved before the Jira write existed: one click writes its Jira item (once).
+  if (!j)
+    return (
+      <Inline space="space.100" alignBlock="center">
+        <Lozenge>Not in Jira yet</Lozenge>
+        {onRetry && (
+          <Button spacing="compact" isDisabled={busy} onClick={onRetry}>
+            Create in Jira
+          </Button>
+        )}
+      </Inline>
+    );
   if (j.state === 'created' && j.issueKey)
     return (
       // Relative URLs open without a prompt (router docs):

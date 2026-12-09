@@ -279,7 +279,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - evaluation table
   - hardening, video, Devpost submission
   - MCP end check (S9, deferred from Step 1C): production deploy, distribution "Sharing within
-    organization", only `get_backup_for_item` turned on under Connected apps → Tools, then the
+    organization", both read-only tools (`get_backup_for_item`, `simulate_absence`) turned on under Connected apps → Tools (decided 9 Dec; `create_handover_plan` is never an MCP tool), then the
     Claude Code test on PAY-1 with the asUser identity recorded
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 

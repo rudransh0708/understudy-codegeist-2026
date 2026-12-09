@@ -326,6 +326,68 @@ describe('PICK, consent and the one write (service)', () => {
     expect(jira.created).toHaveLength(1);
   });
 
+  it('gives a plan saved before the Jira write its Jira item once, on "already done" or from Plans', async () => {
+    const { handover, scan, plans, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    // A Step 3 row: same key, no `jira` field at all.
+    const made = await handover.createPlan(LEAD, PAY, unit, SAM);
+    if (made.status !== 'created') throw new Error('not created');
+    const legacy = { ...made.plan };
+    delete legacy.jira;
+    plans.rows.set(legacy.id, legacy);
+    jira.created.length = 0;
+    expect((await handover.plans(PAY))[0]?.jira).toBeUndefined();
+
+    const r = await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(r).toMatchObject({
+      status: 'already done',
+      jira: { state: 'created', kind: 'task', issueKey: jira.created[0]?.key },
+      note: `Already done · Jira task ${jira.created[0]?.key} (added to Jira now for this existing plan).`,
+    });
+    expect(jira.created).toHaveLength(1);
+    expect(plans.rows.get(legacy.id)?.jira?.issueKey).toBe(jira.created[0]?.key);
+    // From now on, plain "already done" with the key, and nothing new in Jira.
+    expect(await handover.createPlan(LEAD, PAY, unit, SAM)).toMatchObject({
+      status: 'already done',
+      note: `Already done · Jira task ${jira.created[0]?.key}. Nothing new was written.`,
+    });
+
+    // "Create in Jira" from Plans on another legacy row: the same once-only write, by plan id.
+    plans.rows.set(legacy.id, legacy);
+    jira.created.length = 0;
+    expect(await handover.retryJira(LEAD, PAY, legacy.id)).toMatchObject({
+      status: 'already done',
+      jira: { state: 'created' },
+    });
+    expect(await handover.retryJira(LEAD, PAY, legacy.id)).toMatchObject({
+      note: expect.stringMatching(/Nothing new was written/),
+    });
+    expect(jira.created).toHaveLength(1);
+  });
+
+  it('a legacy plan whose Jira write fails says so, and the next try writes it once', async () => {
+    const { handover, scan, plans, jira } = await setup();
+    await scan();
+    const unit = await unitOf(handover, 'PAY-1');
+    const made = await handover.createPlan(LEAD, PAY, unit, SAM);
+    if (made.status !== 'created') throw new Error('not created');
+    const legacy = { ...made.plan };
+    delete legacy.jira;
+    plans.rows.set(legacy.id, legacy);
+    jira.created.length = 0;
+    jira.down = 'Jira create issue: HTTP 403 no permission';
+    expect(await handover.createPlan(LEAD, PAY, unit, SAM)).toMatchObject({
+      status: 'already done',
+      jira: { state: 'failed' },
+      note: expect.stringMatching(/^Already done · the Jira write failed: .*HTTP 403/),
+    });
+    jira.down = null;
+    await handover.createPlan(LEAD, PAY, unit, SAM);
+    await handover.createPlan(LEAD, PAY, unit, SAM);
+    expect(jira.created).toHaveLength(1);
+  });
+
   it('assigns the backup in Jira only once they have pledged', async () => {
     const { handover, scan, jira } = await setup();
     await scan();
