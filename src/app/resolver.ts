@@ -4,6 +4,7 @@
 // Project page extension data: https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
+import { kvGoalCache } from '../adapters/twg/goal-cache';
 import { randomUUID } from 'node:crypto';
 import {
   forgeJira,
@@ -50,7 +51,7 @@ const service = (cloudId: string) =>
     store: new ForgeScanStore(),
     kv,
     visibility: forgeVisibility,
-    source: () => liveSource(cloudId),
+    source: (viewer) => liveSource(cloudId, kvGoalCache(kv, viewer, Date.now)),
     now: () => new Date(),
     newId: () => randomUUID(),
     consents: (projectId) => consents.forProject(projectId),

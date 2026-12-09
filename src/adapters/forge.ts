@@ -10,6 +10,7 @@ import { adfToText } from './adf';
 import { adfValueText, RestGraphSource, type RestApi, type RestResponse } from './rest';
 import type { VisibilityPort } from '../app/visibility';
 import { twgRequest } from './twg/request';
+import type { GoalCache } from './twg/goal-cache';
 import { TwgGraphSource } from './twg/source';
 
 async function json<T>(res: {
@@ -69,11 +70,12 @@ const forgeRest: RestApi = {
 };
 
 /** The graph-first source for a live scan, with REST for missing fields and fallbacks (D3). */
-export const liveSource = (cloudId: string) =>
+export const liveSource = (cloudId: string, goalCache?: GoalCache) =>
   new TwgGraphSource({
     call: (document, variables) => twgRequest(document, variables, cloudId),
     rest: new RestGraphSource(forgeRest),
     cloudId,
+    goalCache,
   });
 
 /** A work item's key, project and description, as the user (GET issue, read:jira-work). */

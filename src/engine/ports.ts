@@ -41,6 +41,11 @@ export interface SourceLog {
   requests: number;
   fallbacks: Fallback[];
   failedRequestIds: string[];
+  /**
+   * Failed calls for secondary inputs (goal links, workload): logged for support, but they
+   * never make a scan degraded (D14).
+   */
+  secondaryFailedRequestIds?: string[];
   durationMs: number;
   /** Phase 2: the batch ended early because the server asked us to wait this long (429). */
   waitMs?: number;
@@ -71,6 +76,8 @@ export interface Details {
   goalLinks: Record<string, string[]>;
   /** Page id → work item ids it documents. */
   documents: Record<string, string[]>;
+  /** Work items whose goal links couldn't be read (D14): the job reuses the last good scan's. */
+  goalsUnknown?: string[];
   /** Ids (work items and pages) fully fetched in this call. */
   done: string[];
   log: SourceLog;
@@ -124,6 +131,8 @@ export function mergeLogs(logs: readonly SourceLog[]): SourceLog {
     out.requests += l.requests;
     out.durationMs += l.durationMs;
     out.failedRequestIds.push(...l.failedRequestIds);
+    if (l.secondaryFailedRequestIds?.length)
+      (out.secondaryFailedRequestIds ??= []).push(...l.secondaryFailedRequestIds);
     for (const f of l.fallbacks) addRest(out, f.kind, f.signal, f.reason, f.count);
   }
   return out;

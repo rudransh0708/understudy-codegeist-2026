@@ -16,6 +16,24 @@ export interface ScanHealth {
   summary: string | null;
   /** For support, behind "Details": "2 Teamwork Graph calls failed: …", graph share. */
   why: string | null;
+  /**
+   * A complete scan with a secondary input not refreshed (D14), in plain words, e.g.
+   * "Complete, goals not refreshed: …". Never makes the scan degraded.
+   */
+  note: string | null;
+}
+
+/** D14's one note: the scan is complete; goal links for some items are from an earlier scan. */
+export function goalsNote(g: SnapshotMeta['goalsNotRefreshed']): string | null {
+  if (!g?.items) return null;
+  const n = (k: number) => `${k} item${k === 1 ? '' : 's'}`;
+  const from =
+    g.reused === g.items
+      ? 'so they come from your last complete scan'
+      : g.reused
+        ? `so ${n(g.reused)} use your last complete scan and the rest count as not goal-linked`
+        : 'so they count as not goal-linked for now';
+  return `Complete, goals not refreshed: Atlassian Goals was busy for ${n(g.items)}, ${from}.`;
 }
 
 export function graphShare(meta: SnapshotMeta): number | null {
@@ -52,6 +70,7 @@ export function scanHealth(meta: SnapshotMeta, lastGood?: SnapshotMeta | null): 
         : 'Atlassian’s Teamwork Graph answered for much less of your work than in your last complete scan.'
       : null,
     why: reasons.length ? reasons.join('; ') : null,
+    note: goalsNote(meta.goalsNotRefreshed),
   };
 }
 

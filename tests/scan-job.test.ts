@@ -17,9 +17,14 @@ import {
   fakeRest,
   type FakeOptions,
   instantPolicy,
+  WRAPPED_429,
 } from './helpers/fake-site';
 import { MemoryStore } from './helpers/memory-store';
 import { scanHealth } from '../src/scan/health';
+import { classify } from '../src/adapters/twg/pacing';
+import { kvGoalCache } from '../src/adapters/twg/goal-cache';
+import type { TeamReport } from '../src/engine/analyze';
+import { MemoryKv } from './helpers/memory-kv';
 
 const REF = new Date('2026-12-03T12:00:00Z');
 const key = { viewer: 'acc-viewer', projectId: '10000' };
@@ -242,6 +247,114 @@ describe('chunked scan job', () => {
       while (last.status === 'details') last = await scanBatch(deps(source, store, short), key);
       const meta = (await store.getReport(key))?.report.meta;
       expect(meta && scanHealth(meta).degraded).toBe(true);
+    });
+  });
+
+  describe('hidden 429s and goals as a secondary input (live 9 Dec ~16:10Z, D14)', () => {
+    // A wrapped 429 asks for 30 s, which never fits a short batch: core calls end the batch and
+    // resume; goal lookups give up on that item instead.
+    const rl = (onNoRoom: CallPolicy['onNoRoom']) => ({
+      ...instantPolicy(onNoRoom),
+      rateLimitMs: [30_000],
+    });
+    const site = (
+      opts: FakeOptions,
+      extra: Partial<ConstructorParameters<typeof TwgGraphSource>[0]> = {},
+    ) =>
+      new TwgGraphSource({
+        call: fakeGraph(opts),
+        rest: new RestGraphSource(fakeRest(opts)),
+        cloudId: CLOUD,
+        policy: rl,
+        ...extra,
+      });
+    const short = { maxRequests: 20, maxMs: 10_000 };
+    const goalLinked = (r: TeamReport | undefined, key: string) =>
+      Boolean(
+        r?.ranked
+          .find((x) => x.key === key)
+          ?.factors.some((f) => f.kind === 'goal' && f.contribution > 0),
+      );
+
+    it('reads the live text as a rate limit, and extension forms too', () => {
+      expect(classify(200, WRAPPED_429)).toBe('rate-limit');
+      expect(classify(200, 'failed', [{ statusCode: 429 }])).toBe('rate-limit');
+      expect(classify(200, 'failed', [{ errorType: 'RATE_LIMITED' }])).toBe('rate-limit');
+      expect(classify(200, 'The underlying service status code is: 503')).toBe('transient');
+      expect(classify(200, 'failed', [{ statusCode: 503 }])).toBe('transient');
+      expect(classify(200, 'The underlying service status code is: 404')).toBe('permanent');
+    });
+
+    it('a storm of wrapped 429s on core calls mid-scan: waits, resumes, completes, not degraded', async () => {
+      const d = deps(
+        site({ wrapped429: { from: 3, count: 6, field: 'jiraWorkItemComments' } }),
+        new MemoryStore(),
+        short,
+      );
+      const steps = await runToEnd(d);
+      expect(steps.filter((x) => x.resumeInMs).length).toBeGreaterThanOrEqual(3);
+      expect(steps.at(-1)).toMatchObject({ status: 'done', error: null });
+      const meta = (await (d.store as MemoryStore).getReport(key))?.report.meta;
+      expect(meta && scanHealth(meta)).toMatchObject({ degraded: false, note: null });
+    });
+
+    it('goals failing after retries: complete, not degraded, last good scan’s goals reused', async () => {
+      const store = new MemoryStore();
+      await runToEnd(deps(twg(), store));
+      expect(goalLinked((await store.getReport(key))?.report, 'PAY-1')).toBe(true);
+      const d = deps(
+        site({ wrapped429: { from: 0, count: 100_000, field: 'jiraWorkItemGoals' } }),
+        store,
+      );
+      const steps = await runToEnd(d);
+      expect(steps.at(-1)).toMatchObject({ status: 'done', error: null });
+      const stored = await store.getReport(key);
+      const health = stored && scanHealth(stored.report.meta);
+      expect(stored?.degradedRun).toBeUndefined();
+      expect(health?.degraded).toBe(false);
+      expect(health?.note).toMatch(
+        /^Complete, goals not refreshed: .*from your last complete scan\.$/,
+      );
+      expect(stored?.report.meta.failedRequestIds).toEqual([]);
+      expect(goalLinked(stored?.report, 'PAY-1')).toBe(true);
+    });
+
+    it('with no earlier scan, unknown goals count as not goal-linked, and the note says so', async () => {
+      const store = new MemoryStore();
+      const d = deps(
+        site({ wrapped429: { from: 0, count: 100_000, field: 'jiraWorkItemGoals' } }),
+        store,
+      );
+      await runToEnd(d);
+      const stored = await store.getReport(key);
+      const health = stored && scanHealth(stored.report.meta);
+      expect(health?.degraded).toBe(false);
+      expect(health?.note).toMatch(/count as not goal-linked for now\.$/);
+      expect(goalLinked(stored?.report, 'PAY-1')).toBe(false);
+    });
+
+    it('caches goal lookups per item for 24 h: a rescan the same day makes no goal calls', async () => {
+      const kv = new MemoryKv();
+      let t = REF.getTime();
+      const cache = kvGoalCache(kv, 'lead', () => t);
+      const run = async () => {
+        const call = fakeGraph();
+        const source = new TwgGraphSource({
+          call,
+          rest: new RestGraphSource(fakeRest()),
+          cloudId: CLOUD,
+          policy: instantPolicy,
+          goalCache: cache,
+        });
+        await runToEnd(deps(source));
+        return call.calls.filter((c) => c === 'jiraWorkItemGoals').length;
+      };
+      const first = await run();
+      expect(first).toBeGreaterThan(0);
+      t += 23 * 3600_000;
+      expect(await run()).toBe(0);
+      t += 2 * 3600_000;
+      expect(await run()).toBe(first);
     });
   });
 

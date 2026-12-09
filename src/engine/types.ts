@@ -134,6 +134,13 @@ export interface SnapshotMeta {
   durationMs: number;
   /** Request/trace ids of failed graph calls, for support tickets. */
   failedRequestIds: string[];
+  /** Failed calls for secondary inputs (goals, workload): logged, never degrading (D14). */
+  secondaryFailedRequestIds?: string[];
+  /**
+   * Goal links that couldn't be refreshed in this scan (D14): `reused` came from the last good
+   * scan, the rest count as not goal-linked. Absent when every lookup worked.
+   */
+  goalsNotRefreshed?: { items: number; reused: number };
   requests: number;
 }
 

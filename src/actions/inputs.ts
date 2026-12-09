@@ -60,6 +60,7 @@ export function sourceOf(
   const degraded = scan.degraded
     ? ` ${scan.summary ?? 'Atlassian’s Teamwork Graph was temporarily unavailable during this scan.'} Some links may be missing, so work can look less fragile than it is.`
     : '';
+  const note = scan.note ? ` ${scan.note}` : '';
   const later = scan.degradedRun
     ? ` A later scan on ${scan.degradedRun.finishedAt.slice(0, 10)} was incomplete because Atlassian’s Teamwork Graph was temporarily unavailable, so this is the last complete scan.`
     : '';
@@ -68,7 +69,7 @@ export function sourceOf(
     age > STALE_AFTER_DAYS
       ? ` Stale: scored ${age} days ago; rescan in Understudy for current numbers.`
       : '';
-  return head + degraded + later + stale;
+  return head + degraded + note + later + stale;
 }
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]+$/;

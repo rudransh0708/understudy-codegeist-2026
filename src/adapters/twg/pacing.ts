@@ -29,9 +29,43 @@ export function hintedDelayMs(message: string): number | undefined {
       : n * 1000;
 }
 
-export function classify(status: number, message: string): Failure {
-  if (status === 429 || RATE_LIMIT.test(message)) return 'rate-limit';
-  if (status >= 500 || TRANSIENT.test(message)) return 'transient';
+// Live 9 Dec ~16:10Z: HTTP 200 whose GraphQL error wraps a downstream 429: "The underlying
+// service call failed. The underlying service townsquare status code is: 429".
+const WRAPPED_STATUS = /status(?: ?code)?(?: is)?:?\s*(\d{3})\b/i;
+const RATE_LIMIT_TYPES = /^(RATE_LIMITED|RATE_LIMIT|TOO_MANY_REQUESTS|THROTTLED)$/i;
+const TRANSIENT_TYPES = /^(SERVICE_UNAVAILABLE|UNAVAILABLE|TIMEOUT|GATEWAY_TIMEOUT|INTERNAL)$/i;
+
+/** The downstream HTTP status a GraphQL error carries, in its text or its extensions. */
+function wrappedStatus(message: string, extensions: readonly Record<string, unknown>[]): number {
+  for (const e of extensions) {
+    const s = Number(e.statusCode ?? e.status ?? e.httpStatus);
+    if (Number.isFinite(s) && s > 0) return s;
+  }
+  const m = WRAPPED_STATUS.exec(message);
+  return m ? Number(m[1]) : 0;
+}
+
+export function classify(
+  status: number,
+  message: string,
+  extensions: readonly Record<string, unknown>[] = [],
+): Failure {
+  const inner = wrappedStatus(message, extensions);
+  const types = extensions.map((e) => String(e.errorType ?? e.classification ?? e.code ?? ''));
+  if (
+    status === 429 ||
+    inner === 429 ||
+    RATE_LIMIT.test(message) ||
+    types.some((t) => RATE_LIMIT_TYPES.test(t))
+  )
+    return 'rate-limit';
+  if (
+    status >= 500 ||
+    inner >= 500 ||
+    TRANSIENT.test(message) ||
+    types.some((t) => TRANSIENT_TYPES.test(t))
+  )
+    return 'transient';
   return 'permanent';
 }
 

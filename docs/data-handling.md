@@ -78,7 +78,9 @@ graph ok or failed, request ids, duration). The sections below record what each 
     names, item titles) and one row per scanned item (edges and comment text). Per viewer and
     project: the latest report and one row per ranked item.
   - KVS: the scan state per viewer and project, the overload-cap setting per project, and the
-    sample-mode flag.
+    sample-mode flag. Since D14 (9 Dec), also each work item's goal links (goal ids and names)
+    per viewer, `goals:<viewer>:<itemId>`, used for 24 h, so rescans don't query Atlassian
+    Goals for every item. Per viewer because goal visibility is per user. No egress.
   - Retention: a finished scan deletes the previous scan's rows, and an abandoned scan's rows
     go when the next one starts. The latest report is kept until the next scan, or until
     uninstall removes the app's storage.

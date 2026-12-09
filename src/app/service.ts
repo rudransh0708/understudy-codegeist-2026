@@ -23,7 +23,8 @@ export interface ServiceDeps {
   store: ScanStore;
   kv: KeyValue;
   /** Built lazily: only scans need the live source. */
-  source: () => GraphSource;
+  /** The scan's source, as this viewer (their goal cache, D14). */
+  source: (viewer: string) => GraphSource;
   now: () => Date;
   newId: () => string;
   /** As the viewer: what they can open, to filter a colleague's scan (D13). */
@@ -90,9 +91,9 @@ export class Service {
     };
   }
 
-  private async jobDeps(projectId: string) {
+  private async jobDeps(projectId: string, viewer: string) {
     return {
-      source: this.d.source(),
+      source: this.d.source(viewer),
       store: this.d.store,
       settings: await this.settings(projectId),
       now: this.d.now,
@@ -104,7 +105,7 @@ export class Service {
   }
 
   async start(viewer: string, project: Project, incremental: boolean, lastTry = false) {
-    const deps = await this.jobDeps(project.id);
+    const deps = await this.jobDeps(project.id, viewer);
     const p = await startScan(
       deps,
       this.key(viewer, project),
@@ -115,6 +116,6 @@ export class Service {
   }
 
   async batch(viewer: string, project: Project) {
-    return scanBatch(await this.jobDeps(project.id), this.key(viewer, project));
+    return scanBatch(await this.jobDeps(project.id, viewer), this.key(viewer, project));
   }
 }

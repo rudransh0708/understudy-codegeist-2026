@@ -22,9 +22,19 @@ import {
   type ScanTarget,
   type SourceLog,
 } from '../../engine/ports';
-import type { Edge, Page, Person, Space, StatusCategory, Team, WorkItem } from '../../engine/types';
+import type {
+  Edge,
+  Goal,
+  Page,
+  Person,
+  Space,
+  StatusCategory,
+  Team,
+  WorkItem,
+} from '../../engine/types';
 import { linkedIssueKeys } from '../adf';
 import { BudgetExhausted, Meter, RateLimited } from '../meter';
+import type { GoalCache } from './goal-cache';
 import { mapRestPage, type RestGraphSource } from '../rest';
 import { fetchAll, type GraphCall, type GraphNode } from './connection';
 import { defaultPolicy, type CallPolicy } from './pacing';
@@ -63,6 +73,8 @@ export interface TwgDeps {
   now?: () => number;
   /** How calls wait and retry (pacing.ts); tests pass one that never sleeps. */
   policy?: (onNoRoom: CallPolicy['onNoRoom']) => CallPolicy;
+  /** Goal links looked up in the last 24 h (D14); none → every item is queried. */
+  goalCache?: GoalCache;
 }
 
 /** Past this many team members, discovery lists pages per space, not per person (D12). */
@@ -90,15 +102,19 @@ export class TwgGraphSource implements GraphSource {
     log: SourceLog,
     minGapMs = 0,
     maxPages?: number,
+    /** A secondary input (goals, workload): its failures never make a scan degraded (D14). */
+    secondary = false,
   ) {
-    const onNoRoom = this.noRoom.get(meter) ?? 'split';
+    // A secondary call retries only while the wait fits this call; then it gives up on that one
+    // input instead of pausing the whole scan for it (D14).
+    const onNoRoom = secondary ? 'fail' : (this.noRoom.get(meter) ?? 'split');
     const policy = (this.deps.policy ?? defaultPolicy)(onNoRoom);
     return fetchAll(
       this.deps.call,
       q,
       input,
       meter,
-      log.failedRequestIds,
+      secondary ? (log.secondaryFailedRequestIds ??= []) : log.failedRequestIds,
       policy,
       minGapMs,
       maxPages,
@@ -428,13 +444,19 @@ export class TwgGraphSource implements GraphSource {
     const workload: Record<string, number> = {};
     for (const p of people.values()) {
       if (!p.teamIds.length || p.accountType !== 'atlassian') continue;
-      const r = await this.graph(QUERIES.userAssigned, ari.user(p.id), meter, log).catch(
-        (err: unknown) => {
-          if (err instanceof RateLimited) throw err;
-          if (err instanceof BudgetExhausted) return { ok: false as const, error: 'budget' };
-          throw err;
-        },
-      );
+      const r = await this.graph(
+        QUERIES.userAssigned,
+        ari.user(p.id),
+        meter,
+        log,
+        0,
+        undefined,
+        true,
+      ).catch((err: unknown) => {
+        if (err instanceof RateLimited) throw err;
+        if (err instanceof BudgetExhausted) return { ok: false as const, error: 'budget' };
+        throw err;
+      });
       if (!r.ok) {
         addFallback(
           log,
@@ -580,17 +602,33 @@ export class TwgGraphSource implements GraphSource {
       out.edges.push(...r.edges);
       addFallback(log, 'comments', `jiraWorkItemComments failed: ${c.error}; Jira REST used`);
     }
-    const g = await this.graph(QUERIES.workItemGoals, ari.issue(cloudId, id), meter, log);
+    // Goals are secondary (D14): cached for 24 h; a lookup that still fails after its retries
+    // leaves the item's goals unknown, and the job reuses the last good scan's.
+    const link = (found: Goal[]) => {
+      if (found.length) out.goalLinks[id] = found.map((x) => x.id);
+      for (const x of found) goals.set(x.id, x.name);
+    };
+    const cached = await this.deps.goalCache?.get(id);
+    if (cached) return link(cached);
+    const g = await this.graph(
+      QUERIES.workItemGoals,
+      ari.issue(cloudId, id),
+      meter,
+      log,
+      0,
+      undefined,
+      true,
+    );
     if (g.ok) {
-      const linked = g.nodes.filter((n) => n.__typename === 'AtlassianGoal' && n.id);
-      if (linked.length) out.goalLinks[id] = linked.map((n) => n.id as string);
-      for (const n of linked) goals.set(n.id as string, str(n.name) ?? (n.id as string));
-    } else
-      addFallback(
-        log,
-        'goals',
-        `jiraWorkItemGoals failed: ${g.error}; goals have no REST API, so this item counts as not goal-linked`,
-      );
+      const found = g.nodes
+        .filter((n) => n.__typename === 'AtlassianGoal' && n.id)
+        .map((n) => ({ id: n.id as string, name: str(n.name) ?? (n.id as string) }));
+      link(found);
+      await this.deps.goalCache?.set(id, found);
+    } else {
+      (out.goalsUnknown ??= []).push(id);
+      addFallback(log, 'goals', `jiraWorkItemGoals failed: ${g.error}; goals not refreshed`);
+    }
   }
 
   private async pageDetails(

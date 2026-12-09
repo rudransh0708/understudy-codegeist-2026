@@ -293,11 +293,16 @@ async function finish(
 ): Promise<Progress> {
   const { store, now, settings } = deps;
   const rows = await store.getRows(state.scanId);
+  const previous = await store.getReport(key);
+  const lastGood =
+    previous && !previous.sample && !scanHealth(previous.report.meta).degraded ? previous : null;
+  const goalsNotRefreshed = await reuseGoals(store, rows, lastGood?.scanId ?? null);
   const details = { ...rowsToDetails(rows), log: state.log };
   const snapshot = assembleSnapshot(discovery, [details], {
     fetchedAt: state.startedAt,
     referenceDate: isoDay(now()),
   });
+  if (goalsNotRefreshed) snapshot.meta.goalsNotRefreshed = goalsNotRefreshed;
   const consents = (await deps.consents?.()) ?? [];
   const withPledges = withConsent(snapshot, consents);
   const report = analyzeTeam(withPledges, settings);
@@ -308,9 +313,6 @@ async function finish(
     now: now().toISOString(),
   });
   for (const row of report.ranked) row.pick = picks[row.id];
-  const previous = await store.getReport(key);
-  const lastGood =
-    previous && !previous.sample && !scanHealth(previous.report.meta).degraded ? previous : null;
   const health = scanHealth(report.meta, lastGood?.report.meta);
   const finishedAt = now().toISOString();
   const next: ScanState = { ...state, status: 'done', finishedAt };
@@ -330,6 +332,34 @@ async function finish(
   if (state.previousScanId && state.previousScanId !== state.scanId)
     await store.deleteScan(state.previousScanId);
   return progressOf(next);
+}
+
+/**
+ * D14: items whose goal links couldn't be read take the last good scan's links for that item
+ * (goal names and goal-owner edges with them); with no earlier scan they count as not
+ * goal-linked. Changes `rows` in place; returns what to tell people, or null if nothing failed.
+ */
+async function reuseGoals(
+  store: Pick<ScanStore, 'getRows'>,
+  rows: Map<string, DetailRow>,
+  lastGoodScanId: string | null,
+): Promise<{ items: number; reused: number } | null> {
+  const unknown = [...rows].filter(([, r]) => r.goalsUnknown?.length);
+  if (!unknown.length) return null;
+  const before = lastGoodScanId
+    ? await store.getRows(lastGoodScanId)
+    : new Map<string, DetailRow>();
+  let reused = 0;
+  for (const [id, row] of unknown) {
+    const old = before.get(id);
+    if (!old || old.goalsUnknown?.length) continue;
+    const goalIds = new Set(old.goals.map((g) => g.id));
+    row.goals = old.goals;
+    row.goalLinks = old.goalLinks;
+    row.edges = [...row.edges, ...old.edges.filter((e) => goalIds.has(e.targetId))];
+    reused += 1;
+  }
+  return { items: unknown.length, reused };
 }
 
 /** "Fragility before → after": each row keeps the previous scan's F and K when they changed. */

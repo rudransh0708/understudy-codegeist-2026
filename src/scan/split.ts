@@ -23,6 +23,7 @@ export function splitDetails(batch: Details): Map<string, DetailRow> {
       goals: goalIds.flatMap((g) => goalsById.get(g) ?? []),
       goalLinks: goalIds.length ? { [id]: goalIds } : {},
       documents: batch.documents[id] ? { [id]: batch.documents[id] } : {},
+      ...(batch.goalsUnknown?.includes(id) && { goalsUnknown: [id] }),
     });
   }
   return out;
@@ -38,6 +39,7 @@ export const rowsToDetails = (rows: Map<string, DetailRow>): Details => {
     goals: all.flatMap((r) => r.goals),
     goalLinks: Object.assign({}, ...all.map((r) => r.goalLinks)),
     documents: Object.assign({}, ...all.map((r) => r.documents)),
+    goalsUnknown: all.flatMap((r) => r.goalsUnknown ?? []),
     done: [...rows.keys()],
     log: emptyLog(),
   };

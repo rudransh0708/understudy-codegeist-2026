@@ -22,6 +22,7 @@ const scan = {
   graphShare: 0.73,
   degraded: false,
   summary: null,
+  note: null,
   why: null,
   degradedRun: null,
 };

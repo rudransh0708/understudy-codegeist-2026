@@ -53,6 +53,9 @@ export function assembleSnapshot(
       fallbacks: log.fallbacks,
       durationMs: log.durationMs,
       failedRequestIds: [...new Set(log.failedRequestIds)],
+      ...(log.secondaryFailedRequestIds?.length && {
+        secondaryFailedRequestIds: [...new Set(log.secondaryFailedRequestIds)],
+      }),
       requests: log.requests,
     },
   };

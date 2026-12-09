@@ -584,3 +584,50 @@ the newest scan, **filtered to what they can open**:
 **Why not the alternatives.** Keeping scans private (D1 as it was) made every second viewer
 rescan; showing the scan unfiltered breaks the no-leak rule. Jira's bulk permission check
 needs `read:permission:jira`, a new scope (and a second major upgrade), so it was not used.
+
+## D14 — Only core knowledge edges can make a scan degraded (Step 5, 9 Dec)
+
+**Context.** At ~16:10Z on 9 Dec, a live PAY rescan failed within seconds:
+"3 Teamwork Graph calls failed: jiraWorkItemGoals failed: The underlying service call failed.
+The underlying service townsquare status code is: 429". Atlassian Goals ("townsquare")
+rate-limited us, and the graph wrapped that 429 in a GraphQL error on an HTTP 200, so the
+retry path for rate limits never ran. Missing goal links then marked the whole scan degraded,
+even though every knowledge edge had been read.
+
+**Decision.**
+
+- **Wrapped 429s and 5xx count as busy.** A GraphQL error counts as a rate limit when its
+  text or extensions show a downstream 429 ("status code is: 429", `statusCode: 429`,
+  `errorType: RATE_LIMITED`). It counts as transient for a 5xx, "temporarily unavailable" or
+  "Please retry". Both get the same backoff, retry and resume as an HTTP 429
+  (`twg/pacing.ts` `classify`).
+- **Core vs secondary inputs.** Core inputs are the knowledge edges: work items, teams and
+  members, comments, page authors and editors, and the pages people worked on. Only a core
+  call that still fails after its retries makes a scan degraded (D3, D5, Step 3).
+  Secondary inputs enrich the scores: goal links (`jiraWorkItemGoals`) and site-wide workload
+  (`atlassianUserAssignedJiraWorkItems`). A secondary call retries only while the wait fits
+  the current call; then it gives up on that one input instead of pausing the scan. Its
+  request ids are logged apart (`secondaryFailedRequestIds`) and never count as failures.
+  Due dates and linked docs come from the core listings, so they fail with them, not on
+  their own.
+- **Goals not refreshed.** An item whose goal lookup fails takes its goal links (names and
+  goal-owner edges) from the last good scan. With no earlier scan, it counts as not
+  goal-linked. The scan is complete, and says so in one plain line: "Complete, goals not
+  refreshed: Atlassian Goals was busy for N items, so they come from your last complete
+  scan." Rovo gives the same line. Workload that can't be read is counted in the scanned
+  spaces, as before.
+- **Fewer goal calls.** Goal links are cached per viewer and item for 24 h (KVS,
+  `twg/goal-cache.ts`), so a same-day rescan makes no goal calls. `jiraWorkItemGoals` takes
+  one work item id per call, so there is no batch form. Querying from the goal side would need
+  a persisted Cypher query, a new path we did not add in the last week.
+
+**Also (same live check).** Scans stored before the fix kept "(R3)" in their text.
+Reports are now put in today's words when shown, not only when scored (`forDisplay`): R-codes
+and maths are stripped from engine text, and the two bus-factor sentences are rebuilt from
+the stored numbers. The numbers never change. `tests/no-maths-in-ui.test.ts` runs this on a
+report stored by v6.5.0.
+
+**Why.** A goal link raises an item's importance. It is not evidence of who knows the work.
+Treating a busy Goals service like a graph outage hid a correct scan behind "Part of this scan
+is missing". The opposite error, a goal-linked item silently looking unlinked, is avoided by
+reusing the last good links and by saying so.

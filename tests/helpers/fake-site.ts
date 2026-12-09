@@ -23,6 +23,11 @@ export interface FakeOptions {
   /** A 429 storm: graph calls number `from` (0-based) to `from + count - 1` answer HTTP 429
    *  with Retry-After `retryAfterS` (default 30). */
   rateLimit?: { from: number; count: number; retryAfterS?: number };
+  /**
+   * Live 9 Dec ~16:10Z: HTTP 200 with a GraphQL error wrapping a downstream 429 (Goals,
+   * "townsquare"). Counts only calls to `field` when given (`from` is then that field's nth).
+   */
+  wrapped429?: { from: number; count: number; field?: string };
   /** Live 9 Dec: graph calls `from` … answer "Permission checks are temporarily unavailable". */
   transient?: { from: number; count: number };
   /** No Atlassian team is linked to any space (a site without Teams set up). */
@@ -30,6 +35,10 @@ export interface FakeOptions {
   /** The same for Jira search (REST): searchJql calls `from` … answer 429. */
   restRateLimit?: { from: number; count: number; retryAfterS?: number };
 }
+
+/** The live text (9 Dec): a rate limit from Atlassian Goals, wrapped in a GraphQL error. */
+export const WRAPPED_429 =
+  'The underlying service call failed. The underlying service townsquare status code is: 429';
 
 /**
  * A fake site for any fixture: `spaceIds` maps fixture space ids to the numeric ids a real site
@@ -247,6 +256,15 @@ export function fakeSite(
           body: { data: null, errors: [{ message: 'Rate limit exceeded for this request.' }] },
           ids: {} as Record<string, string>,
           retryAfter: String(opts.rateLimit?.retryAfterS ?? 30),
+        };
+      const w = opts.wrapped429;
+      const nth = w?.field ? calls.filter((c) => c === w.field).length - 1 : calls.length - 1;
+      if (w && (!w.field || w.field === field) && inStorm(nth, w))
+        return {
+          status: 200,
+          body: { data: null, errors: [{ message: WRAPPED_429 }] },
+          ids: {} as Record<string, string>,
+          retryAfter: null,
         };
       if (inStorm(calls.length - 1, opts.transient))
         return {

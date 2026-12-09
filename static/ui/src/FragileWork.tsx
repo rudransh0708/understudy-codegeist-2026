@@ -496,6 +496,11 @@ export function FragileWork({
             </Stack>
           </SectionMessage>
         )}
+        {results?.health?.note && !results.health.degraded && (
+          <Text size="small" color="color.text.subtle">
+            {results.health.note}
+          </Text>
+        )}
         {results?.degradedRun && (
           <SectionMessage
             appearance="warning"

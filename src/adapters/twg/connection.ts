@@ -55,7 +55,11 @@ async function attempt(call: GraphCall, document: string, variables: Record<stri
   return {
     ok: false,
     error: `${res.status !== 200 ? `HTTP ${res.status} ` : ''}${msg}`.trim(),
-    failure: classify(res.status, msg),
+    failure: classify(
+      res.status,
+      msg,
+      errors.map((e) => e.extensions ?? {}),
+    ),
     ids: Object.values(res.ids),
     retryAfter: retryAfterMs(res.retryAfter) ?? hintedDelayMs(msg),
   } satisfies Attempt;

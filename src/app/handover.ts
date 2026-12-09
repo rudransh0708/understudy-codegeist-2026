@@ -173,6 +173,8 @@ export interface PickView {
     degraded: boolean;
     /** Plain words for people; `why` is for Details only. */
     summary: string | null;
+    /** D14: complete, but a secondary input (goals) wasn't refreshed. */
+    note: string | null;
     why: string | null;
     /** A later scan that was degraded and kept out of the view. */
     degradedRun: { finishedAt: string; summary: string | null; why: string | null } | null;
@@ -316,6 +318,7 @@ export class HandoverService {
       graphShare: health?.graphShare ?? null,
       degraded: health?.degraded ?? false,
       summary: health?.summary ?? null,
+      note: health?.note ?? null,
       why: health?.why ?? null,
       degradedRun: r.degradedRun
         ? {
