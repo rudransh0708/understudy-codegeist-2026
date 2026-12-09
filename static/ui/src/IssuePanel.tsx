@@ -3,24 +3,23 @@
 import Button from '@atlaskit/button/new';
 import ProgressBar from '@atlaskit/progress-bar';
 import { Stack, Text } from '@atlaskit/primitives';
-import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, IssueItem, Progress } from '../../../src/app/contract';
 import { ItemPanel } from './Understudies';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function IssuePanel() {
   const [item, setItem] = useState<IssueItem | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(async () => setItem(await invoke('getIssueItem')), []);
   useEffect(() => {
-    invoke('getIssueItem').then(setItem, (e: unknown) => setError(message(e)));
+    invoke('getIssueItem').then(setItem, (e: unknown) => setError(e));
   }, []);
 
   // The same scan as the project page: phase 1, then one resolver call per batch (D1).
@@ -36,13 +35,13 @@ export function IssuePanel() {
       if (p.status === 'failed') setError(p.error ?? 'The scan failed');
       await load();
     } catch (e) {
-      setError(message(e));
+      setError(e);
     } finally {
       setProgress(null);
     }
   };
 
-  if (error) return <SectionMessage appearance="error">{error}</SectionMessage>;
+  if (error !== null) return <ErrorNote error={error} />;
   if (!item) return <Spinner label="Loading Understudy" />;
   if (item.status === 'scanned') return <ItemPanel unitId={item.view.item.id} />;
   return (

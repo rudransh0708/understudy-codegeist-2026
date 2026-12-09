@@ -28,6 +28,7 @@
     "typecheck:ui": "tsc -p static/ui/tsconfig.json"
   },
   "devDependencies": {
+    "@atlaskit/badge": "^22.0.1",
     "@atlaskit/button": "^25.8.6",
     "@atlaskit/css-reset": "^8.4.10",
     "@atlaskit/datetime-picker": "^19.5.7",
@@ -41,6 +42,7 @@
     "@atlaskit/tabs": "^21.3.2",
     "@atlaskit/textfield": "^11.0.1",
     "@atlaskit/tokens": "^20.15.0",
+    "@atlaskit/tooltip": "^24.4.8",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "@types/react": "^18.3.32",

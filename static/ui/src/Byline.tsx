@@ -3,25 +3,23 @@
 import Button from '@atlaskit/button/new';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Stack, Text } from '@atlaskit/primitives';
-import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke, router } from '@forge/bridge';
 import { useEffect, useState } from 'react';
 import type { Defs, PageBadge } from '../../../src/app/contract';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
 
 export function Byline() {
   const [badge, setBadge] = useState<PageBadge | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
-    invoke('getPageBadge').then(setBadge, (e: unknown) =>
-      setError(e instanceof Error ? e.message : String(e)),
-    );
+    invoke('getPageBadge').then(setBadge, (e: unknown) => setError(e));
   }, []);
 
-  if (error) return <SectionMessage appearance="error">{error}</SectionMessage>;
+  if (error !== null) return <ErrorNote error={error} />;
   if (!badge) return <Spinner label="Loading Understudy" />;
   if (!badge.known)
     return (

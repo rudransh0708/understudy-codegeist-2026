@@ -12,15 +12,14 @@ import Modal, {
   ModalTransition,
 } from '@atlaskit/modal-dialog';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
-import SectionMessage from '@atlaskit/section-message';
 import Select from '@atlaskit/select';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke } from '@forge/bridge';
 import { useState } from 'react';
 import type { AbsenceRequest, Candidate, Defs } from '../../../src/app/contract';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const picker = xcss({ minWidth: '200px', maxWidth: '320px' });
 
 export function AskSomeoneElse({
@@ -38,7 +37,7 @@ export function AskSomeoneElse({
   const [options, setOptions] = useState<{ label: string; value: string }[] | null>(null);
   const [picked, setPicked] = useState<Candidate | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [confirmOver, setConfirmOver] = useState(false);
 
   const run = async (fn: () => Promise<void>) => {
@@ -47,7 +46,7 @@ export function AskSomeoneElse({
     try {
       await fn();
     } catch (e) {
-      setError(message(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -84,7 +83,7 @@ export function AskSomeoneElse({
         <Button spacing="compact" isDisabled={disabled || busy} onClick={open}>
           Ask someone else
         </Button>
-        {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+        {error !== null && <ErrorNote error={error} />}
       </Box>
     );
 
@@ -101,7 +100,7 @@ export function AskSomeoneElse({
         />
       </Box>
       {busy && <Spinner size="small" label="Checking" />}
-      {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+      {error !== null && <ErrorNote error={error} />}
       {picked && (
         <Stack space="space.075">
           <Inline space="space.100" alignBlock="center" shouldWrap>

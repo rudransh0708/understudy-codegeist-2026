@@ -3,6 +3,7 @@
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
+import Tooltip from '@atlaskit/tooltip';
 import Modal, {
   ModalBody,
   ModalFooter,
@@ -14,6 +15,8 @@ import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { makeInvoke, router } from '@forge/bridge';
+import { SAMPLE_BRIEF_MODEL } from '../../../src/app/sample-brief-model';
+import { ErrorNote } from './ErrorNote';
 import { AskSomeoneElse } from './AskSomeoneElse';
 import { JiraStatus } from './JiraStatus';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,7 +25,8 @@ import type { Candidate } from '../../../src/engine/pick';
 import { splitCitations } from '../../../src/llm/cite';
 
 const invoke = makeInvoke<Defs>();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** What the sample can't do, said the same way everywhere (Part C). */
+export const WRITES_OFF = 'Scan your own team to ask people and create Jira tasks.';
 
 const card = xcss({
   padding: 'space.200',
@@ -282,7 +286,7 @@ export function ItemPanel({
 }) {
   const [view, setView] = useState<PickView | null>(null);
   const [brief, setBrief] = useState<(StoredBrief & { cached?: boolean }) | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Candidate | null>(null);
   const [result, setResult] = useState<PlanResult | null>(null);
@@ -302,7 +306,7 @@ export function ItemPanel({
         setView(v);
         setBrief(v.brief);
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => setError(e),
     );
   }, [unitId]);
 
@@ -312,7 +316,7 @@ export function ItemPanel({
     try {
       await fn();
     } catch (e) {
-      setError(message(e));
+      setError(e);
     } finally {
       setBusy(null);
     }
@@ -321,11 +325,7 @@ export function ItemPanel({
   if (!view)
     return (
       <Box xcss={card}>
-        {error ? (
-          <SectionMessage appearance="error">{error}</SectionMessage>
-        ) : (
-          <Spinner label="Loading understudies" />
-        )}
+        {error !== null ? <ErrorNote error={error} /> : <Spinner label="Loading understudies" />}
       </Box>
     );
 
@@ -356,16 +356,15 @@ export function ItemPanel({
           <BeforeAfter item={item} />
           <Text color="color.text.subtle">Known by {item.knowers.join(', ') || 'nobody'}.</Text>
         </Stack>
-        {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+        {error !== null && <ErrorNote error={error} />}
         {view.scan.degraded && (
           <SectionMessage appearance="warning">
             From a degraded scan ({view.scan.why}): fragility may be understated.
           </SectionMessage>
         )}
         {readOnly && (
-          <SectionMessage title="Sample team">
-            These understudies come from the bundled sample. Scan your project to ask people, draft
-            briefs and create handover plans.
+          <SectionMessage appearance="discovery" title="Sample team: Northwind Payments">
+            {WRITES_OFF} Everything else here is live: the backups, the plan and the recorded brief.
           </SectionMessage>
         )}
         {view.note && <Text>{view.note}</Text>}
@@ -403,6 +402,11 @@ export function ItemPanel({
                     : { alignBlock: 'start' as const, spread: 'space-between' as const })}
                 >
                   {who}
+                  {readOnly && c.status === 'eligible' && (
+                    <Tooltip content={WRITES_OFF}>
+                      <Button isDisabled>Ask to be backup</Button>
+                    </Tooltip>
+                  )}
                   {canAsk && (
                     <Button
                       isDisabled={busy !== null}
@@ -452,6 +456,12 @@ export function ItemPanel({
         {item.key && (
           <Stack space="space.100">
             <Heading size="small">Handover brief</Heading>
+            {brief?.model === SAMPLE_BRIEF_MODEL && (
+              <Text size="small" color="color.text.subtle">
+                Recorded sample brief: replayed through the same citation check, with no AI call.
+              </Text>
+            )}
+            {!brief && view.briefNote && <Text color="color.text.subtle">{view.briefNote}</Text>}
             {brief ? (
               <BriefView brief={brief} />
             ) : (
@@ -525,6 +535,13 @@ export function ItemPanel({
             )}
             {result?.status === 'error' && (
               <SectionMessage appearance="error">{result.error}</SectionMessage>
+            )}
+            {readOnly && best && (
+              <Tooltip content={WRITES_OFF}>
+                <Button appearance="primary" isDisabled>
+                  Create handover plan
+                </Button>
+              </Tooltip>
             )}
             {!readOnly && (best || handPicked.length > 0) && (
               <Inline space="space.100" shouldWrap>

@@ -4,10 +4,10 @@ import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { Box, Inline, Stack, Text, xcss } from '@atlaskit/primitives';
-import SectionMessage from '@atlaskit/section-message';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConsentRecord, ConsentState, Defs } from '../../../src/app/contract';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
 
@@ -36,7 +36,7 @@ export function BackupRequests({
   showEmpty?: boolean;
 }) {
   const [requests, setRequests] = useState<ConsentRecord[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => setRequests(await invoke('myRequests')), []);
@@ -69,7 +69,7 @@ export function BackupRequests({
     <Box xcss={card}>
       <Stack space="space.150">
         <Heading size="small">Backup requests for you</Heading>
-        {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+        {error !== null && <ErrorNote error={error} />}
         {shown.map((r) => (
           <Inline
             key={r.projectId + r.unitId}

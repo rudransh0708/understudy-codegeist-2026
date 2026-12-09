@@ -8,6 +8,7 @@ import { makeInvoke } from '@forge/bridge';
 import { useEffect, useState } from 'react';
 import type { Defs, PlanListing } from '../../../src/app/contract';
 import { JiraStatus } from './JiraStatus';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
 
@@ -31,7 +32,7 @@ const head = {
 
 export function Plans() {
   const [plans, setPlans] = useState<PlanListing[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -59,7 +60,7 @@ export function Plans() {
   return (
     <Stack space="space.200">
       <Heading size="medium">Handover plans</Heading>
-      {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+      {error !== null && <ErrorNote error={error} />}
       {note && <SectionMessage appearance="information">{note}</SectionMessage>}
       <DynamicTable
         caption="Plans in this space, newest first"

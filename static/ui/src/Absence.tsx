@@ -12,9 +12,9 @@ import { makeInvoke } from '@forge/bridge';
 import { useEffect, useState } from 'react';
 import type { AbsenceRequest, AbsenceView, Defs } from '../../../src/app/contract';
 import { AskSomeoneElse } from './AskSomeoneElse';
+import { ErrorNote } from './ErrorNote';
 
 const invoke = makeInvoke<Defs>();
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 const card = xcss({
   padding: 'space.200',
@@ -139,7 +139,7 @@ export function AbsenceSimulator() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [asked, setAsked] = useState<string | null>(null);
 
   const show = (v: AbsenceView) => {
@@ -151,7 +151,7 @@ export function AbsenceSimulator() {
 
   // Defaults come from the backend: the critical bus factor's group, 15–31 Dec while ahead.
   useEffect(() => {
-    invoke('simulateAbsence', {}).then(show, (e: unknown) => setError(message(e)));
+    invoke('simulateAbsence', {}).then(show, (e: unknown) => setError(e));
   }, []);
 
   const simulate = async () => {
@@ -161,7 +161,7 @@ export function AbsenceSimulator() {
     try {
       show(await invoke('simulateAbsence', { people, from, to }));
     } catch (e) {
-      setError(message(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -180,7 +180,7 @@ export function AbsenceSimulator() {
       setAsked(`Asked ${s.understudy.name} to back up ${s.title}.`);
       show(await invoke('simulateAbsence', { people, from, to }));
     } catch (e) {
-      setError(message(e));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -229,7 +229,7 @@ export function AbsenceSimulator() {
         </Button>
       </Inline>
 
-      {error && <SectionMessage appearance="error">{error}</SectionMessage>}
+      {error !== null && <ErrorNote error={error} />}
       {asked && <SectionMessage appearance="success">{asked}</SectionMessage>}
       {view?.sample && (
         <SectionMessage title="Sample data">

@@ -35,6 +35,7 @@ import { writeArtifact, type JiraArtifact, type JiraPort } from './jira-artifact
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
 import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
+import { sampleBrief } from './sample-brief';
 import type { KeyValue } from './service';
 import {
   scrubber,
@@ -369,7 +370,12 @@ export class HandoverService {
     // source it could have read (the unit's items and the plan's docs), else say why (D13).
     const sources = await this.briefSources(r, unitId);
     const blocked = r.hidden.some((h) => sources.has(h.id));
-    const brief = blocked ? null : stored;
+    // The sample shows its recorded brief (no AI call, no cost); a real scan its stored one.
+    const brief = r.sample
+      ? await sampleBrief(await this.snapshot(r), unitId, this.d.now())
+      : blocked
+        ? null
+        : stored;
     return HandoverService.scrub(r, {
       item: {
         id: row.id,
