@@ -5,7 +5,8 @@ import { scanHealth, withoutBefore } from '../scan/health';
 import type { GraphSource } from '../engine/ports';
 import { progressOf, scanBatch, startScan, type ScanKey, type ScanStore } from '../scan/job';
 import { staleSince, type Results } from './contract';
-import { ensureSample } from './sample';
+import { projectScan } from './project-scan';
+import type { VisibilityPort } from './visibility';
 
 /** Small values read by key (D5): settings per project. */
 export interface KeyValue {
@@ -25,6 +26,8 @@ export interface ServiceDeps {
   source: () => GraphSource;
   now: () => Date;
   newId: () => string;
+  /** As the viewer: what they can open, to filter a colleague's scan (D13). */
+  visibility?: VisibilityPort;
   /** Consent records for a project: pledges count toward K on the next scan (D10). */
   consents?: (projectId: string) => Promise<Consent[]>;
 }
@@ -51,8 +54,8 @@ export class Service {
   }
 
   /**
-   * The viewer's own scan of this project, or the Northwind sample when they have none yet or
-   * ask for it (`sample`): one click both ways, never mixed (D7, revised in Step 5).
+   * What the viewer sees for this project (D13, src/app/project-scan.ts): their own scan, a
+   * colleague's filtered to what they can open, or the sample; "View sample" switches.
    */
   async results(
     viewer: string,
@@ -60,24 +63,29 @@ export class Service {
     opts: { sample?: boolean } = {},
   ): Promise<Results> {
     const key = this.key(viewer, project);
-    const [own, state, settings] = await Promise.all([
-      this.d.store.getReport(key),
+    const [view, real, state, settings] = await Promise.all([
+      projectScan(this.d, viewer, project.id, opts),
+      opts.sample
+        ? projectScan(this.d, viewer, project.id).then((v) => v.source !== 'sample')
+        : null,
       this.d.store.getState(key),
       this.settings(project.id),
     ]);
-    const shown =
-      own && !opts.sample ? own : await ensureSample(this.d.store, this.d.now(), withDefaults());
-    const health = shown === own && own ? scanHealth(own.report.meta) : null;
+    const live = view.source !== 'sample';
+    const health = live ? scanHealth(view.stored.report.meta) : null;
     return {
       project,
-      report: shown ? (health?.degraded ? withoutBefore(shown.report) : shown.report) : null,
+      report: health?.degraded ? withoutBefore(view.report) : view.report,
       health,
-      degradedRun: shown === own ? (own?.degradedRun ?? null) : null,
-      sample: shown?.sample ?? false,
-      hasOwnScan: Boolean(own),
-      reused: shown?.reused ?? 0,
+      degradedRun: live ? (view.stored.degradedRun ?? null) : null,
+      sample: !live,
+      source: view.source,
+      hasScan: real ?? live,
+      hiddenItems: view.hiddenItems,
+      hasOwnScan: view.hasOwnScan,
+      reused: live ? view.stored.reused : 0,
       progress: state ? progressOf(state) : null,
-      staleSince: own && shown === own ? staleSince(own.report.meta.fetchedAt, this.d.now()) : null,
+      staleSince: live ? staleSince(view.stored.report.meta.fetchedAt, this.d.now()) : null,
       overloadCap: settings.overloadCap,
     };
   }

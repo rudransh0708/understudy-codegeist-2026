@@ -5,14 +5,21 @@
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { randomUUID } from 'node:crypto';
-import { forgeJira, issueBasics, liveSource, pageBody, pageCommentTexts } from '../adapters/forge';
+import {
+  forgeJira,
+  forgeVisibility,
+  issueBasics,
+  liveSource,
+  pageBody,
+  pageCommentTexts,
+} from '../adapters/forge';
 import type { ConsentState } from '../engine/pick';
 import { forgeBriefModel } from '../llm/forge-model';
 import { SqlBriefStore, SqlConsentStore, SqlPlanStore } from '../storage/handover-store';
 import { ForgeScanStore } from '../storage/scan-store';
 import type { AbsenceRequest, Defs } from './contract';
 import { HandoverService } from './handover';
-import { Service, type Project } from './service';
+import { Service, type KeyValue, type Project } from './service';
 
 interface Ctx {
   accountId?: string;
@@ -36,11 +43,13 @@ function who(context: Ctx): { viewer: string; project: Project; cloudId: string 
 }
 
 const consents = new SqlConsentStore();
+const kv: KeyValue = { get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v as never) };
 
 const service = (cloudId: string) =>
   new Service({
     store: new ForgeScanStore(),
-    kv: { get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v as never) },
+    kv,
+    visibility: forgeVisibility,
     source: () => liveSource(cloudId),
     now: () => new Date(),
     newId: () => randomUUID(),
@@ -60,6 +69,8 @@ export const handover = () =>
     pageComments: pageCommentTexts,
     jira: forgeJira,
     now: () => new Date(),
+    kv,
+    visibility: forgeVisibility,
   });
 
 /** Only the signed-in user; no project needed (requests can come from any project). */

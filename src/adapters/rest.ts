@@ -114,7 +114,14 @@ export interface RestApi {
     startAt: number,
   ): Promise<
     RestResponse<{
-      comments?: { id: string; author?: JiraUserJson; body?: unknown; created?: string }[];
+      comments?: {
+        id: string;
+        author?: JiraUserJson;
+        body?: unknown;
+        created?: string;
+        /** Set when the comment is restricted to a role or group. */
+        visibility?: unknown;
+      }[];
       total?: number;
     }>
   >;
@@ -307,7 +314,13 @@ export class RestGraphSource implements GraphSource {
           id: c.id,
           targetId: issueId,
           authorId: p.id,
-          text: typeof c.body === 'string' ? c.body : JSON.stringify(c.body ?? ''),
+          // A restricted comment counts as a signal, but its text is never kept: a brief shown
+          // to others must not quote what only a role or group may read (D13).
+          text: c.visibility
+            ? ''
+            : typeof c.body === 'string'
+              ? c.body
+              : JSON.stringify(c.body ?? ''),
           at: c.created ?? '',
           source: 'rest',
         });

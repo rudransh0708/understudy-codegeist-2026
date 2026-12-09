@@ -41,10 +41,19 @@ export const STALE_AFTER_DAYS = 7;
 
 export interface Results {
   project: { id: string; key: string };
-  /** The viewer's last finished scan, else (or when asked) the Northwind sample (D7). */
+  /**
+   * The viewer's own scan; else the project's newest scan by a colleague, filtered to what the
+   * viewer can open (D13); else, or when asked, the Northwind sample (D7).
+   */
   report: TeamReport | null;
   sample: boolean;
-  /** The viewer has their own scan of this project (so "Back to your team" can switch). */
+  /** Whose scan is shown. */
+  source: 'own' | 'shared' | 'sample';
+  /** The project has a real scan (anyone's): "View sample" can switch back to it. */
+  hasScan: boolean;
+  /** Scored items in the shown scan this viewer can't open: removed, and counted here. */
+  hiddenItems: number;
+  /** The viewer has their own scan of this project. */
   hasOwnScan: boolean;
   /** Rows reused from the previous scan by an incremental rescan. */
   reused: number;

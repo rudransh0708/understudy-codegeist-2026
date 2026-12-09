@@ -3,11 +3,12 @@ import { MemoryJira } from './helpers/memory-jira';
 import { RestGraphSource } from '../src/adapters/rest';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService, planStatus } from '../src/app/handover';
-import { Service, type KeyValue } from '../src/app/service';
+import { Service } from '../src/app/service';
 import type { BriefModel } from '../src/llm/brief';
 import { AI_UNAVAILABLE, plainError } from '../src/app/errors';
 import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
+import { MemoryKv } from './helpers/memory-kv';
 import { MemoryStore } from './helpers/memory-store';
 import { northwindPage } from './helpers/northwind-pages';
 
@@ -17,16 +18,6 @@ const fixturePage = new Map([...fakeIds.pageIds].map(([fixture, fake]) => [fake,
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
 const LEAD = 'acc-omar';
 const SAM = 'acc-sam';
-
-class MemoryKv implements KeyValue {
-  m = new Map<string, unknown>();
-  async get<T>(k: string) {
-    return this.m.get(k) as T | undefined;
-  }
-  async set(k: string, v: unknown) {
-    this.m.set(k, v);
-  }
-}
 
 /** A model that cites the first comment in the input, word for word. */
 function echoModel(): BriefModel & { calls: number } {
@@ -86,6 +77,7 @@ async function setup() {
     page: async (id) => northwindPage(fixturePage.get(id) ?? id),
     pageComments: async () => [],
     jira,
+    kv: new MemoryKv(),
     now: clock,
   });
   const scan = async () => {

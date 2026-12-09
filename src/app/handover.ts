@@ -19,7 +19,7 @@ import {
   type ConsentState,
   type UnderstudyPick,
 } from '../engine/pick';
-import { buildScope, buildUnits } from '../engine/scope';
+import { buildScope, buildUnits, planDocs } from '../engine/scope';
 import { withDefaults } from '../engine/settings';
 import type { Snapshot } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
@@ -32,10 +32,17 @@ import {
 } from '../llm/brief';
 import { briefInputFrom, type PageText } from '../llm/retrieve';
 import { writeArtifact, type JiraArtifact, type JiraPort } from './jira-artifact';
-import { rowsToDetails } from '../scan/split';
 import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
-import { ensureSample, sampleSnapshot } from './sample';
+import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
+import type { KeyValue } from './service';
+import {
+  scrubber,
+  scrubDeep,
+  withoutHidden,
+  type HiddenThing,
+  type VisibilityPort,
+} from './visibility';
 import { sourcesLine } from './sources';
 
 export interface ConsentRecord extends Consent {
@@ -131,7 +138,14 @@ export interface HandoverDeps {
   /** Jira REST as the viewer, for the plan's one artifact (write:jira-work). */
   jira: JiraPort;
   now: () => Date;
+  /** Per-viewer cache of what they can open (D13). */
+  kv: KeyValue;
+  /** As the viewer: what they can open, to filter a colleague's scan (D13). */
+  visibility?: VisibilityPort;
 }
+
+/** A report as one viewer sees it, with what they can't open (D13). */
+type Viewed = StoredReport & { hidden: HiddenThing[] };
 
 export interface Project {
   id: string;
@@ -159,6 +173,8 @@ export interface PickView {
     /** A later scan that was degraded and kept out of the view. */
     degradedRun: { finishedAt: string; why: string | null } | null;
   };
+  /** Why a stored brief isn't shown to this viewer (D13). */
+  briefNote?: string;
 }
 
 /** The absence simulator's answer, with the scan it came from and who can be chosen. */
@@ -220,27 +236,49 @@ export class HandoverService {
   constructor(private readonly d: HandoverDeps) {}
 
   /**
-   * The viewer's own scan, or (read-only paths) the sample: when they have no scan, when they
-   * ask for it, or when the unit asked about is a sample unit (the panel opened in sample view).
+   * What the viewer sees (D13, project-scan.ts): their own scan, a colleague's filtered to what
+   * they can open, or (read-only paths) the sample: when nobody has scanned, when they ask for
+   * it, or when the unit asked about is a sample unit (the panel opened in sample view).
+   * Writes (ask, plan) need a real scan, and the unit must be one the viewer can open.
    */
   private async report(
     viewer: string,
     project: Project,
     allowSample = false,
     want: { sample?: boolean; unitId?: string } = {},
-  ): Promise<StoredReport> {
-    const own = await this.d.scans.getReport({ viewer, projectId: project.id });
+  ): Promise<Viewed> {
+    const deps = {
+      store: this.d.scans,
+      kv: this.d.kv,
+      now: this.d.now,
+      visibility: this.d.visibility,
+    };
+    const real = await projectScan(deps, viewer, project.id);
+    const viewed = (v: ProjectScan): Viewed => ({
+      ...v.stored,
+      report: v.report,
+      hidden: v.hidden,
+    });
     if (!allowSample) {
-      if (!own || own.sample)
+      if (real.source === 'sample')
         throw new UserFacingError(
-          `Scan ${project.key} first: asking people and creating plans need your own scan, not the sample.`,
+          `Scan ${project.key} first: asking people and creating plans need a real scan, not the sample.`,
         );
-      return own;
+      return viewed(real);
     }
-    const inOwn =
-      own && want.unitId ? allScores(own.report).some((s) => s.id === want.unitId) : true;
-    if (own && !want.sample && inOwn) return own;
-    return ensureSample(this.d.scans, this.d.now(), withDefaults());
+    const inReal =
+      real.source !== 'sample' && want.unitId
+        ? allScores(real.report).some((s) => s.id === want.unitId)
+        : true;
+    if (real.source !== 'sample' && !want.sample && inReal) return viewed(real);
+    if (real.source === 'shared' && want.unitId && real.hidden.some((h) => h.id === want.unitId))
+      throw new UserFacingError('You don’t have access to this item, so Understudy can’t show it.');
+    return viewed(await projectScan(deps, viewer, project.id, { sample: true }));
+  }
+
+  /** Hidden titles and keys out of anything built from the scan's snapshot (D13). */
+  private static scrub<T>(r: Viewed, value: T): T {
+    return r.hidden.length ? scrubDeep(value, scrubber(r.hidden)) : value;
   }
 
   private static row(r: StoredReport, unitId: string): ItemScore {
@@ -265,16 +303,7 @@ export class HandoverService {
 
   /** The scan's snapshot, rebuilt from its stored discovery and rows (the sample: the fixture). */
   private async snapshot(r: StoredReport): Promise<Snapshot> {
-    if (r.sample) return sampleSnapshot(this.d.now());
-    const [discovery, rows] = await Promise.all([
-      this.d.scans.getDiscovery(r.scanId),
-      this.d.scans.getRows(r.scanId),
-    ]);
-    if (!discovery) throw new Error('The scan’s data is missing: rescan, then try again');
-    return assembleSnapshot(discovery, [rowsToDetails(rows)], {
-      fetchedAt: r.report.meta.fetchedAt,
-      referenceDate: r.report.referenceDate,
-    });
+    return loadSnapshot(this.d.scans, r, this.d.now());
   }
 
   /**
@@ -303,7 +332,12 @@ export class HandoverService {
         consents: consents.map((c) => ({ ...c, state: effectiveState(c, now) ?? c.state })),
       },
     );
-    return { ...result, sample: r.sample, scan: HandoverService.scanInfo(r), members };
+    return HandoverService.scrub(r, {
+      ...result,
+      sample: r.sample,
+      scan: HandoverService.scanInfo(r),
+      members,
+    });
   }
 
   /** Consents for the project, with unanswered requests past 14 days stored as expired. */
@@ -327,11 +361,16 @@ export class HandoverService {
     const consents = await this.consents(project.id);
     const now = this.d.now().toISOString();
     const scan = HandoverService.scanInfo(r);
-    const [plans, brief] = await Promise.all([
+    const [plans, stored] = await Promise.all([
       this.d.plans.forUnit(project.id, unitId),
       this.d.briefs.latest(project.id, unitId),
     ]);
-    return {
+    // A stored brief was drafted as someone else: show it only if this viewer can open every
+    // source it could have read (the unit's items and the plan's docs), else say why (D13).
+    const sources = await this.briefSources(r, unitId);
+    const blocked = r.hidden.some((h) => sources.has(h.id));
+    const brief = blocked ? null : stored;
+    return HandoverService.scrub(r, {
       item: {
         id: row.id,
         key: row.key,
@@ -354,7 +393,21 @@ export class HandoverService {
       note: pick
         ? null
         : 'Low fragility: more than one person knows this well enough, so no backup is needed.',
-    };
+      ...(blocked &&
+        stored && {
+          briefNote:
+            'A brief exists, but it is only shown to people who can open all of its sources. Draft one as you to see what you can.',
+        }),
+    });
+  }
+
+  /** Everything a brief for this unit may read: its items, children, and the plan's docs. */
+  private async briefSources(r: Viewed, unitId: string): Promise<Set<string>> {
+    if (!r.hidden.length) return new Set();
+    const snapshot = await this.snapshot(r);
+    const unit = buildScope(snapshot).allUnits.find((u) => u.id === unitId);
+    if (!unit) return new Set([unitId]);
+    return new Set([unit.id, ...unit.itemIds, ...planDocs(snapshot, unit).map((p) => p.id)]);
   }
 
   private async candidate(viewer: string, project: Project, unitId: string, personId: string) {
@@ -443,10 +496,13 @@ export class HandoverService {
   ): Promise<Candidate> {
     const { r, snapshot, knowers, out } = await this.coverFor(viewer, project, unitId, absence);
     const consents = await this.consents(project.id);
-    return evaluateBackup(snapshot, unitId, knowers, personId, {
-      ...this.pickOpts(r, consents),
-      out,
-    });
+    return HandoverService.scrub(
+      r,
+      evaluateBackup(snapshot, unitId, knowers, personId, {
+        ...this.pickOpts(r, consents),
+        out,
+      }),
+    );
   }
 
   /**
@@ -644,7 +700,8 @@ export class HandoverService {
     const r = await this.report(viewer, project);
     const row = HandoverService.row(r, unitId);
     if (!row.key) throw new Error('Briefs are written for Jira work items');
-    const snapshot = await this.snapshot(r);
+    // From a colleague's scan, only what this viewer can open goes into their brief (D13).
+    const snapshot = withoutHidden(await this.snapshot(r), r.hidden);
     // Linked pages, read as the viewer; a page they can't read is named as not included.
     const unitItems = new Set(buildUnits(snapshot).units.find((u) => u.id === unitId)?.itemIds);
     const docs = snapshot.pages.filter((p) => p.documents.some((d) => unitItems.has(d)));

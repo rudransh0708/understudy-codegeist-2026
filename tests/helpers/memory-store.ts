@@ -46,6 +46,12 @@ export class MemoryStore implements ScanStore {
   async putReport(key: ScanKey, r: StoredReport) {
     this.reports.set(k(key), clone(r));
   }
+  async latestViewerOf(projectId: string) {
+    const own = [...this.reports.entries()]
+      .filter(([key, r]) => key.endsWith(`|${projectId}`) && !r.sample)
+      .sort(([, a], [, b]) => b.report.meta.fetchedAt.localeCompare(a.report.meta.fetchedAt));
+    return own[0]?.[0].split('|')[0] ?? null;
+  }
   async projectsOf(viewer: string) {
     return [...this.reports.entries()]
       .filter(([key, r]) => key.startsWith(`${viewer}|`) && !r.sample)

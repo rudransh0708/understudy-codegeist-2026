@@ -350,7 +350,7 @@ export function fakeSite(
                 creator: jiraUser(edgesOn(i.id, 'created')[0]?.personId),
                 reporter: jiraUser(edgesOn(i.id, 'created')[0]?.personId),
                 assignee: jiraUser(edgesOn(i.id, 'assigned')[0]?.personId),
-                project: { id: SPACE_IDS[spaceKey(i.spaceId ?? '')] },
+                project: { id: SPACE_IDS[i.spaceId ?? ''] ?? '' },
               },
             })),
           },

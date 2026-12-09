@@ -8,6 +8,7 @@ import api, { route } from '@forge/api';
 import type { JiraIssueType, JiraPort } from '../app/jira-artifact';
 import { adfToText } from './adf';
 import { adfValueText, RestGraphSource, type RestApi, type RestResponse } from './rest';
+import type { VisibilityPort } from '../app/visibility';
 import { twgRequest } from './twg/request';
 import { TwgGraphSource } from './twg/source';
 
@@ -232,5 +233,54 @@ export const forgeJira: JiraPort = {
       'add comment',
     );
     return b.id;
+  },
+};
+
+/** Not shown to this viewer: Jira and Confluence say "no such thing" or "not allowed". */
+const DENIED = new Set([400, 403, 404]);
+
+/**
+ * D13: what the current user can open, asked as them.
+ * Jira: POST /rest/api/3/search/jql, `project = <id>`, fields id only (read:jira-work); returns
+ * only issues the user can browse. https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/
+ * Confluence: GET /wiki/api/v2/pages?id=… (≤ 250 ids, read:page:confluence); "only pages that the
+ * user has permission to view will be returned". https://developer.atlassian.com/cloud/confluence/rest/v2/api-group-page/
+ */
+export const forgeVisibility: VisibilityPort = {
+  async issueIdsInProject(projectId) {
+    const out = new Set<string>();
+    let nextPageToken: string | undefined;
+    do {
+      const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jql: `project = ${Number(projectId)}`,
+          fields: ['id'],
+          maxResults: 5000,
+          ...(nextPageToken && { nextPageToken }),
+        }),
+      });
+      if (DENIED.has(res.status)) return out;
+      if (!res.ok) throw new Error(`Jira search for visibility: HTTP ${res.status}`);
+      const body = (await res.json()) as { issues?: { id: string }[]; nextPageToken?: string };
+      for (const i of body.issues ?? []) out.add(String(i.id));
+      nextPageToken = body.nextPageToken;
+    } while (nextPageToken);
+    return out;
+  },
+  async visiblePages(ids) {
+    const out = new Set<string>();
+    for (let i = 0; i < ids.length; i += 250) {
+      const part = ids.slice(i, i + 250).join(',');
+      const res = await api
+        .asUser()
+        .requestConfluence(route`/wiki/api/v2/pages?id=${part}&limit=250`);
+      if (DENIED.has(res.status)) continue;
+      if (!res.ok) throw new Error(`Confluence pages for visibility: HTTP ${res.status}`);
+      const body = (await res.json()) as { results?: { id: string }[] };
+      for (const p of body.results ?? []) out.add(String(p.id));
+    }
+    return out;
   },
 };

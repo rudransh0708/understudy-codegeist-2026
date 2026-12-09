@@ -140,6 +140,18 @@ export class ForgeScanStore implements ScanStore {
     }
   }
 
+  async latestViewerOf(projectId: string) {
+    await ensureSchema();
+    const r = await sql
+      .prepare<{ viewer: string }>(
+        'SELECT viewer FROM scan_reports WHERE project_id = ? AND sample = FALSE ' +
+          'ORDER BY fetched_at DESC LIMIT 1',
+      )
+      .bindParams(projectId)
+      .execute();
+    return r.rows[0]?.viewer ?? null;
+  }
+
   async projectsOf(viewer: string) {
     await ensureSchema();
     const r = await sql

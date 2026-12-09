@@ -11,6 +11,7 @@ import type { SnapshotMeta } from '../src/engine/types';
 import { scanHealth } from '../src/scan/health';
 import { CLOUD, fakeGraph, fakeIds, fakeRest } from './helpers/fake-site';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
+import { MemoryKv } from './helpers/memory-kv';
 import { MemoryStore } from './helpers/memory-store';
 
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
@@ -97,6 +98,7 @@ function site() {
     page: () => Promise.reject(new Error('no pages in this test')),
     pageComments: () => Promise.reject(new Error('no pages in this test')),
     jira: new MemoryJira(),
+    kv: new MemoryKv(),
     now: () => now,
   });
   const scan = async () => {

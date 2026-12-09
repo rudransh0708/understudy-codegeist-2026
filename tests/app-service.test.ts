@@ -2,20 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { RestGraphSource } from '../src/adapters/rest';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { staleSince } from '../src/app/contract';
-import { Service, type KeyValue } from '../src/app/service';
+import { Service } from '../src/app/service';
 import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
+import { MemoryKv } from './helpers/memory-kv';
 import { MemoryStore } from './helpers/memory-store';
 
 const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
-class MemoryKv implements KeyValue {
-  m = new Map<string, unknown>();
-  async get<T>(k: string) {
-    return this.m.get(k) as T | undefined;
-  }
-  async set(k: string, v: unknown) {
-    this.m.set(k, v);
-  }
-}
 
 function make(now = new Date('2026-12-03T12:00:00Z')) {
   let n = 0;

@@ -78,6 +78,8 @@ export interface ScanStore {
   getRows(scanId: string): Promise<Map<string, DetailRow>>;
   putReport(k: ScanKey, r: StoredReport): Promise<void>;
   getReport(k: ScanKey): Promise<StoredReport | null>;
+  /** Whose scan of this project is the newest (D13: everyone sees it, filtered), or null. */
+  latestViewerOf(projectId: string): Promise<string | null>;
   /** The projects this viewer has their own (non-sample) scan of. */
   projectsOf(viewer: string): Promise<string[]>;
   deleteScan(scanId: string): Promise<void>;

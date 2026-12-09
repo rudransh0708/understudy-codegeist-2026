@@ -12,6 +12,7 @@ import { recordedModel, type Recording } from '../src/llm/recorded-model';
 import { briefInputFrom } from '../src/llm/retrieve';
 import { MemoryBriefs, MemoryConsents, MemoryPlans } from '../tests/helpers/memory-handover';
 import { northwindPage, northwindPages } from '../tests/helpers/northwind-pages';
+import { MemoryKv } from '../tests/helpers/memory-kv';
 import { MemoryStore } from '../tests/helpers/memory-store';
 import type { Check } from './score';
 
@@ -148,6 +149,7 @@ async function writeCases(
     page: async (id) => northwindPage(id),
     pageComments: async () => [],
     jira,
+    kv: new MemoryKv(),
     now: () => clock,
   });
   const unit = 'nw:item:billing-retries';
