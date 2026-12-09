@@ -277,6 +277,21 @@ export class HandoverService {
     return viewed(await projectScan(deps, viewer, project.id, { sample: true }));
   }
 
+  /**
+   * For Rovo on a project nobody has scanned: the sample's most fragile item, so the answer
+   * shows what Understudy does and says it is the sample (Part C). Null once a scan exists.
+   */
+  async sampleUnitIfUnscanned(viewer: string, project: Project): Promise<string | null> {
+    const deps = {
+      store: this.d.scans,
+      kv: this.d.kv,
+      now: this.d.now,
+      visibility: this.d.visibility,
+    };
+    const real = await projectScan(deps, viewer, project.id);
+    return real.source === 'sample' ? (real.report.ranked.find((r) => r.pick)?.id ?? null) : null;
+  }
+
   /** Hidden titles and keys out of anything built from the scan's snapshot (D13). */
   private static scrub<T>(r: Viewed, value: T): T {
     return r.hidden.length ? scrubDeep(value, scrubber(r.hidden)) : value;
@@ -317,8 +332,10 @@ export class HandoverService {
     const members = buildScope(snapshot)
       .members.map((m) => ({ id: m.id, name: m.name }))
       .sort((a, b) => a.name.localeCompare(b.name));
-    const out = req.people?.length
-      ? resolvePeople(req.people, members)
+    // The sample opens on the evaluation's absence A: Priya out 15–31 Dec (Part C).
+    const people = req.people?.length ? req.people : r.sample ? ['Priya'] : [];
+    const out = people.length
+      ? resolvePeople(people, members)
       : (r.report.critical.groups[0]?.people.map((p) => p.id) ?? []);
     const { from, to } = defaultWindow(this.d.now(), req);
     const now = this.d.now().toISOString();

@@ -1,0 +1,118 @@
+// Part C: sample mode tells the same story as the evaluation (seed/ground-truth.json), with no
+// graph calls, no AI call and no writes. A judge who never scans still sees FIND → PICK → DRAFT.
+import { describe, expect, it } from 'vitest';
+import truth from '../seed/ground-truth.json';
+import { plainError } from '../src/app/errors';
+import { HandoverService } from '../src/app/handover';
+import { SAMPLE_BRIEF_MODEL } from '../src/app/sample-brief-model';
+import { Service } from '../src/app/service';
+import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
+import { MemoryJira } from './helpers/memory-jira';
+import { MemoryKv } from './helpers/memory-kv';
+import { MemoryStore } from './helpers/memory-store';
+
+const PROJECT = { id: '77777', key: 'JUDGE' };
+const NOW = new Date('2026-12-03T12:00:00Z');
+const id = (k: string) => `nw:item:${k}`;
+
+function setup() {
+  const store = new MemoryStore();
+  const kv = new MemoryKv();
+  const jira = new MemoryJira();
+  const service = new Service({
+    store,
+    kv,
+    source: () => {
+      throw new Error('the sample makes no graph calls');
+    },
+    now: () => NOW,
+    newId: () => 'x',
+  });
+  const handover = new HandoverService({
+    scans: store,
+    consents: new MemoryConsents(),
+    plans: new MemoryPlans(),
+    briefs: new MemoryBriefs(),
+    model: async () => {
+      throw new Error('the sample makes no AI call');
+    },
+    description: async () => '',
+    page: async () => ({ title: '', adf: null }),
+    pageComments: async () => [],
+    jira,
+    now: () => NOW,
+    kv,
+  });
+  return { service, handover, jira };
+}
+
+describe('sample mode matches the evaluation story', () => {
+  it('FIND: the ranked list leads with the truth’s high items', async () => {
+    const { service } = setup();
+    const r = await service.results('judge', PROJECT);
+    expect(r).toMatchObject({ source: 'sample', sample: true, hasScan: false });
+    const high = truth.items
+      .filter((i) => i.team === 'payments' && i.live && i.fragility === 'high')
+      .map((i) => id(i.id));
+    const ranked = r.report?.ranked ?? [];
+    expect(ranked[0]?.id).toBe(id('billing-retries'));
+    expect(ranked[0]?.label).toBe('high');
+    for (const h of high)
+      expect(ranked.some((x) => x.id === h || x.docs.some((d) => d.id === h))).toBe(true);
+    expect(r.report?.critical.value).toBe(1);
+  });
+
+  it('PICK: the simulator opens on absence A (Priya out 15–31 Dec): Billing retries stalls, Sam covers', async () => {
+    const { handover } = setup();
+    const a = truth.absences.find((x) => x.id === 'A');
+    const sim = await handover.simulate('judge', PROJECT, {});
+    expect(sim.sample).toBe(true);
+    expect(sim.out.map((p) => p.name)).toEqual(['Priya']);
+    expect({ from: sim.from, to: sim.to }).toEqual({ from: '2026-12-15', to: '2026-12-31' });
+    const stalled = sim.stalled.map((s) => s.id).sort();
+    expect(stalled).toEqual((a?.stalls ?? []).map(id).sort());
+    const billing = sim.stalled.find((s) => s.id === id('billing-retries'));
+    expect(billing?.understudy?.name).toMatch(/^Sam/);
+  });
+
+  it('DRAFT: the item panel shows the recorded brief, cited and verified, with no AI call', async () => {
+    const { handover } = setup();
+    const view = await handover.view('judge', PROJECT, id('billing-retries'));
+    expect(view.sample).toBe(true);
+    expect(view.pick?.candidates[0]?.name).toMatch(/^Sam/);
+    expect(view.pick?.plan.length).toBeGreaterThan(0);
+    expect(view.brief?.model).toBe(SAMPLE_BRIEF_MODEL);
+    expect(view.brief?.costUsd).toBe(0);
+    const decisions = view.brief?.brief?.decisions ?? [];
+    expect(decisions.length).toBeGreaterThan(0);
+    for (const d of decisions) expect(view.brief?.citations[d.commentId]).toBeTruthy();
+    // The recording's unsupported decision was dropped by the verifier, as in the eval.
+    expect(view.brief?.dropped.length).toBeGreaterThan(0);
+  });
+
+  it('writes are off: asking and creating plans say to scan your own team', async () => {
+    const { handover, jira } = setup();
+    const asked = await handover
+      .ask('judge', PROJECT, id('billing-retries'), 'nw:person:sam')
+      .catch((e: unknown) => e);
+    expect(plainError(asked).summary).toMatch(/Scan JUDGE first/);
+    // The one write reports its refusal as a result, as Rovo's CREATE action shows it.
+    const plan = await handover
+      .createPlan('judge', PROJECT, id('billing-retries'), 'nw:person:sam')
+      .catch((e: unknown) => ({ status: 'error' as const, error: plainError(e).summary }));
+    expect(plan).toMatchObject({
+      status: 'error',
+      error: expect.stringMatching(/Scan JUDGE first/),
+    });
+    expect(jira.created).toEqual([]);
+  });
+
+  it('a project someone has scanned opens on that scan; "View sample" still works', async () => {
+    const { service } = setup();
+    // Covered with a real scan in tests/visibility.test.ts; here: the sample switch alone.
+    expect(await service.results('judge', PROJECT, { sample: true })).toMatchObject({
+      source: 'sample',
+      hasScan: false,
+    });
+  });
+});

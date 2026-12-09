@@ -28,6 +28,9 @@ import {
 } from './inputs';
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** Where the sample lives: no real project has this id (src/app/sample.ts SAMPLE_KEY). */
+const SAMPLE_PROJECT = { id: 'northwind-payments', key: 'SAMPLE' };
+
 /** What an agent may repeat to a person: a plain summary, with details for support. */
 const plain = (err: unknown) => {
   const p = plainError(err);
@@ -116,13 +119,18 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
     const viewer = invoker(payload);
     const issue = await issueBasics(issueKey);
     const service = handover();
-    const unitId = await service.unitFor(viewer, issue.project, issueKey);
+    // Nobody has scanned this project yet: answer from the sample, and say so (Part C).
+    const sampleUnit = await service.sampleUnitIfUnscanned(viewer, issue.project);
+    const unitId = sampleUnit ?? (await service.unitFor(viewer, issue.project, issueKey));
     const view = await service.view(viewer, issue.project, unitId);
     const absent = parseAbsent(payload.absent);
     const candidates = (view.pick?.candidates ?? []).filter((c) => !isAbsent(c.name, absent));
     const cloudId = cloudIdOf(payload, context);
     return {
       issueKey,
+      ...(sampleUnit && {
+        sample: `Nobody has scanned ${issue.project.key} yet, so this answer is from Understudy’s sample team (Northwind Payments), not ${issueKey}. Open the Understudy page in ${issue.project.key} and scan to get answers about your own work.`,
+      }),
       item: view.item.title,
       ...(view.item.key !== issueKey && { partOf: `${view.item.key} ${view.item.title}` }),
       fragility: { F: view.item.F, K: view.item.K, knownBy: view.item.knowers },
@@ -209,13 +217,12 @@ export async function simulateAbsence(payload: ActionPayload, context: ActionCon
     if (key) project = await projectBasics(key);
     else {
       const scanned = await service.scannedProjects(viewer);
-      if (scanned.length !== 1)
+      if (scanned.length > 1)
         return {
-          error: scanned.length
-            ? 'You have scanned more than one project: give projectKey, for example PAY.'
-            : 'You have no Understudy scan yet: open the Understudy page in a Jira project and scan it.',
+          error: 'You have scanned more than one project: give projectKey, for example PAY.',
         };
-      project = await projectBasics(scanned[0] as string);
+      // No scan anywhere yet: the sample's absence, labelled as such (Part C).
+      project = scanned[0] ? await projectBasics(scanned[0]) : SAMPLE_PROJECT;
     }
     const view = await service.simulate(viewer, project, {
       people: parsePeople(payload.people),
@@ -223,14 +230,20 @@ export async function simulateAbsence(payload: ActionPayload, context: ActionCon
       to,
     });
     // The S7 live read, on the first stalled Jira item: proves the graph answers as the invoker.
-    const first = view.stalled.find((s) => s.key)?.key;
+    const first = view.sample ? undefined : view.stalled.find((s) => s.key)?.key;
     const cloudId = cloudIdOf(payload, context);
     return {
       ...absenceAnswer(view, project.key),
       liveCheck:
         cloudId && first
           ? await liveCheck(cloudId, (await issueBasics(first)).id)
-          : { graph: cloudId ? 'nothing stalls: no item to read' : 'no cloudId' },
+          : {
+              graph: view.sample
+                ? 'sample team: no live read'
+                : cloudId
+                  ? 'nothing stalls: no item to read'
+                  : 'no cloudId',
+            },
     };
   } catch (err) {
     return plain(err);

@@ -13,6 +13,8 @@ import { useEffect, useState } from 'react';
 import type { AbsenceRequest, AbsenceView, Defs } from '../../../src/app/contract';
 import { AskSomeoneElse } from './AskSomeoneElse';
 import { ErrorNote } from './ErrorNote';
+import Tooltip from '@atlaskit/tooltip';
+import { WRITES_OFF } from './Understudies';
 
 const invoke = makeInvoke<Defs>();
 
@@ -111,6 +113,11 @@ function StalledCard({
                 {u.reason}
               </Text>
             </Stack>
+            {sample && (
+              <Tooltip content={WRITES_OFF}>
+                <Button isDisabled>Ask to be backup</Button>
+              </Tooltip>
+            )}
             {!sample && !u.consent && (
               <Button isDisabled={busy} onClick={() => onAsk(s)}>
                 Ask to be backup
@@ -232,8 +239,9 @@ export function AbsenceSimulator() {
       {error !== null && <ErrorNote error={error} />}
       {asked && <SectionMessage appearance="success">{asked}</SectionMessage>}
       {view?.sample && (
-        <SectionMessage title="Sample data">
-          The bundled Northwind team. Scan your space to simulate your own team; asking is off here.
+        <SectionMessage appearance="discovery" title="Sample team: Northwind Payments">
+          Priya is out 15–31 December: see what stalls and who could cover. Change the people or
+          dates to try your own scenario. {WRITES_OFF}
         </SectionMessage>
       )}
       {view?.scan.degradedRun && (
