@@ -15,7 +15,7 @@ import type {
 } from '../../src/engine/graph';
 
 /** Collects a fixture; `touch` adds an edge, and a comment edge also gets its text. */
-class Org {
+export class Org {
   people: GraphPerson[] = [];
   teams: GraphTeam[] = [];
   spaces: GraphSpace[] = [];

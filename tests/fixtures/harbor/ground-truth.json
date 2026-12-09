@@ -1,0 +1,70 @@
+{
+  "org": "Harbor Logistics",
+  "writtenBefore": "Written from tests/fixtures/harbor/org.ts and the documented rules (docs/northwind.md R6/R7, src/engine/settings.ts thresholds, the PICK rules in docs/decisions.md D10) before the engine ever ran on Harbor. Committed on its own; never edited to match the output.",
+  "teams": [
+    { "key": "route", "teamId": "hb:team:route" },
+    { "key": "ware", "teamId": "hb:team:ware" }
+  ],
+  "high": {
+    "route": ["route-optimizer", "eta-predictions"],
+    "ware": ["pick-path", "cycle-counts", "label-printing"]
+  },
+  "highReasons": {
+    "route-optimizer": "Bao alone (K ≈ 1); goal-linked and due in 5 days: I ≈ 0.35 + 0.30 + scope ≈ 0.7",
+    "eta-predictions": "Elif alone; due in 10 days (within 14): I ≈ 0.30 + scope ≈ 0.35",
+    "pick-path": "Hamid alone; goal-linked and due in 7 days: I ≈ 0.7",
+    "cycle-counts": "Jonas alone; due in 4 days: I ≈ 0.35",
+    "label-printing": "Ivy alone, standalone task due in 2 days: I ≈ 0.30 (just above the 0.25 high line)"
+  },
+  "low": ["carrier-rates", "dock-scheduling-api"],
+  "lowReasons": {
+    "carrier-rates": "Carmen (creator) and Dev (assignee) share it: K ≈ 2, so F ≈ 0",
+    "dock-scheduling-api": "Greta alone, but due in 40 days and not goal-linked: I ≈ 0.02"
+  },
+  "notRanked": ["barcode-migration"],
+  "broadcasters": ["kai"],
+  "excludedBots": ["harbor-bot"],
+  "overCapacity": ["dev"],
+  "r6": { "route": 1, "ware": 1 },
+  "r6Reasons": {
+    "route": "Bao alone stalls the route optimizer (goal-linked, due in 5 days); Elif alone stalls ETA predictions",
+    "ware": "Hamid alone stalls pick-path; Jonas alone stalls cycle counts"
+  },
+  "r7": { "route": 2, "ware": 2 },
+  "r7Reasons": {
+    "route": "Weights: route optimizer 3, ETA 2, carrier rates 1, pages 1 each. Removing Bao and Elif orphans ≥ 5 of ≤ 8 (> 50%); one person orphans ≤ 3",
+    "ware": "Weights: pick-path 3, cycle counts 2, dock API 1, pages 1 each. Removing Hamid then Jonas orphans ≥ 5 of ≤ 8; one person orphans ≤ 3"
+  },
+  "backups": [
+    {
+      "team": "route",
+      "id": "route-optimizer",
+      "understudy": "carmen",
+      "reason": "Same team, edited a child and commented on it; Greta touched the related dock API more recently but is on another team (−0.25 same-team bonus missing)"
+    },
+    {
+      "team": "route",
+      "id": "eta-predictions",
+      "understudy": "bao",
+      "reason": "Same team, edited a child and commented; Dev edited its design page but is over the overload cap (17 open items ≥ 15)"
+    },
+    {
+      "team": "ware",
+      "id": "pick-path",
+      "understudy": "ivy",
+      "reason": "Edited two of its children and commented; Jonas is the most active warehouse person but never touched it"
+    },
+    {
+      "team": "ware",
+      "id": "cycle-counts",
+      "understudy": "greta",
+      "reason": "Edited its runbook and commented on a child"
+    },
+    {
+      "team": "ware",
+      "id": "label-printing",
+      "understudy": "hamid",
+      "reason": "Edited it once and commented on it"
+    }
+  ]
+}
