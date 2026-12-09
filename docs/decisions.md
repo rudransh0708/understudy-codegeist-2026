@@ -472,3 +472,26 @@ Same confirm and the same key `(issueKey, backupAccountId, date)`. The plan row 
 created issue key. A second attempt returns "already done" with a link to that issue. If the
 Jira write fails, the row says "Jira write failed · Retry", and a retry never creates a second
 item.
+
+## D11 — "Ask someone else", and what was deferred (Step 4)
+
+**Ask someone else (accepted 9 Dec).** PICK can't suggest a new hire: they have no graph
+history. A lead can now ask anyone a suggestion could have come from: the team's humans
+and those of teams sharing its spaces (the R2 pool). Current knowers and anyone out are never
+offered. The person is evaluated with PICK's own rules (closeness, team, workload, consent,
+the 30-day decline hold):
+
+- no linked or shared work and closeness < 0.2 → **"new to this work"**, shown in the
+  request, the plan and the Jira item, with a plan that starts with orientation (the brief
+  and the linked docs → shadow the knower on a child item → a reviewed child item → own one),
+  built from real items;
+- over the cap (R3) → allowed only after a second confirm naming the open items, and again
+  when the plan is created;
+- consent, the one write and its keys are unchanged. Rovo's `get_backup_for_item` takes an
+  optional `backup` name and answers with proximity in words, workload and "new to this
+  work", never a score.
+
+**Departure mode: deferred (9 Dec).** A planner for someone leaving for good (clusters of
+related work split between 1–3 recipients, risk before vs after, batch actions) was scoped as
+a Part H stretch, then deferred so Step 4 and the demo stay FIND → PICK → DRAFT. It is listed
+under "What's next" in the README.

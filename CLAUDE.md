@@ -126,6 +126,10 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
   label `understudy-plan-<hash>` searched before writing; outcome on the plan row; Retry by id.
 - Rovo: `simulate_absence` (GET), skill `understudy-absence-planning` (skills/), MCP exposes
   both read-only tools. Skill descriptions ≤ 255 chars (forge lint), names ≤ 55.
+- "Ask someone else" (D11): manual backups from the R2 pool, never knowers or people out;
+  "new to this work" (no linked/shared work, closeness < 0.2) → orientation-first plan; over
+  capacity needs `acceptOverCapacity` on ask and on createPlan. Departure mode is deferred
+  ("What's next" in the README); the pitch stays FIND → PICK → DRAFT.
 
 ## Key findings and decisions (Step 3)
 

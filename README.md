@@ -286,6 +286,9 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - `rovo:mcp` read-only tools: `get_backup_for_item`, `simulate_absence`
   - briefs cite the linked Confluence page; the plan becomes one Jira item (child task,
     sub-task or comment), idempotent, with Retry
+  - "Ask someone else": a lead can ask anyone in the team or a linked team (never a knower or
+    someone out), including a new hire the graph can't suggest; "new to this work" gets an
+    orientation-first plan; over capacity needs a second confirm
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 - [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -298,6 +301,19 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - End check: deploy, then paste `forge eligibility` output; must still be eligible
 
 Every step is held to the [quality bar](docs/quality-bar.md).
+
+### What's next (after Codegeist)
+
+Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
+
+- **Departure mode (a senior leaves, new hires take over).** "Priya is leaving from <date>,
+  hand her work to Sam, Omar and Mei." It would group everything she knows into coherent
+  areas (an item with its linked items and the docs that document it) and split them between
+  the recipients, balancing workload, importance and who already touched each area, with one
+  line of reasons per assignment. It would show knowledge at risk before and after the plans
+  are done, then send the requests, briefs and Jira tasks in batches, one confirm each.
+  It builds on PICK and "Ask someone else"; deferred on 9 Dec to keep Step 4 focused
+  ([D11](docs/decisions.md#d11--ask-someone-else-and-what-was-deferred-step-4)).
 
 ## Limitations
 
@@ -314,8 +330,6 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
   ([record](docs/spike-1c.md#open-issue-intermittent-not-permitted-to-query-this-organization)).
   If it happens again, the scan still finishes: each failed call falls back to REST where
   REST has the data, and the page shows the fallbacks with their request ids (D3).
-- **Page comments are missing until Step 4.** They need a Confluence scope that comes with
-  the Step 4 major upgrade. Until then, the page says they are unavailable.
 - **The Teamwork Graph can't be called from background jobs** (queue consumers or scheduled
   triggers: 401 `AUTH_TYPE_UNAVAILABLE`). Graph scans run only when a user triggers them, and
   scheduled refreshes use REST (S2, S3, D1).
