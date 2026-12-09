@@ -514,3 +514,66 @@ the 30-day decline hold):
 related work split between 1–3 recipients, risk before vs after, batch actions) was scoped as
 a Part H stretch, then deferred so Step 4 and the demo stay FIND → PICK → DRAFT. It is listed
 under "What's next" in the README.
+
+## D12 — Large projects: listing that fits one call (Step 5, 9 Dec)
+
+**Problem.** A judge's project can have thousands of work items and dozens of people. The
+scan's first call (discovery) must finish within one invocation (D1: ≤ 90 requests,
+≤ 20 s), yet graph listing pages 25 items per request and the pages step asked the graph
+once per person.
+
+**Decision.**
+
+- Discovery pages the graph's work-item listing at most **12 times (300 items)**. Past that,
+  the space's items are listed with Jira REST, 100 per request, as a **logged fallback**
+  ("large space: more than 300 work items…"), so the source mix stays honest (D3).
+- The REST listing is all live work plus done work updated in the last **180 days**: an edge
+  that old keeps ~2% of its weight (τ = 45 days), so older done work changes nothing.
+- With **more than 15 team members**, pages are listed per Confluence space (250 per
+  request) instead of one graph query per person; their bodies (for "documents" links) are
+  read later, in the chunked phase 2. Also a logged fallback.
+- If discovery still can't fit, the scan stops with a plain "This space has more work than
+  the scan could list in one step" instead of a stack trace.
+
+**Measured (simulated at 300 ms per call, not on a real site):** a generated project with
+2,380 work items, 60 people and 120 pages finishes. Discovery takes ~20 s simulated, then
+117 batches make 4,881 requests in total. A measured real-site number comes in Step 5 Part D.
+
+## D13 — One project scan, filtered for each viewer (Step 5, 9 Dec)
+
+**Problem.** Scans were stored per viewer (D1): the graph runs as the user, so a scan holds
+what its author can see. That left every other viewer of the project on the sample until
+they scanned themselves. Showing the author's scan to everyone would leak titles, people and
+fragility of items some viewers can't open.
+
+**Decision (accepted 9 Dec).** Once anyone has scanned a project, everyone who opens it sees
+the newest scan, **filtered to what they can open**:
+
+- A viewer's **own** scan is shown as it is. Otherwise the newest scan by anyone, filtered.
+  Otherwise (nobody has scanned yet) the Northwind **sample**, the default only then. "View
+  sample" switches at any time, with a banner while it's shown.
+- What they can open is asked **as the viewer**, with scopes we already have: Jira search
+  `project = <id>` returning ids only (an `id in (…)` clause fails outright on an
+  invisible id), and Confluence `GET /wiki/api/v2/pages?id=…` (only viewable pages are
+  returned). Rate limits and outages throw: a failed check never unlocks anything and is
+  never cached. Answers are cached per viewer and scan for **10 minutes**.
+- **Hidden** items and pages: their rows are removed and counted ("includes N items you
+  can't open"). A page the viewer can open keeps its row even if the epic it documents is
+  hidden. Hidden titles and keys are scrubbed from every string the viewer gets: reasons,
+  team sentences, a person's linked work, the absence simulator, Rovo answers.
+- **Visible** rows keep their numbers (F, K, people, R6/R7 are as computed). A row that leans
+  on hidden work (a child, a linked item, a documenting page) says "based on N items you
+  can't open", with no title, key or text.
+- **Briefs.** A stored brief is shown only if the viewer can open every source it could have
+  read (the unit's items and the plan's docs); otherwise "A brief exists, but it is only shown
+  to people who can open all of its sources". A brief drafted from a colleague's scan reads
+  only what the viewer can open. Jira comments restricted to a role or group count as a
+  signal but their text is never kept, so no brief can quote them.
+- People's names are not filtered (they are in the directory), but a hidden item never shows
+  through a person's "knows" or "linked work" list.
+- Writes (ask, plan) work from a colleague's scan for items the viewer can open; a hidden
+  item is refused in plain words.
+
+**Why not the alternatives.** Keeping scans private (D1 as it was) made every second viewer
+rescan; showing the scan unfiltered breaks the no-leak rule. Jira's bulk permission check
+needs `read:permission:jira`, a new scope (and a second major upgrade), so it was not used.
