@@ -59,34 +59,11 @@ modules:
       dynamicProperties:
         function: understudy-byline-props
 
-  # The Step 1 spike page (UI Kit), kept reachable for the graph recheck. The docs allow one
-  # jira:globalPage per app, so it replaced the finished S5 Custom UI spike page (D6).
-  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-global-page/
-  jira:globalPage:
-    - key: understudy-spike-page
-      resource: spike-ui
-      render: native
-      resolver:
-        function: spike-resolver
-      title: Understudy (spike)
-
-  # S2: async queue. https://developer.atlassian.com/platform/forge/manifest-reference/modules/consumer/
-  consumer:
-    - key: spike-async-consumer
-      queue: spike-async
-      function: spike-consumer
-
-  # S3: fired on fiveMinute (spike-1c.md); now weekly, the D1 REST-refresh cadence.
-  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/
-  scheduledTrigger:
-    - key: spike-heartbeat
-      function: spike-heartbeat-fn
-      interval: week
-
-  # S6: lifecycle events. https://developer.atlassian.com/platform/forge/events-reference/life-cycle/
+  # Install and upgrade bring the SQL schema up to date (D7) and clear old spike records.
+  # https://developer.atlassian.com/platform/forge/events-reference/life-cycle/
   trigger:
-    - key: spike-lifecycle
-      function: spike-lifecycle-fn
+    - key: understudy-lifecycle
+      function: understudy-lifecycle-fn
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
@@ -234,17 +211,8 @@ modules:
   function:
     - key: understudy-resolver
       handler: app/resolver.handler
-    - key: spike-resolver
-      handler: spike/resolver.handler
-    # timeoutSeconds applies to consumers and scheduled triggers (max 900).
-    - key: spike-consumer
-      handler: spike/async.consumer
-      timeoutSeconds: 120
-    - key: spike-heartbeat-fn
-      handler: spike/heartbeat.handler
-      timeoutSeconds: 60
-    - key: spike-lifecycle-fn
-      handler: spike/lifecycle.handler
+    - key: understudy-lifecycle-fn
+      handler: app/lifecycle.handler
     - key: understudy-rovo-get
       handler: actions/rovo.getBackupForItem
     - key: understudy-rovo-plan
@@ -255,13 +223,11 @@ modules:
       handler: app/byline.properties
 
 resources:
-  - key: spike-ui
-    path: src/spike/frontend.tsx
   - key: main-ui
     path: static/ui/build
 
 permissions:
-  # Teamwork Graph per-object scopes, only for the object types the spike's curated queries
+  # Teamwork Graph per-object scopes, only for the object types our curated queries
   # start from or return. https://developer.atlassian.com/platform/teamwork-graph/scopes/
   # Installing an app with read:graph scopes needs an organization admin.
   scopes:
@@ -275,7 +241,7 @@ permissions:
     - read:graph:project:jira
     - read:graph:page:confluence
     - read:graph:space:confluence
-    # KVS (S2/S3/S4/S6 spike records). https://developer.atlassian.com/platform/forge/storage-reference/kvs/
+    # KVS (scan state, schema version, the last graph health check). https://developer.atlassian.com/platform/forge/storage-reference/kvs/
     - storage:app
     # S7/S10: GET issue (fields, comments) and GET myself, as the user. Classic scopes, as the
     # forge MCP get-api-required-scopes tool recommends over the Beta granular ones.

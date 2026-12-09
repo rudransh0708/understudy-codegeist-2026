@@ -1,5 +1,4 @@
-// The app's one migration runner for Forge SQL (the docs say to use a single runner), for the
-// spike tables and the product tables. Idempotent DDL. Run once per schema version (D5).
+// The app's one migration runner for Forge SQL (the docs say to use a single runner). Idempotent DDL. Run once per schema version (D5).
 // https://developer.atlassian.com/platform/forge/storage-reference/sql-api-schema/
 import { kvs } from '@forge/kvs';
 import { migrationRunner } from '@forge/sql';
@@ -118,12 +117,15 @@ const runner = migrationRunner
   body MEDIUMTEXT NOT NULL,
   created_at VARCHAR(32) NOT NULL
 )`,
-  );
+  )
+  // Step 5: the Step 1 spike tables are gone with the spike page (idempotent, per the docs).
+  .enqueue('v011_drop_spike_scan', 'DROP TABLE IF EXISTS spike_scan')
+  .enqueue('v012_drop_spike_plans', 'DROP TABLE IF EXISTS spike_plans');
 
 export const runMigrations = () => runner.run();
 
 /** Bump when a migration is added, so `ensureSchema` runs the runner again. */
-export const SCHEMA_VERSION = 'v010';
+export const SCHEMA_VERSION = 'v012';
 const SCHEMA_KEY = 'sql:schema';
 let ensured: Promise<void> | undefined;
 

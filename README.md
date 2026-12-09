@@ -388,10 +388,9 @@ Northwind sample team until you press **Scan**. The scan then reads that space's
 in batches with a progress bar, and caches the result for you alone. **Rescan changes**
 refetches only what changed.
 
-The Step 1 spike is the Jira global page **Understudy (spike)** (Apps in the top bar). Its
-**Northwind check** button compares Teamwork Graph answers with the ground truth (expected vs
-found, PASS/FAIL, copyable Markdown); on the global page it checks both PAY and NWPLAT. Below it
-is the curated-query spike.
+The Step 1 spike page and its modules were removed in Step 5 (the spike results stay in
+`docs/`). Graph health is visible on every scan (graph share, fallbacks with request ids) and
+in the Rovo agent's answers.
 
 ## Development
 
@@ -409,7 +408,6 @@ is the curated-query spike.
 | `npm run deploy` / `npm run tunnel`  | `forge deploy` / `forge tunnel`                                             |
 | `npm run truth:build`                | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`              |
 | `npm run fixture:build`              | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)            |
-| `npm run check:build`                | Regenerate the spike's Northwind expected values (needs `seed/.state.json`) |
 | `npm run seed [-- --dry-run]`        | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`) |
 | `npm run seed:verify`                | Read Northwind back and check it against the spec; exits 1 on failure       |
 | `npm run seed:refresh-dates`         | Move seeded due dates so they are relative to today again                   |
@@ -428,7 +426,6 @@ src/adapters/     GraphSource adapters: Teamwork Graph, REST, fixture
 src/app/          Understudy page backend (resolvers, sample mode)
 src/scan/         chunked scan job
 src/storage/      SQL migrations, scan store (SQL + KVS)
-src/spike/        Step 1 spike page
 static/ui/        Understudy page (Custom UI)
 static/ui/        Custom UI (later)
 seed/             Northwind spec, ground truth, seed/verify/reset CLI, MANUAL_STEPS.md

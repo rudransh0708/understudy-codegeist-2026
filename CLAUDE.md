@@ -94,7 +94,6 @@ src/engine/       graph sources, scoring, bus factor, PageRank
 src/actions/      Rovo / MCP action handlers
 src/scan/         scheduled scan + async consumers
 src/llm/          retrieval, brief generation, citation check
-src/spike/        throwaway spike code for Step 1
 static/ui/        Custom UI (React) — later
 seed/             local seed + reset scripts
 tests/            vitest tests + fixtures

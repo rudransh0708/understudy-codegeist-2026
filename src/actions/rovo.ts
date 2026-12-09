@@ -48,8 +48,10 @@ const describe = (c: Candidate) => ({
   consent: c.consent ?? 'not asked',
 });
 
+export const HEALTH_KEY = 'health:graph';
+
 /**
- * S7 retest: one live curated query as the invoker. Evidence goes to KVS with the request ids
+ * Internal health check (from the S7 spike): one live curated query as the invoker. Evidence goes to KVS with the request ids
  * of any failure, never tokens or comment text.
  */
 async function liveCheck(cloudId: string, issueId: string) {
@@ -69,12 +71,8 @@ async function liveCheck(cloudId: string, issueId: string) {
     requestIds: failed,
     ms: Date.now() - started,
   };
-  await kvs
-    .set(`rovo:s7:${new Date().toISOString().replace(/[^0-9]/g, '')}`, {
-      at: new Date().toISOString(),
-      ...out,
-    })
-    .catch(() => undefined);
+  // One record, the last check, for support: never a growing log.
+  await kvs.set(HEALTH_KEY, { at: new Date().toISOString(), ...out }).catch(() => undefined);
   return out;
 }
 

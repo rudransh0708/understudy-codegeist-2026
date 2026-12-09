@@ -23,15 +23,19 @@ checked against the Forge docs when they are built.
 - Errors name missing variables, never their values. HTTP error bodies are redacted (emails
   removed) before printing.
 - `seed/.state.json` is the scripts' local record of ids they created. It holds issue keys and
-  ids, page ids and project ids, but no accounts or tokens. It is gitignored. The spike's
-  generated expected values (`src/spike/northwind-expected.ts`) contain only those ids plus the
-  fictional seed names.
+  ids, page ids and project ids, but no accounts or tokens. It is gitignored.
 - `npm run reset` deletes only content carrying the `understudy-seed` label inside the
   Northwind spaces. It refuses to run without `--yes`.
 
 ## The app: reads as the user, nothing leaves Atlassian
 
-**What it reads (today: the spike page)**
+**Step 5: the spike is gone.** The spike page, queue, weekly heartbeat and their code were
+removed. On install or upgrade the app drops the `spike_scan` and `spike_plans` tables
+(migrations v011, v012) and deletes every KVS key under `spike:` and the old per-call health
+log `rovo:s7:`; the Rovo health check now keeps one record, `health:graph` (its last result:
+graph ok or failed, request ids, duration). The sections below record what each step added.
+
+**What it reads (from Step 1)**
 
 - Teamwork Graph curated queries, called with `api.asUser().requestTeamworkGraph`. The Teamwork
   Graph is available to apps **as the user only**
