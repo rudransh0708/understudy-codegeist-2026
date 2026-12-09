@@ -9,6 +9,7 @@
 import type { Consent, ConsentState } from './pick';
 import type { Edge, Snapshot } from './types';
 import { countSources } from './types';
+import { buildScope, planDocs } from './scope';
 
 export const REQUEST_DAYS = 14;
 
@@ -34,26 +35,30 @@ export function canMove(from: ConsentState | null, to: ConsentState): boolean {
   return TRANSITIONS[from ?? 'none'].includes(to);
 }
 
-/** Consent edges for the scan: one per pledged or trained backup, dated when it happened. */
-export function consentEdges(consents: readonly Consent[]): Edge[] {
-  return consents.flatMap((c): Edge[] =>
-    c.state === 'pledged' || c.state === 'trained'
-      ? [
-          {
-            type: c.state,
-            personId: c.personId,
-            targetId: c.unitId,
-            at: c.at.slice(0, 10),
-            source: 'consent',
-          },
-        ]
-      : [],
-  );
+/**
+ * Consent edges for the scan: one per pledged or trained backup, dated when it happened, on the
+ * unit and on the pages its plan has them read (D10: the plan covers its linked docs, so a
+ * trained backup knows them too; otherwise a doc folded into the row would keep its F).
+ */
+export function consentEdges(consents: readonly Consent[], s?: Snapshot): Edge[] {
+  const units = s ? new Map(buildScope(s).allUnits.map((u) => [u.id, u])) : null;
+  return consents.flatMap((c): Edge[] => {
+    if (c.state !== 'pledged' && c.state !== 'trained') return [];
+    const unit = units?.get(c.unitId);
+    const targets = [c.unitId, ...(s && unit ? planDocs(s, unit).map((p) => p.id) : [])];
+    return targets.map((targetId) => ({
+      type: c.state as 'pledged' | 'trained',
+      personId: c.personId,
+      targetId,
+      at: c.at.slice(0, 10),
+      source: 'consent' as const,
+    }));
+  });
 }
 
 /** The snapshot with consent edges added; source counts include them under `consent`. */
 export function withConsent(s: Snapshot, consents: readonly Consent[]): Snapshot {
-  const added = consentEdges(consents);
+  const added = consentEdges(consents, s);
   if (!added.length) return s;
   const edges = [...s.edges, ...added];
   return { ...s, edges, meta: { ...s.meta, sourceCounts: countSources(edges) } };

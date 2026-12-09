@@ -86,6 +86,9 @@ const FragilityChip = ({ label }: { label: PickView['item']['label'] }) => (
   </Lozenge>
 );
 
+/** Whether two scores differ as shown (two decimals). */
+const changed = (a: number, b: number) => a.toFixed(2) !== b.toFixed(2);
+
 /** Fragility before → after, when a rescan changed it (e.g. after a pledge). */
 function BeforeAfter({ item }: { item: PickView['item'] }) {
   return (
@@ -93,9 +96,23 @@ function BeforeAfter({ item }: { item: PickView['item'] }) {
       <FragilityChip label={item.label} />
       {item.before ? (
         <Text>
-          F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text> · K{' '}
-          {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text> (since the
-          scan of {item.before.scoredOn})
+          {/* A value that didn't change is shown once, without "→". */}
+          {changed(item.before.F, item.F) ? (
+            <>
+              F {item.before.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text>
+            </>
+          ) : (
+            <>F {item.F.toFixed(2)}</>
+          )}{' '}
+          ·{' '}
+          {changed(item.before.K, item.K) ? (
+            <>
+              K {item.before.K.toFixed(2)} → <Text weight="bold">{item.K.toFixed(2)}</Text>
+            </>
+          ) : (
+            <>K {item.K.toFixed(2)}</>
+          )}{' '}
+          (since the scan of {item.before.scoredOn})
         </Text>
       ) : (
         <Text>

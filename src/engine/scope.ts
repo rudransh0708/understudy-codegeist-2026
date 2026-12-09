@@ -222,3 +222,12 @@ export function buildScope(s: Snapshot): Scope {
     excludedEdges,
   };
 }
+
+/**
+ * The pages a backup reads for a unit: those documenting one of its items, at most two (the
+ * plan's "Read …" steps). Consent on the unit covers them too (D10).
+ */
+export function planDocs(s: Snapshot, unit: Pick<Unit, 'kind' | 'itemIds'>): Page[] {
+  if (unit.kind === 'page') return [];
+  return s.pages.filter((x) => x.documents.some((d) => unit.itemIds.includes(d))).slice(0, 2);
+}

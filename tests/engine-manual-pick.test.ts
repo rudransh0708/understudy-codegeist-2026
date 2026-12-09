@@ -112,4 +112,26 @@ describe('manual backup ("Ask someone else")', () => {
     const lena = evaluateBackup(snap, BILLING, knowers, p('lena'), opts);
     expect(lena.newToWork).toBe(true);
   });
+
+  it('one source of open items: the scan’s site-wide workload, for suggested and hand-picked', () => {
+    // Live, the panel said Mei has 6 open items and Rovo said 0: the manual path had ignored
+    // the scan's site-wide count. Both read snapshot.workload now.
+    const withLoad: Snapshot = { ...snap, workload: { [p('mei')]: 6 } };
+    const suggested = pickUnderstudies(withLoad, BILLING, knowers, opts).candidates;
+    const mei = evaluateBackup(withLoad, BILLING, knowers, p('mei'), opts);
+    expect(mei.open).toBe(6);
+    const listed = suggested.find((c) => c.id === p('mei'));
+    if (listed) expect(listed.open).toBe(mei.open);
+  });
+
+  it('one "new to this work" rule: suggested and hand-picked agree for everyone', () => {
+    const suggested = pickUnderstudies(snap, BILLING, knowers, opts).candidates;
+    for (const c of suggested) {
+      const manual = evaluateBackup(snap, BILLING, knowers, c.id, opts);
+      expect(Boolean(manual.newToWork), c.name).toBe(Boolean(c.newToWork));
+      // New to this work ⇔ no linked item and no work shared with a knower.
+      expect(Boolean(c.newToWork), c.name).toBe(!c.linkedItems.length && !c.sharedWith);
+      expect(c.reason).not.toMatch(/no shared or linked work/);
+    }
+  });
 });

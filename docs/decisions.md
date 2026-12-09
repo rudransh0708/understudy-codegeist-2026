@@ -438,6 +438,14 @@ team · 7 open items".
 - A pledge adds a consent edge of weight **0.5** on the item; training adds **1.0**. Both count
   toward K on the next scan, so a backup visibly lowers F. A pledge alone never makes a knower
   (R6 stays honest); training can.
+- **The same edge goes on the docs the plan has them read (9 Dec, Step 4).** The plan's
+  "Read '<doc>'" steps cover up to two pages documenting the item, the ones folded into its
+  row, so the pledge or training edge goes on those pages too. Without it, live on 9 Dec,
+  Sam's completed plan lowered PAY-1's own F (0.77 → 0.56) but the row stayed at 0.77,
+  because the folded design doc was still Priya-only: the handover looked like it changed
+  nothing. The rejected alternative, a separate "I read the doc" confirmation, would add a
+  second consent step for what the plan already asks. On the fixture, Sam trained takes the
+  row from 0.85 to 0.69.
 - Consent edges carry source `consent` (D3 note).
 
 **Learn-by-doing plan.** 3–5 steps built only from the graph: pair on the next open child
@@ -481,8 +489,9 @@ and those of teams sharing its spaces (the R2 pool). Current knowers and anyone 
 offered. The person is evaluated with PICK's own rules (closeness, team, workload, consent,
 the 30-day decline hold):
 
-- no linked or shared work and closeness < 0.2 → **"new to this work"**, shown in the
-  request, the plan and the Jira item, with a plan that starts with orientation (the brief
+- no linked item and no work shared with a knower → **"new to this work"**, one rule for
+  suggested and hand-picked people alike (after the 9 Dec live check found suggested people
+  without the chip), shown in the request, the plan and the Jira item, with a plan that starts with orientation (the brief
   and the linked docs → shadow the knower on a child item → a reviewed child item → own one),
   built from real items;
 - over the cap (R3) → allowed only after a second confirm naming the open items, and again
@@ -490,6 +499,8 @@ the 30-day decline hold):
 - consent, the one write and its keys are unchanged. Rovo's `get_backup_for_item` takes an
   optional `backup` name and answers with proximity in words, workload and "new to this
   work", never a score.
+- open items come from one source, the scan's site-wide workload, for every surface (the
+  9 Dec live check found 6 in the panel and 0 in Rovo for the same person).
 
 **Departure mode: deferred (9 Dec).** A planner for someone leaving for good (clusters of
 related work split between 1–3 recipients, risk before vs after, batch actions) was scoped as

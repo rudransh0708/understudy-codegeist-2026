@@ -129,7 +129,7 @@ const row = (s: ItemScore, open: (id: string) => void) => ({
             </Lozenge>
             <Text>{s.F.toFixed(2)}</Text>
           </Inline>
-          {s.before && (
+          {s.before && s.before.F.toFixed(2) !== s.F.toFixed(2) && (
             <Text size="small" color="color.text.subtle">
               was {s.before.F.toFixed(2)}
             </Text>

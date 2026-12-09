@@ -122,9 +122,10 @@ qualifies, the page says "No safe backup" and why. Details: [decision D10](docs/
 **Ask someone else.** New hires have no graph history, so PageRank can't suggest them. A lead
 can pick anyone in the team (or a team sharing its spaces) except the knowers and anyone out,
 from the item panel, the issue panel or a simulator card. The person is evaluated by the same
-rules: someone with no linked or shared work and little proximity is labelled "new to this
-work" and gets a longer plan that starts with orientation (the brief and linked docs → shadow
-the knower → a reviewed child item → own one), still built from real items. Someone over the
+rules: someone with no linked item and no work shared with a knower is labelled "new to this
+work", the same rule as for suggested people. They get a longer plan that starts with
+orientation (the brief and linked docs → shadow the knower → a reviewed child item → own
+one), still built from real items. Open items come from the same scan-wide count everywhere. Someone over the
 cap can be asked only after a second confirm that says how many open items they have. Consent
 is unchanged. In Rovo, `get_backup_for_item` takes a `backup` name ("Could Mei cover PAY-1?")
 and answers with proximity in words, open items and "new to this work".
@@ -137,8 +138,9 @@ answered with their own signed-in account; no one else can answer it).
 
 - `requested` → `pledged` or `declined`; an unanswered request expires after 14 days.
 - `pledged` → `trained` (the plan is done) or `declined` (stepping back).
-- A pledge adds a knowledge edge of 0.5 on the next scan, training 1.0. Both raise K and lower F,
-  shown as "F before → after", but a pledge alone never makes someone a knower.
+- A pledge adds a knowledge edge of 0.5 on the next scan, training 1.0, on the item and on the
+  docs the plan has them read. Both raise K and lower F, shown as "F before → after", but a
+  pledge alone never makes someone a knower.
 - A decline hides the person for that item for 30 days.
 - Consent edges are counted on their own line ("from backups' consent") and kept out of the
   graph share (D3). Every change is stored with who made it and when.

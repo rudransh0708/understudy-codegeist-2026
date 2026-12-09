@@ -18,7 +18,7 @@
 // a declined candidate is suppressed for that unit for 30 days.
 import { ageDays, baseWeight, findBroadcasters } from './knowledge';
 import { list } from './reasons';
-import { buildScope, type Scope, type Unit } from './scope';
+import { buildScope, planDocs, type Scope, type Unit } from './scope';
 import type { EngineSettings } from './settings';
 import type { Edge, Snapshot } from './types';
 
@@ -57,9 +57,6 @@ export interface Candidate {
   /** No linked or shared work and little graph proximity: gets the longer orientation plan. */
   newToWork?: boolean;
 }
-
-/** Below this closeness, with no linked or shared work, a person is "new to this work". */
-export const NEW_TO_WORK_CLOSENESS = 0.2;
 
 export interface UnderstudyPick {
   unitId: string;
@@ -205,7 +202,13 @@ function pickContext(
   );
   const nameOf = (id: string) => names.get(id) ?? id;
   const covered = [...new Set([...knowerIds, ...(opts.out ?? [])])];
-  const workload = { ...snapshotWorkload(snapshot), ...(opts.workload ?? {}) };
+  // One source of open items for every path (suggested, hand-picked, Rovo, simulator): the
+  // scan's site-wide count, falling back to the team's own assignments.
+  const workload = {
+    ...snapshotWorkload(snapshot),
+    ...(snapshot.workload ?? {}),
+    ...(opts.workload ?? {}),
+  };
   const broadcasters = findBroadcasters(scope, settings);
   const doers = doersOf(snapshot, scope);
   const consentOf = new Map(
@@ -240,9 +243,20 @@ function pickContext(
       open >= settings.overloadCap ? 'over capacity' : declined ? 'declined' : 'eligible';
     const linkedItems = ctx.linkedTitles(p.id);
     const sharedWith = ctx.sharedWith(p.id, covered, nameOf);
-    const newToWork = !linkedItems.length && !sharedWith && closeness < NEW_TO_WORK_CLOSENESS;
+    // One rule for every surface (suggested, hand-picked, Rovo): no linked item and no work
+    // shared with a knower → "new to this work", whatever their graph closeness.
+    const newToWork = !linkedItems.length && !sharedWith;
     const reasons = candidateReasons(
-      { linkedItems, sharedWith, sameTeam, open, status, unit, newToWork },
+      {
+        linkedItems,
+        sharedWith,
+        sameTeam,
+        open,
+        status,
+        unit,
+        newToWork,
+        nearest: closeness >= 0.5,
+      },
       settings,
     );
     return {
@@ -353,6 +367,8 @@ function candidateReasons(
     status: CandidateStatus;
     unit: Unit;
     newToWork?: boolean;
+    /** High graph closeness (PageRank) without direct work: said, so the pick is explained. */
+    nearest?: boolean;
   },
   settings: EngineSettings,
 ): string[] {
@@ -371,8 +387,7 @@ function candidateReasons(
         : `co-worked with ${c.sharedWith.knower} on ${m} items`,
     );
   }
-  if (!n && !c.sharedWith && !c.newToWork)
-    parts.push('no shared or linked work; nearest in the team’s work graph');
+  if (c.newToWork && c.nearest) parts.push('nearest in the team’s work graph');
   if (c.sameTeam) parts.push('same team');
   parts.push(`${c.open} open ${c.open === 1 ? 'item' : 'items'}`);
   if (c.status === 'over capacity')
@@ -482,9 +497,7 @@ export function learnByDoing(
         Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
         a.title.localeCompare(b.title),
     );
-  const docs = s.pages
-    .filter((x) => x.documents.some((d) => unit.itemIds.includes(d)))
-    .map((x) => `'${x.title}'`);
+  const docs = planDocs(s, unit).map((x) => `'${x.title}'`);
   if (backup.newToWork) {
     // Someone new: orientation, then shadow, then a reviewed item, then ownership.
     const [first, second, third] = openChildren;
@@ -528,7 +541,7 @@ export function learnByDoing(
     const pair = who && covered.includes(who) ? nameOf(who) : mentor;
     steps.push(`Pair with ${pair} on ${label(first.id)} (child of ${label(first.parentId ?? '')})`);
   }
-  if (unit.kind !== 'page') for (const d of docs.slice(0, 2)) steps.push(`Read ${d}`);
+  if (unit.kind !== 'page') for (const d of docs) steps.push(`Read ${d}`);
   if (backup.linkedItems[0])
     steps.push(`Walk through how ${backup.linkedItems[0]} connects to ${unitLabel} with ${mentor}`);
   const scopeIds = new Set([...unit.itemIds, ...workIds]);

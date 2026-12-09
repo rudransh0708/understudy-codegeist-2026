@@ -44,6 +44,7 @@ const describe = (c: Candidate) => ({
   reason: c.reason,
   openItems: c.open,
   status: c.status,
+  newToWork: Boolean(c.newToWork),
   consent: c.consent ?? 'not asked',
 });
 

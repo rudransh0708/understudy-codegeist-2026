@@ -163,8 +163,48 @@ describe('PICK on Northwind', async () => {
       const snap = withConsent(pay, [
         { unitId: unit('billing-retries'), personId: id('sam'), state: 'pledged', at: NOW },
       ]);
-      expect(snap.meta.sourceCounts.consent).toBe(1);
+      // The item and the design doc the plan has Sam read.
+      expect(snap.meta.sourceCounts.consent).toBe(2);
       expect(snap.meta.sourceCounts.fixture).toBe(pay.meta.sourceCounts.fixture);
+    });
+
+    it('a trained backup knows the docs the plan had them read: the row F drops (D10)', () => {
+      const rowOf = (r: TeamReport) => allScores(r).find((x) => x.id === unit('billing-retries'));
+      const before = rowOf(analyzeTeam(pay));
+      const added = consentEdges(
+        [{ unitId: unit('billing-retries'), personId: id('sam'), state: 'trained', at: NOW }],
+        pay,
+      );
+      expect(added.map((e) => [e.type, e.targetId])).toEqual([
+        ['trained', unit('billing-retries')],
+        ['trained', unit('retry-backoff-design')],
+      ]);
+      const after = rowOf(
+        analyzeTeam(
+          withConsent(pay, [
+            { unitId: unit('billing-retries'), personId: id('sam'), state: 'trained', at: NOW },
+          ]),
+        ),
+      );
+      // The folded Priya-only design doc no longer holds the row up: its F drops, and the row
+      // is the larger of the item's and its docs' F (live on 9 Dec the doc set the row's F).
+      const docF = (r: typeof before) => r?.docs.find((d) => d.title === 'Retry backoff design')?.F;
+      expect(docF(after)).toBeLessThan((docF(before) ?? 0) / 2);
+      expect(after?.F).toBe(Math.max(after?.ownF ?? 0, ...(after?.docs ?? []).map((d) => d.F)));
+      expect(after?.F).toBeLessThan(before?.F ?? 0);
+      expect(after?.docs[0]?.knowers.map((k) => k.name).sort()).toContain('Sam');
+      // A pledge (0.5) covers the doc too, with less weight than training.
+      const pledged = rowOf(
+        analyzeTeam(
+          withConsent(pay, [
+            { unitId: unit('billing-retries'), personId: id('sam'), state: 'pledged', at: NOW },
+          ]),
+        ),
+      );
+      expect(pledged?.F).toBeGreaterThanOrEqual(after?.F ?? 0);
+      process.stderr.write(
+        `ROWF ${before?.F} ${before?.ownF} -> pledged ${pledged?.F} trained ${after?.F} own ${after?.ownF}\n`,
+      );
     });
   });
 });

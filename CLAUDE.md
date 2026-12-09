@@ -115,6 +115,8 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 
 ## Key findings and decisions (Step 4)
 
+- Consent edges (pledged 0.5 / trained 1.0) also go on the ≤ 2 docs the plan has the backup
+  read (`planDocs`), so a folded doc no longer pins the row's F after training (D10, 9 Dec).
 - v6.0.0 is the one major upgrade (`read:page:confluence`, `read:comment:confluence`,
   `write:jira-work`); live 8 Dec: eligible, graph 3/3, Northwind 18/18. Page comments make Lena
   a broadcaster, as the ground truth says (recorded in data-handling).
@@ -127,7 +129,8 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 - Rovo: `simulate_absence` (GET), skill `understudy-absence-planning` (skills/), MCP exposes
   both read-only tools. Skill descriptions ≤ 255 chars (forge lint), names ≤ 55.
 - "Ask someone else" (D11): manual backups from the R2 pool, never knowers or people out;
-  "new to this work" (no linked/shared work, closeness < 0.2) → orientation-first plan; over
+  "new to this work" (no linked item, no work shared with a knower; one rule everywhere) →
+  orientation-first plan; open items always from the scan's site-wide workload; over
   capacity needs `acceptOverCapacity` on ask and on createPlan. Departure mode is deferred
   ("What's next" in the README); the pitch stays FIND → PICK → DRAFT.
 
