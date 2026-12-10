@@ -60,22 +60,24 @@ hardcoded demo path."
 | Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
 | Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
 | Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
-| Tests                                                                                                                                  | 325 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Tests                                                                                                                                  | 333 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
 | Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design
 
 "A complete, coherent product experience, not just a technical proof of concept."
 
-| Claim                                                                             | Evidence                                                | Video | Shot | Status |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------- | ----- | ---- | ------ |
-| The first 60 seconds explain themselves: welcome strip, Find → Pick → Draft links | Understudy page; [usability-test.md](usability-test.md) | 0:20  | S1   | ✅     |
-| Sample mode on first open, one click to and from your own scan                    | `tests/sample-mode.test.ts`, `tests/visibility.test.ts` | 3:30  | S8   | ✅     |
-| Plain words; no codes or maths on screen, even for old stored scans               | `tests/no-maths-in-ui.test.ts`                          | all   | S1   | ✅     |
-| Every error, empty and loading state says what happened and what to do            | `ErrorNote`, skeleton, readiness notes; golden matrix   | —     | —    | ✅     |
-| The same tabs for every viewer; the backup's requests come first when waiting     | `static/ui/src/App.tsx` (10 Dec fix)                    | 1:35  | S4   | ✅     |
-| One look on every surface: project page, issue panel, byline, Rovo                | screenshots                                             | 3:05  | S7   | ⬜     |
-| Usability sessions with 2–3 people                                                | [usability-test.md](usability-test.md)                  | —     | —    | 🟡     |
+| Claim                                                                                                                      | Evidence                                                                                                         | Video | Shot | Status |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----- | ---- | ------ |
+| The first 60 seconds explain themselves: welcome strip, Find → Pick → Draft links                                          | Understudy page; [usability-test.md](usability-test.md)                                                          | 0:20  | S1   | ✅     |
+| Sample mode on first open, one click to and from your own scan                                                             | `tests/sample-mode.test.ts`, `tests/visibility.test.ts`                                                          | 3:30  | S8   | ✅     |
+| Plain words; no codes or maths on screen, even for old stored scans                                                        | `tests/no-maths-in-ui.test.ts`                                                                                   | all   | S1   | ✅     |
+| Every error, empty and loading state says what happened and what to do                                                     | `ErrorNote`, skeleton, readiness notes; golden matrix                                                            | —     | —    | ✅     |
+| The same tabs for every viewer; the backup's requests come first when waiting                                              | `static/ui/src/App.tsx` (10 Dec fix)                                                                             | 1:35  | S4   | ✅     |
+| One look on every surface: project page, issue panel, byline, Rovo                                                         | screenshots                                                                                                      | 3:05  | S7   | ⬜     |
+| A real privacy policy and terms; personal data reported weekly (closed → erased, renamed → updated), as Atlassian requires | [data-handling.md](data-handling.md#privacy-policy), [TERMS.md](../TERMS.md), D17, `tests/personal-data.test.ts` | —     | —    | ✅     |
+| Runs on Atlassian on both environments: development 6.8.0, production 2.0.0 (10 Dec)                                       | [data-handling.md](data-handling.md) eligibility table                                                           | —     | —    | ✅     |
+| Usability sessions with 2–3 people                                                                                         | [usability-test.md](usability-test.md)                                                                           | —     | —    | 🟡     |
 
 ## Potential impact
 

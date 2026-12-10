@@ -270,6 +270,11 @@ admin turns log access off. On uninstall, Atlassian deletes the app's storage af
 recovery window; Jira tasks it created stay. Sources:
 [data-handling](docs/data-handling.md#what-understudy-records-and-what-happens-on-uninstall-verified-10-dec).
 
+**Privacy policy and terms.** [Privacy policy](docs/data-handling.md#privacy-policy) ·
+[Terms of use](TERMS.md) · support via [GitHub Issues](https://github.com/rudransh0708/understudy-codegeist-2026/issues).
+Understudy stores account ids and names, so once a week it reports them to Atlassian: a closed
+account's records are erased, and a changed name is updated where it is stored (D17).
+
 **AI cost cap (D16).** At most 50 new AI briefs per site per day; after that the brief says so
 in plain words, while drafted briefs and the sample still show.
 
@@ -377,7 +382,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 325 tests.
+    (expected results committed before the run). 333 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -461,8 +466,10 @@ forge deploy -e development --approve MAJOR_VERSION_RULE
 forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
 ```
 
-Jira is the required app; Confluence is optional and only adds the page byline. To show it,
-also install into Confluence (same site, same installation):
+Jira is the required app; Confluence is optional and only adds the page byline. From the
+sharing link, Understudy is installed on Jira and an admin can also connect it to Confluence
+(the install page says so). From the CLI, install into Confluence as well (same site, same
+installation):
 
 ```sh
 forge install --site <your-site>.atlassian.net --product confluence -e development

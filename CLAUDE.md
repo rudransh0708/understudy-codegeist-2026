@@ -133,6 +133,10 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 - D16: at most 50 new AI briefs per site per UTC day (KVS `llm:briefs:<day>`); cached and sample
   briefs unaffected. Privacy wording is fixed in data-handling.md ("What Understudy records"):
   no analytics; operational logs only; storage soft-deleted 28 days after uninstall.
+- D17 (10 Dec): the app stores personal data (Distribution form: Yes). Weekly `scheduledTrigger`
+  reports stored accounts (`privacy.reportPersonalData`); closed → erase every record naming
+  them; updated → rewrite the name in place. Privacy policy = top of data-handling.md; terms =
+  TERMS.md; support = GitHub Issues (public repo). Eligible: dev 6.8.0, production 2.0.0.
 - P1: the Data sources details show scan seconds and graph/REST requests (`meta.scanMs`,
   `meta.graphRequests`).
 

@@ -1,8 +1,63 @@
-# Data handling
+# Privacy policy and data handling
 
-This page covers what Understudy reads, as whom, what it stores, and where data goes. It
-describes the app as built today (Step 1B) and says which parts are planned. Planned parts are
-checked against the Forge docs when they are built.
+The first part of this page is Understudy's **privacy policy**, in plain words. The rest is the
+technical record behind it: what the app reads, as whom, what it stores, and where data goes.
+
+## Privacy policy
+
+_Last updated: 10 December 2026. Changes to this policy are visible in this file's history on
+GitHub._
+
+**Who we are.** Understudy is an Atlassian Forge app built by an independent developer for
+Atlassian Codegeist 2026. Its source code is public: [rudransh0708/understudy-codegeist-2026](https://github.com/rudransh0708/understudy-codegeist-2026).
+Questions and requests: [GitHub Issues](https://github.com/rudransh0708/understudy-codegeist-2026/issues). The repository is public, so please
+don't put personal data or site details in an issue.
+
+**What Understudy reads, and as whom.** When someone in your organization uses it, it reads your
+team's Jira work items, comments, Confluence pages, Atlassian Teams and Goals **as that person**,
+with their permissions, through Atlassian's Teamwork Graph and REST APIs. It never sees more
+than the person using it can see.
+
+**What it stores, and why.**
+
+| What                                                                         | Why                                                                  |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Atlassian account ids and display names of the people on the scanned work    | To say who knows what ("known only by Priya") and to suggest backups |
+| Work item keys and titles, page titles, and who worked on them               | To rank work that only one person understands                        |
+| Backups' yes/no answers, and handover plans (who, which item, when)          | So the person asked decides, and the lead can follow the plan        |
+| Drafted handover briefs, with short quotes from the cited comments and pages | So a brief is not redrafted while its sources are unchanged          |
+| A daily count of new AI briefs (a number)                                    | To cap AI cost at 50 new briefs per site per day                     |
+
+It does **not** store email addresses, passwords or tokens, and it has no analytics or tracking.
+
+**Where it is stored, and who can see it.** In Atlassian's Forge storage for your site (Forge SQL
+and Key-Value Store), in your site's data-residency location. Nothing is sent outside Atlassian:
+Understudy has no external servers and no egress ("Runs on Atlassian"). Briefs are drafted by
+Atlassian-hosted AI (Forge LLM). Inside the app, each person only sees items they can open in
+Jira and Confluence.
+
+**Logs.** Atlassian gives the developer operational logs: query names, counts, timings and error
+messages, never titles, comments or brief text. A site admin can turn log access off in
+Atlassian Administration → Connected apps → Understudy → Details → Logs access.
+
+**How long it is kept.**
+
+- A scan is replaced by the next scan of the same project.
+- Answers, plans and briefs are kept while the app is installed.
+- When a person's Atlassian account is **closed**, Understudy erases every record that names
+  them within about a week (it checks with Atlassian weekly).
+- When a person **changes their name**, the stored name is updated in the same weekly check.
+- On **uninstall**, Atlassian deletes all of the app's storage after a 28-day recovery window.
+  Jira tasks the app created are ordinary Jira work items and stay.
+
+**Your choices.** Anyone asked to be a backup can say no or step back at any time. A site admin
+can uninstall the app, which deletes its data as above. For anything else, open an issue on
+GitHub.
+
+**Sharing.** We don't sell, share or transfer any data. The developer has no access to your
+site's stored data, only to the operational logs above.
+
+---
 
 ## Two separate things
 
@@ -195,8 +250,9 @@ an eligible app does not declare:
 
 It must also store data in data-residency-enabled Forge storage or in entity properties.
 
-**Result: eligible.** Every deployed version, 3.1.0 through **5.10.0**, **development**
-environment, checked **2026-12-04**, **2026-12-07** and **2026-12-08** with `forge eligibility`. 5.0.0 is the first version with the
+**Result: eligible.** Every deployed version, 3.1.0 through **6.8.0** in **development** and
+**2.0.0** in **production** (the first production deploy, 10 Dec), checked with
+`forge eligibility` (table below). 5.0.0 is the first version with the
 Rovo agent, actions, `rovo:mcp` and the `llm` module. The 4.0.0 output, for example:
 
 > The version of your app [4.0.0] that's deployed to [development] is eligible for the Runs on
@@ -234,6 +290,8 @@ is stored and processed on Atlassian's platform.
 | 2026-12-08 | 6.0.0   | development | Eligible (Step 4 Part A: the one major upgrade, Confluence + `write:jira-work`)        |
 | 2026-12-09 | 6.3.0   | development | Eligible (Step 4: surfaces, Jira handover, Rovo skill + MCP tools, "Ask someone else") |
 | 2026-12-09 | 6.4.0   | development | Eligible (Step 4: consent covers the plan's docs; one workload and new-to-work rule)   |
+| 2026-12-10 | 6.8.0   | development | Eligible (Step 5: D15 coverage, P1 scan cost, D16 brief cap)                           |
+| 2026-12-10 | 2.0.0   | production  | Eligible (first production deploy, for the "Sharing" link)                             |
 
 ### Planned modules (Step 1C onward): what the docs say
 
@@ -252,7 +310,7 @@ Step 1C spike confirms it with `forge eligibility` after deploying.
 | `rovo:agent`, `action`, `rovo:skill`                                            | **Verified** (agent, action) | Agent and actions deployed in v5.0.0, which `forge eligibility` reports eligible ([Rovo modules](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-index/)). `rovo:skill` (Preview) added in Step 4 Part E (no scopes of its own, per the module docs); verified in v6.3.0 and v6.4.0, both eligible.                                                                                                                                           |
 | `rovo:mcp`                                                                      | **Verified**                 | Deployed in v5.0.0 and v5.1.0, which `forge eligibility` reports eligible. External MCP clients (`https://mcp.atlassian.com/forge/<appId>`) need an admin to turn on **Enable tools** in Connected apps → the app → Details → Tools. It is reachable without sharing (S9, [spike-1c.md](spike-1c.md)). Distribution status is not a Runs on Atlassian criterion ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). Preview. |
 | Async events (queue + consumer)                                                 | **Verified**                 | Forge-hosted functions; not on the exclusion list. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                                                           |
-| `scheduledTrigger`                                                              | **Verified**                 | Forge-hosted; not a web trigger. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                                                                             |
+| `scheduledTrigger`                                                              | **Verified**                 | Forge-hosted; not a web trigger. Deployed in v4.0.0, which `forge eligibility` reports eligible. Re-added for D17 (weekly personal data report): to be re-checked after deploy.                                                                                                                                                                                                                                                                                              |
 | `trigger` on the installed lifecycle event (sample mode)                        | **Verified**                 | `avi:forge:installed:app` and `avi:forge:upgraded:app`. Deployed in v4.0.0, which `forge eligibility` reports eligible.                                                                                                                                                                                                                                                                                                                                                      |
 | `jira:issueContext`, `confluence:contentBylineItem`, Confluence as optional app | By the rules                 | UI modules hosted on Forge, no icon URL (so no image egress). Not on the exclusion list ([Runs on Atlassian apps](https://developer.atlassian.com/platform/forge/runs-on-atlassian-apps/)). Step 4 deploy confirms.                                                                                                                                                                                                                                                          |
 | Web triggers (if ever needed)                                                   | Conditional                  | Only `static` web triggers are eligible ([Web trigger](https://developer.atlassian.com/platform/forge/manifest-reference/modules/web-trigger/)). Not planned.                                                                                                                                                                                                                                                                                                                |
@@ -304,3 +362,26 @@ checked against the code or the Forge docs.
 > operational logs (query names, counts, timings and error messages; never titles, comments or brief text) unless an admin
 > turns log access off. On uninstall, Atlassian deletes the app's storage after a 28-day
 > recovery window; Jira tasks it created stay.
+
+## Personal data: what Atlassian requires, and what Understudy does (D17, 10 Dec)
+
+The Distribution form asks "Does your app store personal data?" (Yes if the app stores personal
+data tied to user references like accountId, or caches data longer than 24 hours). **Answer:
+Yes.** Understudy stores account ids and display names in scans, consents, plans and briefs,
+for longer than 24 hours.
+
+What Atlassian's [user privacy guide](https://developer.atlassian.com/cloud/jira/platform/user-privacy-developer-guide/)
+requires of an app that stores personal data, and how Understudy meets each:
+
+| Requirement                                                                                             | Understudy                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Report every stored accountId with the Personal data reporting API, every cycle period (default 7 days) | Weekly `scheduledTrigger` `understudy-personal-data` → `privacy.reportPersonalData` ([Privacy API](https://developer.atlassian.com/platform/forge/runtime-reference/privacy-api/)), as the app; batches of 90 by the helper |
+| Never report `unknown`                                                                                  | `isAccountId` excludes it (and the sample's fake people)                                                                                                                                                                    |
+| `closed` → erase the account's personal data                                                            | Every record naming the account is deleted: whole stored reports (and their scan data and scan state), answers and their history, plans, briefs, and the account's own KVS caches. The next scan rebuilds without them      |
+| `updated` → update or erase                                                                             | The new display name is read (`GET /rest/api/3/user`, `read:jira-user`, as the app) and rewritten in place wherever the account's data is stored, including sentences ("known only by …"), as whole words                   |
+| Track the age of the data; report the oldest                                                            | Each account's oldest stored time (scan, answer, plan), or its last name refresh if later (KVS `privacy:refreshed`)                                                                                                         |
+| Store in places only the app can read (no entity properties)                                            | Forge SQL and KVS only                                                                                                                                                                                                      |
+| Erase when uninstalled                                                                                  | Forge deletes app storage after 28 days                                                                                                                                                                                     |
+| Right to be informed                                                                                    | The privacy policy at the top of this page                                                                                                                                                                                  |
+
+Logs from the weekly job contain counts only. Tests: `tests/personal-data.test.ts`.
