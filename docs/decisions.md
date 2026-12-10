@@ -670,3 +670,25 @@ team is getting ready _before_ anyone is out, or whether the risk has actually d
 
 **Tests.** `tests/coverage.test.ts`; `tests/handover-service.test.ts` › the prevention loop shows
 in one line…; the golden matrix row "Team coverage (D15)".
+
+## D16 — A daily cap on new AI briefs per site (Step 5, 10 Dec)
+
+**Context.** Forge LLM is billed to the developer with no free allowance (~$0.006–0.017 per
+brief measured). Judges install from a public link, so cost must have a ceiling.
+
+**Decision.**
+
+- **50 new briefs per site per UTC day** (`BRIEF_CAP`, KVS `llm:briefs:<day>`; app storage is
+  per installation, so per site). A new draft is counted before the model call, because a failed
+  call is billed too.
+- **Never blocked:** a brief already drafted for the same sources (cached by hash), and the
+  sample's recorded brief (no AI call). Everything else in the app works as usual.
+- **Plain message when reached:** "This site has reached today's limit of 50 new AI briefs, so
+  this one wasn't drafted. Briefs already drafted still show, and everything else works. New
+  briefs are available again tomorrow (UTC)."
+- **Soft cap.** KVS has no atomic increment, so two drafts at the same instant can both pass.
+  Worst case a few briefs over 50, which is fine for a cost ceiling.
+
+**Ceiling.** 50 × ~$0.017 ≈ $0.85 per site per day at the most expensive brief measured.
+
+**Test.** `tests/handover-service.test.ts` › caps new AI briefs per site per day (D16)…

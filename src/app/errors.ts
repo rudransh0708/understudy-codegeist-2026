@@ -21,6 +21,10 @@ export class UserFacingError extends Error {
 export const AI_UNAVAILABLE =
   'AI briefs aren’t available on this site right now. Everything else works: you can still ask a backup and create the handover plan, just without the drafted brief.';
 
+/** D16: the site's daily cap on new AI briefs is reached (Forge LLM is billed to the developer). */
+export const briefCapReached = (cap: number) =>
+  `This site has reached today's limit of ${cap} new AI briefs, so this one wasn't drafted. Briefs already drafted still show, and everything else works. New briefs are available again tomorrow (UTC).`;
+
 /** Live 9 Dec: "Permission checks are temporarily unavailable" from the graph (not a 403). */
 export const GRAPH_UNAVAILABLE =
   'Atlassian’s Teamwork Graph is temporarily unavailable. Your last complete scan is shown; we’ll retry automatically.';

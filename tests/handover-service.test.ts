@@ -44,7 +44,7 @@ function echoModel(): BriefModel & { calls: number } {
   return m as never;
 }
 
-async function setup() {
+async function setup(opts: { briefCap?: number } = {}) {
   let now = new Date('2026-12-03T12:00:00Z');
   let n = 0;
   const scans = new MemoryStore();
@@ -80,6 +80,7 @@ async function setup() {
     jira,
     kv: new MemoryKv(),
     now: clock,
+    ...opts,
   });
   const scan = async () => {
     let p = await service.start(LEAD, PAY, false);
@@ -212,6 +213,27 @@ describe('PICK, consent and the one write (service)', () => {
     });
     // Everything else still works: the view, the ask and the plan don't need the model.
     expect((await handover.view(LEAD, PAY, unit)).pick?.candidates.length).toBeGreaterThan(0);
+  });
+
+  it('caps new AI briefs per site per day (D16); cached and sample briefs still show', async () => {
+    const { handover, scan, model, advance } = await setup({ briefCap: 1 });
+    await scan();
+    const pay1 = await unitOf(handover, 'PAY-1');
+    const first = await handover.brief(LEAD, PAY, pay1);
+    expect(first.cached).toBe(false);
+    // The same sources again: the stored brief, no model call, never blocked.
+    expect((await handover.brief(LEAD, PAY, pay1)).cached).toBe(true);
+    const other = await unitOf(handover, 'PAY-3');
+    expect(other).not.toBe(pay1);
+    await expect(handover.brief(LEAD, PAY, other)).rejects.toThrow(
+      /today's limit of 1 new AI briefs.*Briefs already drafted still show/,
+    );
+    expect(model.calls).toBe(1);
+    // The sample's recorded brief needs no AI call, so the cap never hides it.
+    expect((await handover.view(LEAD, PAY, 'nw:item:billing-retries')).brief).toBeTruthy();
+    // A new UTC day: drafting works again.
+    advance(1);
+    expect((await handover.brief(LEAD, PAY, other)).cached).toBe(false);
   });
 
   it('drafts a cited brief once per set of sources, with its cost', async () => {

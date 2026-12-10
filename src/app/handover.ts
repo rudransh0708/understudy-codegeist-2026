@@ -7,7 +7,7 @@
 // - The one write, create_handover_plan, is idempotent by row existence (D5): the key
 //   (issueKey, backupAccountId, date) is the plans table's PRIMARY KEY.
 import { simulateAbsence, type AbsenceResult } from '../engine/absence';
-import { AI_UNAVAILABLE, UserFacingError } from './errors';
+import { AI_UNAVAILABLE, briefCapReached, UserFacingError } from './errors';
 import { allScores, type ItemScore } from '../engine/analyze';
 import { canMove, effectiveState } from '../engine/consent';
 import {
@@ -145,7 +145,13 @@ export interface HandoverDeps {
   kv: KeyValue;
   /** As the viewer: what they can open, to filter a colleague's scan (D13). */
   visibility?: VisibilityPort;
+  /** D16: new AI briefs per site per UTC day (default BRIEF_CAP). */
+  briefCap?: number;
 }
+
+/** D16: new AI briefs per site per UTC day. App storage is per installation, so per site. */
+export const BRIEF_CAP = 50;
+const briefCountKey = (day: string) => `llm:briefs:${day}`;
 
 /** A report as one viewer sees it, with what they can't open (D13). */
 type Viewed = StoredReport & { hidden: HiddenThing[] };
@@ -813,6 +819,15 @@ export class HandoverService {
     const hash = sourcesHash(input);
     const cached = await this.d.briefs.byHash(project.id, unitId, hash);
     if (cached) return { ...cached, cached: true };
+    // D16: a daily cap on new drafts (each one is billed). Cached briefs and the sample's
+    // recorded brief never count. Reserved before the call, since a failed call is billed too;
+    // KVS has no atomic increment, so two drafts at the same instant may both pass (a soft cap).
+    const cap = this.d.briefCap ?? BRIEF_CAP;
+    const day = utcDate(this.d.now());
+    const drafted = (await this.d.kv.get<number>(briefCountKey(day))) ?? 0;
+    if (drafted >= cap)
+      throw new UserFacingError(briefCapReached(cap), `${drafted} new briefs drafted on ${day}`);
+    await this.d.kv.set(briefCountKey(day), drafted + 1);
     // The AI part can be off or failing on a site (Forge LLM): say so, everything else works.
     let result: Awaited<ReturnType<typeof generateBrief>>;
     try {
