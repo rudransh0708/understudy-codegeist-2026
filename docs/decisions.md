@@ -663,11 +663,14 @@ team is getting ready _before_ anyone is out, or whether the risk has actually d
   the MCP tool say it word for word), and the eval's "Training every expected backup lowers the
   team's fragility load" check all use `fragilityLoad`.
 - **Sample and partial viewers.** The sample tells its own story (revised 10 Dec, after the
-  fresh-site run found "0 of 5 … said yes" a gloomy first look): first scanned 7 days ago, Sam
-  said yes to Billing retries 2 days ago, its plan is in progress. The pledge is scored by the
-  engine (0.85 → 0.77; team load 1.57 → 1.50, "down 4%") and never makes Sam a knower, so the
-  simulator and Rovo still say Billing retries stalls when Priya is out. Not tuned: a pledge is
-  the smallest true step, and the 4% is what the engine gives. A viewer with hidden items sees no percentage: it would compare the whole team
+  fresh-site run found "0 of 5 … said yes" a gloomy first look): first scanned 7 days ago; Sam
+  said yes to Billing retries 2 days ago (plan in progress); Sam finished the plan for Ledger
+  reconciliation yesterday (trained, plan done). Scored by the engine: Billing retries
+  0.85 → 0.77, Ledger reconciliation 0.47 → 0.37, team load 1.57 → 1.40, **"down 11%"**. Neither
+  makes Sam a knower (a trained edge alone stays below the knower share while Ali's history is
+  larger), so the simulator and Rovo still say Billing retries stalls when Priya is out. Not
+  tuned: these are the two smallest true steps of the loop, and 11% is what the engine gives.
+  A viewer with hidden items sees no percentage: it would compare the whole team
   with the part they can see.
 
 **Score work, never people.** The line counts items and plans; it names nobody.

@@ -627,7 +627,7 @@ describe('team coverage (D15)', () => {
     // with the engine's own numbers: 1.57 → 1.50.
     const sample = await handover.coverage(LEAD, PAY);
     expect(sample.sentence).toMatch(
-      /^1 of 5 fragile items have a backup who said yes · 1 handover plan in progress · fragility down 4% since \d+ \w+$/,
+      /^2 of 5 fragile items have a backup who said yes · 1 handover plan in progress, 1 done · fragility down 11% since \d+ \w+$/,
     );
     // First scan: nothing to compare with yet, so no percentage.
     await scan();

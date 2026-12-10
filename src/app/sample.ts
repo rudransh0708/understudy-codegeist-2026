@@ -25,16 +25,25 @@ export async function sampleSnapshot(now: Date) {
 }
 
 /**
- * The sample's story (Step 5): a week ago the team was scanned; two days ago Sam said yes to
- * backing up Billing retries and the handover plan started. A pledge adds a half-weight edge and
- * never makes a knower (D10), so Priya is still the only one who knows it: the simulator and Rovo
- * still say "Priya out → Billing retries stalls → Sam can cover". The numbers are the engine's.
+ * The sample's story (Step 5): a week ago the team was scanned. Then two items moved on:
+ * - Billing retries: Sam said yes 2 days ago and the plan is in progress. A pledge adds a
+ *   half-weight edge and never makes a knower (D10), so Priya is still the only one who knows it:
+ *   the simulator and Rovo still say "Priya out → Billing retries stalls → Sam can cover".
+ * - Ledger reconciliation (a later stage): Sam, its top eligible backup, finished the plan
+ *   yesterday ("trained", a full edge); the plan is done.
+ * The numbers are the engine's, scored on these two consent records.
  */
 export const SAMPLE_STORY = {
-  unitId: 'nw:item:billing-retries',
-  personId: 'nw:person:sam',
-  pledgedDaysAgo: 2,
   firstScanDaysAgo: 7,
+  steps: [
+    { unitId: 'nw:item:billing-retries', personId: 'nw:person:sam', state: 'pledged', daysAgo: 2 },
+    {
+      unitId: 'nw:item:ledger-reconciliation',
+      personId: 'nw:person:sam',
+      state: 'trained',
+      daysAgo: 1,
+    },
+  ],
 } as const;
 
 const daysBefore = (date: string, n: number) =>
@@ -43,15 +52,15 @@ const daysBefore = (date: string, n: number) =>
 export async function sampleReport(now: Date, settings: EngineSettings): Promise<StoredReport> {
   const plain = await sampleSnapshot(now);
   const today = plain.meta.referenceDate;
-  const pledge: Consent = {
-    unitId: SAMPLE_STORY.unitId,
-    personId: SAMPLE_STORY.personId,
-    state: 'pledged',
-    at: `${daysBefore(today, SAMPLE_STORY.pledgedDaysAgo)}T10:00:00.000Z`,
-  };
+  const consents: Consent[] = SAMPLE_STORY.steps.map((x) => ({
+    unitId: x.unitId,
+    personId: x.personId,
+    state: x.state,
+    at: `${daysBefore(today, x.daysAgo)}T10:00:00.000Z`,
+  }));
   const firstScan = daysBefore(today, SAMPLE_STORY.firstScanDaysAgo);
   const was = analyzeTeam(plain, settings);
-  const snapshot = withConsent(plain, [pledge]);
+  const snapshot = withConsent(plain, consents);
   const report = analyzeTeam(snapshot, settings);
   // Sample picks are shown read-only: nobody can be asked on the sample team.
   const picks = picksForReport(snapshot, report.ranked, {

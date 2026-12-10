@@ -62,7 +62,7 @@ describe('sample mode matches the evaluation story', () => {
     expect(r.report?.critical.value).toBe(1);
   });
 
-  it('the coverage line tells the sample’s story: Sam said yes, a plan in progress, fragility down', async () => {
+  it('the coverage line tells the sample’s story: one plan in progress, one done, fragility down', async () => {
     const { service, handover } = setup();
     const r = await service.results('judge', PROJECT);
     const billing = r.report?.ranked.find((x) => x.id === id('billing-retries'));
@@ -71,9 +71,13 @@ describe('sample mode matches the evaluation story', () => {
     expect(billing?.F).toBeCloseTo(0.774, 3);
     expect(billing?.knowers.map((k) => k.name)).toEqual(['Priya']);
     expect(billing?.pick?.candidates[0]?.name).toBe('Sam');
+    // The later stage: Sam trained on Ledger reconciliation (0.47 → 0.37); Ali still knows it.
+    const ledger = r.report?.ranked.find((x) => x.id === id('ledger-reconciliation'));
+    expect(ledger?.before?.F).toBe(0.47);
+    expect(ledger?.F).toBeCloseTo(0.368, 3);
     const c = await handover.coverage('judge', PROJECT, { sample: true });
     expect(c.sentence).toBe(
-      '1 of 5 fragile items have a backup who said yes · 1 handover plan in progress · fragility down 4% since 26 Nov',
+      '2 of 5 fragile items have a backup who said yes · 1 handover plan in progress, 1 done · fragility down 11% since 26 Nov',
     );
   });
 

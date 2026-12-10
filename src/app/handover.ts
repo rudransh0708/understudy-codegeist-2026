@@ -742,12 +742,15 @@ export class HandoverService {
   ): Promise<Coverage> {
     const r = await this.report(viewer, project, true, want);
     const now = this.d.now().toISOString();
-    // The sample tells its own story (SAMPLE_STORY): Sam said yes, the plan is under way.
+    // The sample tells its own story (SAMPLE_STORY): one plan under way, one done.
     if (r.sample)
       return coverage({
         ranked: r.report.ranked,
-        saidYes: new Set([SAMPLE_STORY.unitId]),
-        plans: { inProgress: 1, done: 0 },
+        saidYes: new Set(SAMPLE_STORY.steps.map((x) => x.unitId)),
+        plans: {
+          inProgress: SAMPLE_STORY.steps.filter((x) => x.state === 'pledged').length,
+          done: SAMPLE_STORY.steps.filter((x) => x.state === 'trained').length,
+        },
         now: { date: r.report.referenceDate, load: fragilityLoad(r.report.ranked) },
         baseline: r.baseline ?? null,
       });
