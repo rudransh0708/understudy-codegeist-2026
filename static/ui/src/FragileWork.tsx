@@ -16,11 +16,10 @@ import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { Defs, Progress, Results } from '../../../src/app/contract';
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
-import { restUseLine, sourcesLine } from '../../../src/app/sources';
+import { restUseLine, scanCost, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
 import { classicLine } from '../../../src/engine/wording';
 import { ErrorNote } from './ErrorNote';
-import { BackupRequests } from './Requests';
 import { ItemPanel } from './Understudies';
 
 const invoke = makeInvoke<Defs>();
@@ -78,10 +77,10 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
 }
 
 function Sources({ report, reused }: { report: TeamReport; reused: number }) {
-  const { fallbacks, requests, failedRequestIds } = report.meta;
+  const { fallbacks, failedRequestIds } = report.meta;
   // The source mix stays visible (D3); call-level reasons are for support, behind Details.
   const details = [
-    `${requests} requests`,
+    scanCost(report.meta),
     ...(reused ? [`${reused} items reused from the previous scan`] : []),
     ...(failedRequestIds.length ? [`${failedRequestIds.length} failed graph calls logged`] : []),
     ...fallbacks.map(restUseLine),
@@ -95,6 +94,32 @@ function Sources({ report, reused }: { report: TeamReport; reused: number }) {
     </Stack>
   );
 }
+
+/** D15: is the team getting ready before anyone is out? Read-only, from stored data. */
+function CoverageLine({ sample, scored }: { sample: boolean; scored: string }) {
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    invoke('getCoverage', { sample }).then(
+      (c) => setLine(c.sentence),
+      () => setLine(null),
+    );
+  }, [sample, scored]);
+  if (!line) return null;
+  return (
+    <Box xcss={coverageBox} role="note" aria-label="Team coverage">
+      <Text>
+        <Text weight="bold">Team coverage: </Text>
+        {line}
+      </Text>
+    </Box>
+  );
+}
+
+const coverageBox = xcss({
+  padding: 'space.150',
+  borderRadius: 'radius.medium',
+  backgroundColor: 'color.background.neutral',
+});
 
 /** Raw, technical text for support: hidden until asked for. */
 export function Details({ text }: { text: string | null | undefined }) {
@@ -422,6 +447,13 @@ export function FragileWork({
           </Text>
         </Stack>
 
+        {results?.report && (
+          <CoverageLine
+            sample={results.sample}
+            scored={`${results.report.referenceDate}:${results.report.meta.fetchedAt}`}
+          />
+        )}
+
         {/* Until we know whether this project has a scan, a skeleton: never a "Scan your own
             team" that flips to a scan a moment later. */}
         {!results && error === null && <LoadingSkeleton />}
@@ -447,8 +479,6 @@ export function FragileWork({
             )}
           </Inline>
         )}
-
-        <BackupRequests onAnswered={() => void load()} />
 
         {shown && (
           <Box role="status" aria-live="polite">

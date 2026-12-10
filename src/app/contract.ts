@@ -2,6 +2,7 @@
 // so it must not import @forge/api or @forge/bridge.
 // https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/#type-safe-invocations
 import type { TeamReport } from '../engine/analyze';
+import type { Coverage } from '../engine/coverage';
 import type { Candidate, ConsentState } from '../engine/pick';
 import type { ScanHealth } from '../scan/health';
 import type { DegradedRun, Progress } from '../scan/job';
@@ -122,6 +123,8 @@ export type Defs = {
   simulateAbsence: (args: AbsenceRequest) => AbsenceView;
   /** The project's handover plans with the backup's progress. */
   listPlans: () => PlanListing[];
+  /** D15: the team coverage line for the shown scan (or the sample's own numbers). */
+  getCoverage: (args: { sample?: boolean }) => Coverage;
   /** The Jira issue panel: this issue's item from the viewer's last good scan. */
   getIssueItem: () => IssueItem;
   /** The Confluence byline popup for this page. */

@@ -2,6 +2,7 @@
 // absence, plus the consent-loop rules (D10). Pure: no IO.
 import { allScores, analyzeTeam, type TeamReport } from '../src/engine/analyze';
 import { withConsent } from '../src/engine/consent';
+import { fragilityLoad } from '../src/engine/coverage';
 import { pickUnderstudies, type Consent, type UnderstudyPick } from '../src/engine/pick';
 import type { EngineSettings } from '../src/engine/settings';
 import type { Snapshot } from '../src/engine/types';
@@ -138,6 +139,20 @@ export function evaluatePick(
       decline: soon?.id !== backup && after?.id === backup,
     };
   });
+  // D15: the coverage line's measure, on the whole team, once every expected backup is trained.
+  const loads = Object.entries(teams).map(([team, t]) => {
+    const trainedAll: Consent[] = fragile
+      .filter((i) => i.team === team)
+      .flatMap((i) => {
+        const s = scoreOf(i.team, i.id);
+        return s
+          ? [{ unitId: s.id, personId: person(i.understudy as string), state: 'trained', at: now }]
+          : [];
+      });
+    const before = fragilityLoad(analyzeTeam(t.snap, settings).ranked);
+    const after = fragilityLoad(analyzeTeam(withConsent(t.snap, trainedAll), settings).ranked);
+    return { team, before, after };
+  });
   const overloaded = truth.people.filter((p) => p.overloaded).map((p) => person(p.key));
   const commentOnly = truth.people.filter((p) => !p.doer).map((p) => person(p.key));
   const allPicks = wanted.flatMap((w) => named(pick(w.team, w.key, { out: w.out })));
@@ -146,6 +161,16 @@ export function evaluatePick(
       name: 'A pledge lowers the item’s F on the next scan',
       pass: loop.every((l) => l.pledge),
       detail: `${loop.filter((l) => l.pledge).length} of ${loop.length} fragile items`,
+    },
+    {
+      name: 'Training every expected backup lowers the team’s fragility load (D15)',
+      pass: loads.every((l) => l.after < l.before),
+      detail: loads
+        .map(
+          (l) =>
+            `${l.team}: ${l.before.toFixed(2)} → ${l.after.toFixed(2)} (${Math.round(((l.after - l.before) / l.before) * 100)}%)`,
+        )
+        .join('; '),
     },
     {
       name: 'A decline suppresses the candidate for 30 days, then not',

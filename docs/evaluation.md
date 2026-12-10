@@ -69,6 +69,7 @@ scored against [`seed/ground-truth.json`](../seed/ground-truth.json), which
 | Rule | Result | Detail |
 | --- | --- | --- |
 | A pledge lowers the item’s F on the next scan | PASS | 10 of 10 fragile items |
+| Training every expected backup lowers the team’s fragility load (D15) | PASS | payments: 1.57 → 1.14 (-27%); platform: 0.52 → 0.32 (-38%) |
 | A decline suppresses the candidate for 30 days, then not | PASS | 10 of 10 fragile items |
 | Over capacity (R3) is never picked | PASS | 1 overloaded person(s); 38 eligible picks checked |
 | Comment-only (R2) is never picked | PASS | 1 comment-only person(s); 38 eligible picks checked |

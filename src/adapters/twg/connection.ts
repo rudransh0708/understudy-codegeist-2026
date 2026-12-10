@@ -103,7 +103,7 @@ export async function fetchAll(
         await policy.sleep(gap);
       }
       if (!meter.fits()) throw new BudgetExhausted();
-      meter.count();
+      meter.count(1, true);
       policy.pacer.sent();
       r = await attempt(call, query.document, variables);
       if (r.ok) {

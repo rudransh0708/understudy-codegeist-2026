@@ -3,6 +3,7 @@
 // discovery, per-id rows and reports in SQL (D5); both behind ScanStore so this file has no
 // Forge imports and is tested with an in-memory store.
 import { allScores, analyzeTeam, type TeamReport } from '../engine/analyze';
+import { fragilityLoad, type LoadPoint } from '../engine/coverage';
 import { withConsent } from '../engine/consent';
 import { picksForReport, type Consent } from '../engine/pick';
 import {
@@ -58,6 +59,11 @@ export interface StoredReport {
   sample: boolean;
   /** A later scan that was degraded and so did not replace this one (shown as a banner). */
   degradedRun?: DegradedRun;
+  /**
+   * The fragility load of the first good scan kept for this key (D15): the coverage line's
+   * "fragility down X% since <date>". Carried forward by every good scan.
+   */
+  baseline?: LoadPoint;
 }
 
 export interface DegradedRun {
@@ -315,6 +321,8 @@ async function finish(
   for (const row of report.ranked) row.pick = picks[row.id];
   const health = scanHealth(report.meta, lastGood?.report.meta);
   const finishedAt = now().toISOString();
+  // P1: from "Scan" to done, as people wait for it (batches, pauses for rate limits included).
+  report.meta.scanMs = Date.parse(finishedAt) - Date.parse(state.startedAt);
   const next: ScanState = { ...state, status: 'done', finishedAt };
   if (health.degraded && lastGood) {
     // Keep the last good scan as the view; note the degraded run, and drop its data.
@@ -327,11 +335,27 @@ async function finish(
     return progressOf(next);
   }
   if (!health.degraded) markBefore(report, lastGood?.report ?? null);
-  await store.putReport(key, { scanId: state.scanId, report, reused: state.reused, sample: false });
+  await store.putReport(key, {
+    scanId: state.scanId,
+    report,
+    reused: state.reused,
+    sample: false,
+    ...(!health.degraded && { baseline: baselineOf(lastGood, report) }),
+  });
   await store.setState(key, next);
   if (state.previousScanId && state.previousScanId !== state.scanId)
     await store.deleteScan(state.previousScanId);
   return progressOf(next);
+}
+
+/**
+ * D15: the first good scan's load, carried forward. A report stored before D15 has none, so the
+ * last good scan becomes the baseline; with no earlier scan, this scan is the baseline.
+ */
+function baselineOf(lastGood: StoredReport | null, report: TeamReport): LoadPoint {
+  if (lastGood?.baseline) return lastGood.baseline;
+  const from = lastGood?.report ?? report;
+  return { date: from.referenceDate, load: fragilityLoad(from.ranked) };
 }
 
 /**

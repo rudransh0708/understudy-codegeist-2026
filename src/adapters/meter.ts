@@ -6,6 +6,8 @@ const MAX_PACE_MS = 2000;
 
 export class Meter {
   requests = 0;
+  /** Of `requests`, the Teamwork Graph calls (shown with the scan, P1). */
+  graphRequests = 0;
   private readonly started: number;
 
   constructor(
@@ -39,8 +41,9 @@ export class Meter {
     this.waitMs = Math.max(this.waitMs, Math.round(ms));
   }
 
-  count(n = 1): void {
+  count(n = 1, graph = false): void {
     this.requests += n;
+    if (graph) this.graphRequests += n;
   }
 
   get elapsedMs(): number {

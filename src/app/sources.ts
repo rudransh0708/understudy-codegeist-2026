@@ -29,3 +29,14 @@ export function sourcesLine(meta: SnapshotMeta): string {
 /** One line per logged REST use: what, how many, and why. */
 export const restUseLine = (f: Fallback) =>
   `${f.kind === 'fallback' ? 'Fallback' : 'REST (not in the graph)'} · ${f.signal} (${f.count}): ${f.reason}`;
+
+/** P1: "took 48 s · 61 requests (52 graph, 9 REST)"; older scans and the sample: requests only. */
+export function scanCost(meta: SnapshotMeta): string {
+  const took =
+    meta.scanMs !== undefined ? `took ${Math.max(1, Math.round(meta.scanMs / 1000))} s · ` : '';
+  const split =
+    meta.graphRequests !== undefined && !meta.sourceCounts.fixture
+      ? ` (${meta.graphRequests} graph, ${meta.requests - meta.graphRequests} REST)`
+      : '';
+  return `${took}${meta.requests} requests${split}`;
+}

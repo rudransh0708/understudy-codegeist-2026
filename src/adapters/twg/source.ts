@@ -130,6 +130,7 @@ export class TwgGraphSource implements GraphSource {
     const log = emptyLog();
     const finish = (d: Omit<Discovery, 'log'>): Discovery => {
       log.requests = meter.requests;
+      log.graphRequests = meter.graphRequests;
       log.durationMs = meter.elapsedMs;
       return { ...d, log };
     };
@@ -138,6 +139,7 @@ export class TwgGraphSource implements GraphSource {
       const d = await rest.discover(target);
       addFallback(d.log, 'scan', reason);
       d.log.requests += meter.requests;
+      d.log.graphRequests = (d.log.graphRequests ?? 0) + meter.graphRequests;
       d.log.failedRequestIds.push(...log.failedRequestIds);
       return d;
     };
@@ -565,6 +567,7 @@ export class TwgGraphSource implements GraphSource {
     }
     out.goals = [...goals].map(([id, name]) => ({ id, name }));
     log.requests = meter.requests;
+    log.graphRequests = meter.graphRequests;
     log.durationMs = meter.elapsedMs;
     if (meter.waitMs) log.waitMs = meter.waitMs;
     return out;

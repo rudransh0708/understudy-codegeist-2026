@@ -138,6 +138,8 @@ export function absenceAnswer(view: AbsenceView, projectKey: string) {
     goalsAtRisk: view.goalsAtRisk.map((g) => `${g.name}: ${g.units.join(', ')}`),
     // The same sentences as the Understudy page's two cards and banner.
     ...(view.resilience && { teamResilience: view.resilience }),
+    // D15: the page's coverage line: is the team getting ready before anyone is out?
+    teamCoverage: view.coverage.sentence,
     source: sourceOf(view, projectKey),
   };
 }

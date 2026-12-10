@@ -210,6 +210,10 @@ export const handler = makeResolver<Defs>({
     const c = who(context as Ctx);
     return handover().simulate(c.viewer, c.project, absenceOf(payload));
   },
+  getCoverage: ({ payload, context }) => {
+    const c = who(context as Ctx);
+    return handover().coverage(c.viewer, c.project, { sample: payload?.sample === true });
+  },
   listPlans: ({ context }) => {
     const c = who(context as Ctx);
     return handover().plans(c.project);

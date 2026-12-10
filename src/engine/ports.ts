@@ -39,6 +39,8 @@ export type ScanTarget = ({ teamId: string } | { jiraSpaceId: string; jiraSpaceK
 /** What each call cost and what fell back (D3). */
 export interface SourceLog {
   requests: number;
+  /** Of `requests`, the Teamwork Graph calls (P1). */
+  graphRequests?: number;
   fallbacks: Fallback[];
   failedRequestIds: string[];
   /**
@@ -129,6 +131,7 @@ export function mergeLogs(logs: readonly SourceLog[]): SourceLog {
   const out = emptyLog();
   for (const l of logs) {
     out.requests += l.requests;
+    if (l.graphRequests) out.graphRequests = (out.graphRequests ?? 0) + l.graphRequests;
     out.durationMs += l.durationMs;
     out.failedRequestIds.push(...l.failedRequestIds);
     if (l.secondaryFailedRequestIds?.length)

@@ -57,6 +57,7 @@ export function assembleSnapshot(
         secondaryFailedRequestIds: [...new Set(log.secondaryFailedRequestIds)],
       }),
       requests: log.requests,
+      graphRequests: log.graphRequests ?? 0,
     },
   };
 }

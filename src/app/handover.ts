@@ -46,6 +46,7 @@ import {
   type VisibilityPort,
 } from './visibility';
 import { sourcesLine } from './sources';
+import { coverage, fragilityLoad, type Coverage } from '../engine/coverage';
 
 export interface ConsentRecord extends Consent {
   projectId: string;
@@ -189,6 +190,8 @@ export interface AbsenceView extends AbsenceResult {
   /** The team's two bus factors in the page's words (null on small teams, as on the page). */
   resilience: { oneAbsence: string; classic: string; contrast: string | null } | null;
   scan: PickView['scan'];
+  /** The team coverage line (D15), as on the page. */
+  coverage: Coverage;
   /** The team's people, for the picker. */
   members: { id: string; name: string }[];
 }
@@ -377,6 +380,7 @@ export class HandoverService {
             contrast: r.report.contrast,
           },
       scan: HandoverService.scanInfo(r),
+      coverage: await this.coverage(viewer, project, { sample: r.sample }),
       members,
     });
   }
@@ -716,6 +720,41 @@ export class HandoverService {
         return { ...p, status };
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  /**
+   * Team coverage (D15): fragile items with a backup who said yes, plans in progress, and the
+   * fragility load against the first good scan. Read-only, from stored data; the sample shows
+   * its own numbers (no consents or plans). With hidden items the percentage is left out: it
+   * would compare the whole team with the part this viewer sees.
+   */
+  async coverage(
+    viewer: string,
+    project: Project,
+    want: { sample?: boolean } = {},
+  ): Promise<Coverage> {
+    const r = await this.report(viewer, project, true, want);
+    const now = this.d.now().toISOString();
+    const [consents, plans] = r.sample
+      ? [[], []]
+      : await Promise.all([this.consents(project.id), this.plans(project)]);
+    const saidYes = new Set(
+      consents
+        .filter((c) => ['pledged', 'trained'].includes(effectiveState(c, now) ?? c.state))
+        .map((c) => c.unitId),
+    );
+    return coverage({
+      ranked: r.report.ranked,
+      saidYes,
+      plans: {
+        inProgress: plans.filter(
+          (p) => p.status === 'in progress' || p.status === 'waiting for the backup',
+        ).length,
+        done: plans.filter((p) => p.status === 'done').length,
+      },
+      now: { date: r.report.referenceDate, load: fragilityLoad(r.report.ranked) },
+      baseline: r.sample || r.hidden.length ? null : (r.baseline ?? null),
+    });
   }
 
   /** "Backup requests for you": only the viewer's own. */

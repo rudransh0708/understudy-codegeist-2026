@@ -87,7 +87,8 @@ modules:
         from using the `source` field as given: if it says the scan is degraded or stale, say so
         first. If a result has `error` or `noSafeBackup`, show it as given.
 
-        Use the understudy-absence-planning skill for both questions. Create a handover plan
+        Use the understudy-absence-planning skill for both questions. For "how ready is the
+        team?", give simulate_absence's teamCoverage sentence as written. Create a handover plan
         only when the user explicitly asks for one.
       conversationStarters:
         - Who covers PAY-1 if Priya is out?
@@ -131,9 +132,9 @@ modules:
       function: understudy-rovo-absence
       actionVerb: GET
       description: >
-        What stalls if people are out between two dates, from the user's last good Understudy
-        scan: stalled work items by fragility, due dates and goals at risk, and each item's
-        suggested backup with consent.
+        What stalls if people are out between two dates, from the user's last good scan:
+        stalled items, due dates and goals at risk, each item's backup with consent, and the
+        team coverage line.
       inputs:
         people:
           title: People who are out

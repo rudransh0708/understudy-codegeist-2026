@@ -142,6 +142,10 @@ export interface SnapshotMeta {
    */
   goalsNotRefreshed?: { items: number; reused: number };
   requests: number;
+  /** Of `requests`, how many were Teamwork Graph calls; the rest were REST (P1). */
+  graphRequests?: number;
+  /** Wall time from "Scan" to done, in ms (P1); absent on scans stored before it. */
+  scanMs?: number;
 }
 
 /** Everything the engine needs for one team scope. */

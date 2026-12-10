@@ -3,6 +3,7 @@ import { MemoryJira } from './helpers/memory-jira';
 import { RestGraphSource } from '../src/adapters/rest';
 import { TwgGraphSource } from '../src/adapters/twg/source';
 import { HandoverService, planStatus } from '../src/app/handover';
+import { scanCost } from '../src/app/sources';
 import { Service } from '../src/app/service';
 import type { BriefModel } from '../src/llm/brief';
 import { AI_UNAVAILABLE, plainError } from '../src/app/errors';
@@ -594,6 +595,63 @@ describe('PICK, consent and the one write (service)', () => {
       'created',
     ]);
     expect(planStatus(false, { ok: false, rowAfter: false })).toBe('error');
+  });
+});
+
+describe('team coverage (D15)', () => {
+  it('the prevention loop shows in one line: a yes, a plan in progress, fragility down since the first scan', async () => {
+    const { handover, scan, advance } = await setup();
+    // Before any scan: the sample's own numbers, no consents, plans or percentage.
+    const sample = await handover.coverage(LEAD, PAY);
+    expect(sample.sentence).toMatch(/^0 of \d+ fragile items have a backup who said yes$/);
+    expect(sample.change).toBeNull();
+    // First scan: nothing to compare with yet, so no percentage.
+    await scan();
+    const first = await handover.coverage(LEAD, PAY);
+    expect(first.change).toBeNull();
+    expect(first.covered).toBe(0);
+    const unit = await unitOf(handover, 'PAY-1');
+    await handover.ask(LEAD, PAY, unit, SAM);
+    await handover.answer(SAM, PAY.id, unit, 'pledged');
+    await handover.createPlan(LEAD, PAY, unit, SAM);
+    advance(1);
+    await scan();
+    const after = await handover.coverage(LEAD, PAY);
+    expect(after).toMatchObject({ covered: 1, plansInProgress: 1, plansDone: 0 });
+    expect(after.change?.since).toBe('2026-12-03');
+    expect(after.change?.percent).toBeLessThan(0);
+    expect(after.sentence).toMatch(
+      /^1 of \d+ fragile items have a backup who said yes · 1 handover plan in progress · fragility down \d+% since 3 Dec$/,
+    );
+    // Training done: the plan is done, and the baseline stays the first scan's.
+    await handover.answer(SAM, PAY.id, unit, 'trained');
+    advance(1);
+    await scan();
+    const trained = await handover.coverage(LEAD, PAY);
+    expect(trained.plansDone).toBe(1);
+    expect(trained.sentence).toMatch(/1 handover plan done · fragility down \d+% since 3 Dec$/);
+    expect(-(trained.change?.percent ?? 0)).toBeGreaterThan(-(after.change?.percent ?? 0));
+    // The simulator (and so Rovo and MCP) carries the same sentence.
+    expect((await handover.simulate(LEAD, PAY)).coverage.sentence).toBe(trained.sentence);
+  });
+});
+
+describe('scan cost on screen (P1)', () => {
+  it('a scan records its seconds and its graph and REST requests; the details line says them', async () => {
+    const { scan, advance } = await setup();
+    const report = await scan();
+    if (!report) throw new Error('no report');
+    const { requests, graphRequests, scanMs } = report.meta;
+    expect(graphRequests).toBeGreaterThan(0);
+    expect(requests).toBeGreaterThanOrEqual(graphRequests ?? 0);
+    expect(scanMs).toBe(0); // the test clock doesn't move during a scan
+    expect(scanCost(report.meta)).toBe(
+      `took 1 s · ${requests} requests (${graphRequests} graph, ${requests - (graphRequests ?? 0)} REST)`,
+    );
+    advance(1);
+    // Scans stored before P1 say only what they know.
+    const old = { ...report.meta, scanMs: undefined, graphRequests: undefined };
+    expect(scanCost(old)).toBe(`${requests} requests`);
   });
 });
 

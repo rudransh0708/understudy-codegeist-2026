@@ -17,12 +17,6 @@ import { BackupRequests } from './Requests';
 
 const invoke = makeInvoke<Defs>();
 
-const panel = (children: ReactNode) => (
-  <TabPanel>
-    <Box paddingBlock="space.200">{children}</Box>
-  </TabPanel>
-);
-
 const strip = xcss({
   padding: 'space.200',
   borderRadius: 'radius.large',
@@ -106,15 +100,22 @@ const label = (name: string, n: number | null) => (
   </Inline>
 );
 
+type TabKey = 'fragile' | 'absence' | 'requests' | 'plans';
+const ORDER: TabKey[] = ['fragile', 'absence', 'requests', 'plans'];
+/** With requests waiting for an answer, "Requests for me" comes first and opens first. */
+const PENDING_ORDER: TabKey[] = ['requests', 'fragile', 'absence', 'plans'];
+
 export function App() {
   const [welcome, setWelcome] = useState(() => !remembered());
   const [fragile, setFragile] = useState<number | null>(null);
   const [requests, setRequests] = useState<number | null>(null);
   const [plans, setPlans] = useState<number | null>(null);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState<TabKey>('fragile');
+  const [touched, setTouched] = useState(false);
   const [focus, setFocus] = useState<Focus | null>(null);
   const showStep = (step: Focus['step']) => {
-    setTab(0);
+    setTouched(true);
+    setTab('fragile');
     setFocus((f) => ({ step, n: (f?.n ?? 0) + 1 }));
   };
 
@@ -129,9 +130,36 @@ export function App() {
       () => undefined,
     );
   }, []);
+  // Every viewer gets the same four tabs. With requests waiting, "Requests for me" comes first
+  // and is where the page opens, until they pick a tab themselves.
+  const order = requests ? PENDING_ORDER : ORDER;
+  const shown: TabKey = touched ? tab : requests ? 'requests' : 'fragile';
   const onResults = useCallback((r: Results) => {
     setFragile(r.report?.ranked.filter((s) => s.label !== 'low').length ?? 0);
   }, []);
+
+  const tabs: Record<TabKey, { label: ReactNode; body: ReactNode }> = {
+    fragile: {
+      label: label('Fragile work', fragile),
+      body: <FragileWork onResults={onResults} focus={focus} />,
+    },
+    absence: { label: 'Absence simulator', body: <AbsenceSimulator /> },
+    requests: {
+      label: label('Requests for me', requests),
+      body: (
+        <BackupRequests
+          onAnswered={() =>
+            invoke('myRequests').then(
+              (r) => setRequests(r.filter((x) => x.state === 'requested').length),
+              () => undefined,
+            )
+          }
+          showEmpty
+        />
+      ),
+    },
+    plans: { label: label('Plans', plans), body: <Plans /> },
+  };
 
   return (
     <Box padding="space.300">
@@ -162,22 +190,23 @@ export function App() {
         <Tabs
           id="understudy"
           shouldUnmountTabPanelOnChange
-          selected={tab}
+          selected={order.indexOf(shown)}
           onChange={(i) => {
-            setTab(i);
+            setTouched(true);
+            setTab(order[i] ?? 'fragile');
             setFocus(null);
           }}
         >
           <TabList>
-            <Tab>{label('Fragile work', fragile)}</Tab>
-            <Tab>Absence simulator</Tab>
-            <Tab>{label('Requests for me', requests)}</Tab>
-            <Tab>{label('Plans', plans)}</Tab>
+            {order.map((k) => (
+              <Tab key={k}>{tabs[k].label}</Tab>
+            ))}
           </TabList>
-          {panel(<FragileWork onResults={onResults} focus={focus} />)}
-          {panel(<AbsenceSimulator />)}
-          {panel(<BackupRequests onAnswered={() => undefined} showEmpty />)}
-          {panel(<Plans />)}
+          {order.map((k) => (
+            <TabPanel key={k}>
+              <Box paddingBlock="space.200">{tabs[k].body}</Box>
+            </TabPanel>
+          ))}
         </Tabs>
       </Stack>
     </Box>

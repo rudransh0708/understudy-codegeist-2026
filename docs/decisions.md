@@ -631,3 +631,42 @@ report stored by v6.5.0.
 Treating a busy Goals service like a graph outage hid a correct scan behind "Part of this scan
 is missing". The opposite error, a goal-linked item silently looking unlinked, is avoided by
 reusing the last good links and by saying so.
+
+## D15 — Team coverage: one line that proves the risk is dropping (Step 5, 10 Dec)
+
+**Context.** FIND → PICK → DRAFT shows each item. Nothing yet said, in one line, whether the
+team is getting ready _before_ anyone is out, or whether the risk has actually dropped.
+
+**Decision.**
+
+- **The line.** At the top of Fragile work, read-only: "N of M fragile items have a backup who
+  said yes · K handover plans in progress, D done · fragility down X% since <date>". Parts that
+  don't apply are hidden: no plans → no plan part; no earlier good scan → no percentage. It
+  says "up" or "unchanged" just as plainly as "down".
+- **Definitions.**
+  - _Fragile items_: the shown scan's ranked items labelled high or medium (attached docs count
+    with their row). For a colleague's scan (D13), only items this viewer can open.
+  - _A backup who said yes_: a consent record for that item whose state today is pledged or
+    trained (decline and expiry rules as D10).
+  - _Plans in progress_: the project's plans whose backup hasn't finished or stepped back
+    (status "waiting for the backup" or "in progress"); _done_ = the backup marked training done.
+  - _Fragility load_: **Σ F over items labelled high or medium** (`fragilityLoad`,
+    `src/engine/coverage.ts`). A sum, not a mean: an item dropping to low must lower the load,
+    and a new fragile item must raise it. The percentage is
+    `(load now − load at baseline) / load at baseline`.
+  - _Baseline_: the first good scan's load and date, kept on the stored report and carried
+    forward by every good scan (never set by a degraded one). Reports stored before D15 had
+    none, so on those sites the baseline is the last good scan before the first D15 scan.
+- **Stored data only.** No graph, REST or AI call; no new scope, module or storage key (the
+  baseline rides on the existing stored report).
+- **Everywhere the same.** The page, `simulate_absence`'s `teamCoverage` (so the Rovo agent and
+  the MCP tool say it word for word), and the eval's "Training every expected backup lowers the
+  team's fragility load" check all use `fragilityLoad`.
+- **Sample and partial viewers.** The sample shows its own numbers (no consents or plans, no
+  percentage). A viewer with hidden items sees no percentage: it would compare the whole team
+  with the part they can see.
+
+**Score work, never people.** The line counts items and plans; it names nobody.
+
+**Tests.** `tests/coverage.test.ts`; `tests/handover-service.test.ts` › the prevention loop shows
+in one line…; the golden matrix row "Team coverage (D15)".

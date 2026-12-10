@@ -13,6 +13,7 @@ import {
 } from '../src/actions/inputs';
 import { analyzeTeam, classicLine } from '../src/engine/analyze';
 import { simulateAbsence } from '../src/engine/absence';
+import { coverage } from '../src/engine/coverage';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import { northwind } from './helpers/build';
 
@@ -71,7 +72,22 @@ describe('Rovo action inputs', () => {
       classic: classicLine(report.classic.value),
       contrast: report.contrast,
     };
-    const a = absenceAnswer({ ...r, sample: false, scan, members: [], resilience }, 'PAY');
+    const cov = coverage({
+      ranked: report.ranked,
+      saidYes: new Set(),
+      plans: { inProgress: 1, done: 0 },
+      now: { date: '2026-12-03', load: 2 },
+      baseline: null,
+    });
+    const a = absenceAnswer(
+      { ...r, sample: false, scan, members: [], resilience, coverage: cov },
+      'PAY',
+    );
+    // D15: the page's coverage line, word for word.
+    expect(a.teamCoverage).toBe(cov.sentence);
+    expect(a.teamCoverage).toMatch(
+      /^0 of \d+ fragile items have a backup who said yes · 1 handover plan in progress$/,
+    );
     // The same sentences as the page's cards and banner.
     expect(a.teamResilience?.classic).toBe(
       'Classic truck factor: 3 (the team only stalls if 3 people are out)',

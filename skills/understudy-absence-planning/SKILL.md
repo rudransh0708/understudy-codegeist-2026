@@ -25,6 +25,13 @@ Answer with the `headline` first, then each item in `stalled` by its key and tit
 knows it, any `dueInWindow` dates, and its `backup` (name, reason as given, consent). Mention
 `goalsAtRisk` if present. If `backup` is null, give `noSafeBackup` as written.
 
+## How ready the team is
+
+When the user asks how covered or ready the team is ("Are we ready for the holidays?"), call
+`simulate_absence` with no people and give its `teamCoverage` sentence word for word: fragile
+items with a backup who said yes, handover plans in progress, and how fragility changed since
+the first scan. Then offer the stalled items as above.
+
 ## Who covers one work item
 
 Use `get_backup_for_item` with the issue key (for example PAY-1). If the user says who is out,
