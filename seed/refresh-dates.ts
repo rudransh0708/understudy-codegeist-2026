@@ -2,6 +2,7 @@
 // Moves every seeded due date so it is again relative to today (e.g. "due in 9 days"), using the
 // offsets in seed/northwind.yaml. Run it before recording the demo video.
 import { loadEnv } from './lib/env';
+import { profileOf } from './lib/profile';
 import { client, makeClients, seededIssues, specIdOf } from './lib/site';
 import { loadSpec, parseOffset } from './lib/spec';
 import { loadState, saveState } from './lib/state';
@@ -11,9 +12,10 @@ const dryRun = process.argv.includes('--dry-run');
 
 async function main() {
   const spec = loadSpec();
-  const env = loadEnv(spec);
+  const profile = profileOf();
+  const env = loadEnv(spec, profile.envPath);
   const clients = makeClients(env, dryRun);
-  const state = loadState(env.site);
+  const state = loadState(env.site, profile.statePath);
   const today = new Date();
   const issues = await seededIssues(client(clients, spec.people[0]?.key ?? 'priya'), spec);
   const byId = new Map(issues.map((i) => [specIdOf(i.fields.labels, spec), i]));
@@ -41,7 +43,7 @@ async function main() {
   }
   if (!dryRun) {
     state.referenceDate = offsetToDate(0, today);
-    saveState(state);
+    saveState(state, profile.statePath);
   }
 }
 

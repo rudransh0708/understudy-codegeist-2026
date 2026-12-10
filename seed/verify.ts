@@ -3,6 +3,7 @@
 // page authors/editors/labels/decisions. Prints a pass/fail table; exits 1 on any failure.
 import { plainText } from './lib/adf';
 import { loadEnv } from './lib/env';
+import { profileOf } from './lib/profile';
 import {
   accounts,
   CATEGORY,
@@ -19,9 +20,10 @@ import { loadSpec, spaceOf } from './lib/spec';
 import { loadState } from './lib/state';
 
 const spec = loadSpec();
-const env = loadEnv(spec);
+const profile = profileOf();
+const env = loadEnv(spec, profile.envPath);
 const clients = makeClients(env, true);
-const state = loadState(env.site);
+const state = loadState(env.site, profile.statePath);
 const reader = client(clients, spec.people[0]?.key ?? 'priya');
 
 const rows: { check: string; expected: string; actual: string; ok: boolean; failures: string[] }[] =

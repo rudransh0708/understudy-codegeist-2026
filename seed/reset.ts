@@ -2,6 +2,7 @@
 // Deletes ONLY content that carries the understudy-seed label inside the Northwind spaces
 // (Jira PAY/NWPLAT, Confluence NWP). Refuses to run without --yes. Never touches anything else.
 import { loadEnv } from './lib/env';
+import { profileOf } from './lib/profile';
 import { HttpError } from './lib/http';
 import {
   accounts,
@@ -26,7 +27,8 @@ async function main() {
     return;
   }
   const spec = loadSpec();
-  const env = loadEnv(spec);
+  const profile = profileOf();
+  const env = loadEnv(spec, profile.envPath);
   const clients = makeClients(env, dryRun);
   const reader = client(clients, spec.people[0]?.key ?? 'priya');
   const projects = new Set(spec.spaces.jira.map((s) => s.key));
@@ -72,7 +74,7 @@ async function main() {
     );
   if (dryRun) return;
 
-  const state = loadState(env.site);
+  const state = loadState(env.site, profile.statePath);
   const deleted = new Set<string>();
   // Children first, then epics, so nothing is left orphaned mid-run.
   const ordered = [
@@ -116,7 +118,7 @@ async function main() {
     state.dueDates = {};
     state.referenceDate = null;
   }
-  saveState(state);
+  saveState(state, profile.statePath);
 }
 
 main().catch((err: unknown) => {

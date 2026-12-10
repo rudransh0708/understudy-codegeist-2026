@@ -27,3 +27,6 @@ Thumbs.db
 
 # Local seed state (ids on the live site)
 seed/.state.json
+
+# Local seed state for other sites (--profile <name>)
+seed/.state.*.json

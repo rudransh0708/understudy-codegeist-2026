@@ -5,6 +5,7 @@
 // to site ids, and a re-run updates or skips instead of duplicating. --dry-run sends no writes.
 import { decision, doc, heading, paragraph, plainText, type AdfNode } from './lib/adf';
 import { loadEnv } from './lib/env';
+import { profileOf } from './lib/profile';
 import { HttpError, type Client } from './lib/http';
 import {
   accounts,
@@ -41,9 +42,10 @@ import { offsetToDate } from '../src/engine/graph';
 
 const dryRun = process.argv.includes('--dry-run');
 const spec = loadSpec();
-const env = loadEnv(spec);
+const profile = profileOf();
+const env = loadEnv(spec, profile.envPath);
 const clients = makeClients(env, dryRun);
-const state = loadState(env.site);
+const state = loadState(env.site, profile.statePath);
 const as = (key: string): Client => client(clients, key);
 
 /** Every write the run makes (or, in dry-run, would make). */
@@ -56,7 +58,7 @@ async function act<T>(
   actions.push({ kind, what });
   if (!dryRun) console.log(`  ${kind.padEnd(16)} ${what}`);
   const out = await fn();
-  if (!dryRun) saveState(state);
+  if (!dryRun) saveState(state, profile.statePath);
   return out;
 }
 
@@ -505,12 +507,12 @@ async function main() {
   if (!dryRun) {
     if (actions.length)
       state.runs.push({ start, end: new Date().toISOString(), writes: actions.length });
-    saveState(state);
+    saveState(state, profile.statePath);
   }
 }
 
 main().catch((err: unknown) => {
   console.error(`\nSeed stopped: ${err instanceof Error ? err.message : String(err)}`);
-  if (!dryRun) saveState(state);
+  if (!dryRun) saveState(state, profile.statePath);
   process.exitCode = 1;
 });
