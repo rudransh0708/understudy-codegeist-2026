@@ -1,8 +1,9 @@
 # Judging map (master)
 
-Codegeist 2026 judges five criteria at 20% each, plus bonus prizes. Judges install from the
-sharing link on **their own site** (likely a free developer site: no Rovo, maybe little data),
-and watch a video (nothing past 5 minutes counts). For each criterion: the **claim**, the
+Codegeist 2026 judges five criteria at 20% each, plus bonus prizes. Judges get **two ways to
+try it** (README and Devpost "For judges"): **Option 1**, the judge login on our demo site
+(full graph and Rovo); **Option 2**, the sharing link on their own site (likely a free developer
+site: no Rovo, little history). Nothing past 5 minutes of video counts. For each criterion: the **claim**, the
 **evidence** (test, metric or doc), the **video** timestamp (storyboard below) and the
 **screenshot** (S1–S8 below). Every row needs its evidence before `v1.0.0` (Part F).
 
@@ -59,7 +60,7 @@ hardcoded demo path."
 | Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
 | Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
 | Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
-| Tests                                                                                                                                  | 323 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Tests                                                                                                                                  | 325 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
 | Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design

@@ -10,6 +10,31 @@ Graph.
 
 [![CI](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml)
 
+## For judges: two ways to try Understudy
+
+**Option 1: our live demo site (recommended, 3 minutes)**
+Log in at <demo-site-url> with the judge account below. It has a seeded team (Northwind
+Payments and Northwind Platform: six people, 52 work items, 8 Confluence pages, 59 comments, two
+Atlassian Teams and a goal), the full Teamwork Graph, and Rovo, so you can try everything,
+including the Understudy Rovo agent.
+
+- Username: <judge-email> · Password: <set by Rudransh>
+- Start at Jira → Northwind Payments → Understudy, then follow the 3 steps in the welcome strip.
+- You can rescan, simulate an absence, read a brief and create a handover plan (one Jira task,
+  after you confirm). Please don't comment on work items: comments become signals in the next
+  scan.
+
+**Option 2: install it on your own site**
+<install-link>. You need to be an organization admin (anyone who created their site is).
+Understudy opens on a labelled sample team first, so nothing is empty. Then press "Scan your
+own team" to see it on your data. Free developer sites don't include Rovo and may have little
+history, so on your site you'll see FIND, PICK and DRAFT in the app, but not the Rovo agent.
+That's why we also provide Option 1.
+
+**Why two options?** Understudy reads your team's real work history through the Teamwork Graph.
+A brand-new site has almost none, so Option 1 shows what it does for a real team, and Option 2
+shows it works on any site.
+
 ## Try it in 3 minutes
 
 **You need:** an Atlassian Cloud site where you are an **organization admin** (if you created
@@ -237,6 +262,17 @@ Graph reads run with the viewer's own permissions, so a scan only sees what that
 2026-12-08 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
 platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
 
+**What it records.** Understudy keeps its data (scans, backups' answers, handover plans and
+briefs) in Atlassian's Forge storage for your site, and sends nothing outside Atlassian. Briefs
+are drafted by Atlassian-hosted AI. The app has no analytics or tracking. Atlassian gives the
+developer operational logs (query names, counts, timings and error messages; never titles, comments or brief text) unless an
+admin turns log access off. On uninstall, Atlassian deletes the app's storage after a 28-day
+recovery window; Jira tasks it created stay. Sources:
+[data-handling](docs/data-handling.md#what-understudy-records-and-what-happens-on-uninstall-verified-10-dec).
+
+**AI cost cap (D16).** At most 50 new AI briefs per site per day; after that the brief says so
+in plain words, while drafted briefs and the sample still show.
+
 **Permissions** (all in [`manifest.yml`](manifest.yml)):
 
 - `read:graph:*` (users, teams, goals, goal updates, projects, Jira work items, comments and
@@ -341,7 +377,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 323 tests.
+    (expected results committed before the run). 325 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans

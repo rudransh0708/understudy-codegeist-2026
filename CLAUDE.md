@@ -126,6 +126,13 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
   fragility down X% since <first good scan>"; load = Σ F over high+medium; baseline on the
   stored report; same sentence in `simulate_absence.teamCoverage` and the eval. A percentage
   needs a good scan on an earlier day.
+- Site plan (10 Dec): **Plan C** (the demo site moves to production) only after the Orbit run
+  passes, the site's expiry is confirmed after 3 Feb, and an explicit yes right before any
+  `forge uninstall`; Plan B (keep dev) is the fallback. Runbook: distribution.md §3b. Never run
+  `forge site deactivate`.
+- D16: at most 50 new AI briefs per site per UTC day (KVS `llm:briefs:<day>`); cached and sample
+  briefs unaffected. Privacy wording is fixed in data-handling.md ("What Understudy records"):
+  no analytics; operational logs only; storage soft-deleted 28 days after uninstall.
 - P1: the Data sources details show scan seconds and graph/REST requests (`meta.scanMs`,
   `meta.graphRequests`).
 

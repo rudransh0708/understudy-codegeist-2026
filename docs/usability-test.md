@@ -2,7 +2,7 @@
 
 A 15-minute session with 2–3 people who have never seen Understudy, on a site with Understudy
 installed and **no scan yet** (so they start on the sample). The facilitator only watches and
-takes notes. **No telemetry:** the app records nothing about these sessions. The only thing
+takes notes. **No telemetry:** the app has no analytics, so nothing about these sessions is recorded beyond Atlassian's usual operational logs. The only thing
 kept in the browser is "welcome strip dismissed" (local storage). Notes are written by hand
 and summarised below with no names.
 

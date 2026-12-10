@@ -35,6 +35,22 @@ and what must pass before we record. Facts are from the Forge docs (linked) or m
 - **`app.rovo` metadata**, required for `rovo:mcp` apps from 5 Jan 2027, is already in the
   manifest.
 
+### Distribution form text (drafted 10 Dec; field names to be read from the real form)
+
+- **Name:** Understudy
+- **Short description:** If someone's out tomorrow, who else knows their stuff? Finds work only
+  one person understands, picks a backup from the Teamwork Graph, and drafts a cited handover.
+- **Description:** Understudy reads a Jira project and its linked Confluence pages through the
+  Teamwork Graph, as you, and ranks the work that rests on one person. For each item it
+  suggests a backup who already works nearby; they say yes or no themselves. It drafts a
+  handover brief where every decision cites its source, and a lead approves one Jira task. A
+  team coverage line shows the risk dropping. It scores work, never people. AI drafts, humans
+  approve.
+- **Privacy / data:** the plain version in
+  [data-handling.md](data-handling.md#what-understudy-records-and-what-happens-on-uninstall-verified-10-dec),
+  word for word.
+- **Support contact:** chosen by the project owner (never written into the repo).
+
 ## 2. What judges' sites have (research, 10 Dec)
 
 | Question                                              | Finding                                                                                                                                                                                                            | Source                                                                                                                                                                                                                                                     |
@@ -72,9 +88,66 @@ site is one: the "provision-fy26-5-bot" data). So:
     PAY-41, stays), then a production install and the demo state rebuilt (section 6). Same
     90-day demo-site expiry either way: check when the site expires.
 
-**Recommendation: Plan C after the fresh-site run passes**, because the video then shows the
-same build judges install, without "(DEVELOPMENT)", and the rebuild doubles as the on-camera
-prevention loop. Fall back to Plan B if anything in the rebuild fails.
+**Decided (10 Dec): Plan C**, only after all three gates:
+
+1. the Orbit run on a fresh developer site with the production install passes
+   ([fresh-site.md](fresh-site.md));
+2. the current site's expiry is confirmed to be after **3 Feb 2027** (§3a);
+3. an explicit yes from the project owner right before any `forge uninstall`.
+
+**Fallback: Plan B** (keep the dev install; "(DEVELOPMENT)" shown once in the video).
+
+### 3a. Checking the current site's expiry
+
+Forge demo sites are active for 90 days by default
+([demo sites](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/)).
+
+- Run `forge site provision`. If you already have an active demo site, it **prints that site
+  with its expiry date** and provisions nothing. If it prints `one-atlas-ozgd`, the date shown
+  is the answer.
+- If it prints a different site or starts provisioning, the current site wasn't provisioned
+  from your CLI. Press Ctrl+C (provisioning carries on in the background and only uses your one
+  demo-site slot). Then look for an end date in Atlassian Administration for the site
+  (**unverified** where it appears: Billing / subscriptions), or ask whoever provisioned it.
+- **Never run `forge site deactivate`**: it would deactivate the demo site.
+
+### 3b. Plan C runbook
+
+**Lost vs kept when the development installation is removed from the current site:**
+
+| Lost (the dev installation's Forge storage; soft-deleted, recoverable for 21 days only via support, then deleted) | Kept (site content)                                          |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Scans and reports (and the D15 baseline)                                                                          | All Northwind Jira work items, comments, links and due dates |
+| Consent records (Sam's pledge and "trained")                                                                      | Confluence space NWP: 8 pages, comments, edits               |
+| Handover plan rows and drafted briefs                                                                             | PAY-41 and its label (an ordinary Jira work item)            |
+| Settings (overload cap), goal and visibility caches, the graph health record, the D16 counter                     | Atlassian Teams, the goal, its update and its links          |
+| The MCP **Tools** toggle (set per installation)                                                                   | The six accounts, the judge account and their permissions    |
+
+**Order and dates** (today 10 Dec):
+
+| When      | Step                                                                             | Command or action                                                                                                                                                                   | Done when                                                                               |
+| --------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| ≤ 12 Dec  | Gate 1: Orbit run                                                                | [fresh-site.md](fresh-site.md)                                                                                                                                                      | every row passes, or misses accepted                                                    |
+| ≤ 12 Dec  | Gate 2: expiry                                                                   | §3a                                                                                                                                                                                 | after 3 Feb 2027                                                                        |
+| 13 Dec    | Gate 3: explicit yes                                                             | —                                                                                                                                                                                   | written yes in the session                                                              |
+| 13 Dec    | Uninstall dev, Confluence first (the optional app), then Jira (the required app) | `forge uninstall --site one-atlas-ozgd.atlassian.net --product confluence -e development`, then `forge uninstall --site one-atlas-ozgd.atlassian.net --product jira -e development` | `forge install list` shows no development installation on the site                      |
+| 13 Dec    | Install production, Jira then Confluence                                         | `forge install --site one-atlas-ozgd.atlassian.net --product jira -e production`, then `forge install --site one-atlas-ozgd.atlassian.net --product confluence -e production`       | Connected apps shows "understudy" with no "(DEVELOPMENT)"                               |
+| 13 Dec    | Re-enable MCP Tools; check log access                                            | Connected apps → understudy → Details → Tools → Enable tools (both)                                                                                                                 | toggle on                                                                               |
+| 13 Dec    | Dates and data                                                                   | `npm run seed:refresh-dates`, then `npm run seed:verify`                                                                                                                            | 18/18                                                                                   |
+| 13 Dec    | **First full scan (the D15 baseline)**                                           | PAY → Understudy → Scan your own team                                                                                                                                               | Billing retries on top, "known only by Priya"; coverage line without a percentage       |
+| 13 Dec    | Ask Sam; Sam pledges; create the plan                                            | lead → Ask Sam; Sam → Requests for me → Yes; lead → Create handover plan → confirm                                                                                                  | a Jira task under PAY-1, or PAY-41 linked while it is open                              |
+| 14–16 Dec | Sam marks the plan done                                                          | Sam → Plans → Mark plan done                                                                                                                                                        | "trained"                                                                               |
+| 14–16 Dec | **Full rescan on a later day**                                                   | PAY → Full rescan                                                                                                                                                                   | PAY-1 "was …" lower; coverage "… 1 handover plan done · fragility down X% since 13 Dec" |
+| 14–16 Dec | Re-test before recording                                                         | §7                                                                                                                                                                                  | all pass                                                                                |
+| ≥ 17 Dec  | Record                                                                           | `npm run seed:refresh-dates`, then a Full rescan the same day                                                                                                                       | the video's numbers are today's; the baseline stays 13 Dec                              |
+
+**PAY-41.** While PAY-41 is open, a new plan for PAY-1 and Sam links it instead of creating a
+second task (by design, never a duplicate). To show a new task being created on camera, move
+PAY-41 to Done by hand before 13 Dec. That is a manual Jira change: the project owner's call.
+
+**If anything fails:** stop and fall back to Plan B. Plan B needs a dev install, so reinstall
+development (`forge install --site one-atlas-ozgd.atlassian.net --product jira -e development`,
+then Confluence), and rebuild the demo state the same way (§6b).
 
 ## 4. Judge account (on the video site)
 

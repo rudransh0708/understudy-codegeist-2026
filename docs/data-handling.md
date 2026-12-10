@@ -105,9 +105,10 @@ graph ok or failed, request ids, duration). The sections below record what each 
   - Forge LLM: generating a brief sends the item's title, description, child items and their
     comments (with author display names) to Atlassian-hosted Claude through `@forge/llm`, the
     Runs on Atlassian path. Nothing is sent until someone presses "Generate brief".
-  - The Rovo action `get_backup_for_item` makes one live graph read as the invoker and stores
-    the outcome (ok or failed, comment count, request ids, time) in KVS under `rovo:s7:*`. No
-    tokens and no comment text.
+  - The Rovo action `get_backup_for_item` makes one live graph read as the invoker and keeps
+    only the last result (ok or failed, comment count, request ids, time) in KVS under
+    `health:graph`, overwritten each time. No tokens and no comment text. (The older
+    `rovo:s7:*` and `spike:*` records are deleted on install and upgrade.)
   - A degraded scan (graph calls failed) is not kept: only its time, its reason and its source
     counts are stored with the last good report.
   - Retention: until uninstall removes the app's storage. Consent rows are only answerable by
@@ -263,3 +264,43 @@ Step 1C spike confirms it with `forge eligibility` after deploying.
 - **Not signals (R8).** Roles, permissions, followers, watchers and views are never knowledge
   signals.
 - **No bots.** Bot and app accounts are excluded from scoring.
+
+## What Understudy records, and what happens on uninstall (verified 10 Dec)
+
+The wording below is what the README, Devpost and the Distribution form say. Each line is
+checked against the code or the Forge docs.
+
+- **No telemetry or analytics.** The app has no analytics code, no tracking and no egress
+  (`forge eligibility`: eligible). The browser keeps one flag in local storage, "welcome strip
+  dismissed", which never leaves the browser.
+- **What Atlassian's platform gives us, the developer.**
+  - **App logs.** Our functions log operational lines only: Teamwork Graph query names, row
+    and page counts, timings and error messages (`src/adapters/twg/paging.ts`,
+    `src/app/lifecycle.ts`, `src/app/byline.ts`). Never titles, comment text or brief text.
+    Log sharing with the developer is on by default at install; a site admin can turn it off
+    in Atlassian Administration → Connected apps → the app → Details → Logs access
+    ([Access app logs](https://developer.atlassian.com/platform/forge/access-app-logs/)).
+  - **Usage metrics** the Forge platform keeps for billing and monitoring (invocations,
+    errors, durations, LLM tokens) in the developer console
+    ([Forge pricing](https://developer.atlassian.com/platform/forge/forge-platform-pricing/)).
+- **Where data lives.** Scans, consent answers, plans, briefs and settings are in Forge-hosted
+  storage (KVS and Forge SQL) on the site's Atlassian cloud, in the host app's data-residency
+  location ([data lifecycle](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/)).
+  Briefs are drafted by Atlassian-hosted models (Forge LLM).
+- **On uninstall.** Forge-hosted storage is **soft-deleted, kept for 28 days** (a recovery
+  request is possible within 21 days through Atlassian support), then destroyed under
+  Atlassian's retention policy. Reinstalling starts a new, empty installation
+  ([data lifecycle](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/),
+  [recover an installation](https://developer.atlassian.com/platform/forge/recover-app-installation/)).
+  Jira tasks the app created are ordinary Jira work items and stay.
+- **D16 counter.** KVS `llm:briefs:<YYYY-MM-DD>`: the number of new AI briefs drafted on the
+  site that UTC day (a number only), for the daily cap.
+
+**Plain version (Distribution form, README, Devpost):**
+
+> Understudy keeps its data (scans, backups' answers, handover plans and briefs) in Atlassian's
+> Forge storage for your site, and sends nothing outside Atlassian. Briefs are drafted by
+> Atlassian-hosted AI. The app has no analytics or tracking. Atlassian gives the developer
+> operational logs (query names, counts, timings and error messages; never titles, comments or brief text) unless an admin
+> turns log access off. On uninstall, Atlassian deletes the app's storage after a 28-day
+> recovery window; Jira tasks it created stay.
