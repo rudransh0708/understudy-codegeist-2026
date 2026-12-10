@@ -3,7 +3,9 @@
 import fixture from '../../tests/fixtures/northwind.graph.json';
 import { FixtureGraphSource } from '../adapters/fixture';
 import { analyzeTeam } from '../engine/analyze';
-import { picksForReport } from '../engine/pick';
+import { picksForReport, type Consent } from '../engine/pick';
+import { withConsent } from '../engine/consent';
+import { fragilityLoad } from '../engine/coverage';
 import type { GraphSnapshot } from '../engine/graph';
 import type { EngineSettings } from '../engine/settings';
 import { collectSnapshot } from '../scan/collect';
@@ -22,8 +24,34 @@ export async function sampleSnapshot(now: Date) {
   );
 }
 
+/**
+ * The sample's story (Step 5): a week ago the team was scanned; two days ago Sam said yes to
+ * backing up Billing retries and the handover plan started. A pledge adds a half-weight edge and
+ * never makes a knower (D10), so Priya is still the only one who knows it: the simulator and Rovo
+ * still say "Priya out → Billing retries stalls → Sam can cover". The numbers are the engine's.
+ */
+export const SAMPLE_STORY = {
+  unitId: 'nw:item:billing-retries',
+  personId: 'nw:person:sam',
+  pledgedDaysAgo: 2,
+  firstScanDaysAgo: 7,
+} as const;
+
+const daysBefore = (date: string, n: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
 export async function sampleReport(now: Date, settings: EngineSettings): Promise<StoredReport> {
-  const snapshot = await sampleSnapshot(now);
+  const plain = await sampleSnapshot(now);
+  const today = plain.meta.referenceDate;
+  const pledge: Consent = {
+    unitId: SAMPLE_STORY.unitId,
+    personId: SAMPLE_STORY.personId,
+    state: 'pledged',
+    at: `${daysBefore(today, SAMPLE_STORY.pledgedDaysAgo)}T10:00:00.000Z`,
+  };
+  const firstScan = daysBefore(today, SAMPLE_STORY.firstScanDaysAgo);
+  const was = analyzeTeam(plain, settings);
+  const snapshot = withConsent(plain, [pledge]);
   const report = analyzeTeam(snapshot, settings);
   // Sample picks are shown read-only: nobody can be asked on the sample team.
   const picks = picksForReport(snapshot, report.ranked, {
@@ -31,8 +59,19 @@ export async function sampleReport(now: Date, settings: EngineSettings): Promise
     workload: snapshot.workload,
     now: now.toISOString(),
   });
-  for (const row of report.ranked) row.pick = picks[row.id];
-  return { scanId: 'sample', report, reused: 0, sample: true };
+  const before = new Map(was.ranked.map((r) => [r.id, r]));
+  for (const row of report.ranked) {
+    row.pick = picks[row.id];
+    const b = before.get(row.id);
+    if (b && b.F !== row.F) row.before = { F: b.F, K: b.K, scoredOn: firstScan };
+  }
+  return {
+    scanId: 'sample',
+    report,
+    reused: 0,
+    sample: true,
+    baseline: { date: firstScan, load: fragilityLoad(was.ranked) },
+  };
 }
 
 /**

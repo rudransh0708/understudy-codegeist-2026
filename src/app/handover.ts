@@ -37,6 +37,7 @@ import { scanHealth } from '../scan/health';
 import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
 import { sampleBrief } from './sample-brief';
 import { classicLine } from '../engine/wording';
+import { SAMPLE_STORY } from './sample';
 import type { KeyValue } from './service';
 import {
   scrubber,
@@ -741,9 +742,16 @@ export class HandoverService {
   ): Promise<Coverage> {
     const r = await this.report(viewer, project, true, want);
     const now = this.d.now().toISOString();
-    const [consents, plans] = r.sample
-      ? [[], []]
-      : await Promise.all([this.consents(project.id), this.plans(project)]);
+    // The sample tells its own story (SAMPLE_STORY): Sam said yes, the plan is under way.
+    if (r.sample)
+      return coverage({
+        ranked: r.report.ranked,
+        saidYes: new Set([SAMPLE_STORY.unitId]),
+        plans: { inProgress: 1, done: 0 },
+        now: { date: r.report.referenceDate, load: fragilityLoad(r.report.ranked) },
+        baseline: r.baseline ?? null,
+      });
+    const [consents, plans] = await Promise.all([this.consents(project.id), this.plans(project)]);
     const saidYes = new Set(
       consents
         .filter((c) => ['pledged', 'trained'].includes(effectiveState(c, now) ?? c.state))
@@ -759,7 +767,7 @@ export class HandoverService {
         done: plans.filter((p) => p.status === 'done').length,
       },
       now: { date: r.report.referenceDate, load: fragilityLoad(r.report.ranked) },
-      baseline: r.sample || r.hidden.length ? null : (r.baseline ?? null),
+      baseline: r.hidden.length ? null : (r.baseline ?? null),
     });
   }
 

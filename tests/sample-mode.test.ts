@@ -62,6 +62,21 @@ describe('sample mode matches the evaluation story', () => {
     expect(r.report?.critical.value).toBe(1);
   });
 
+  it('the coverage line tells the sample’s story: Sam said yes, a plan in progress, fragility down', async () => {
+    const { service, handover } = setup();
+    const r = await service.results('judge', PROJECT);
+    const billing = r.report?.ranked.find((x) => x.id === id('billing-retries'));
+    // The pledge lowers it (0.85 → 0.77) but never makes Sam a knower: Priya alone knows it.
+    expect(billing?.before?.F).toBe(0.85);
+    expect(billing?.F).toBeCloseTo(0.774, 3);
+    expect(billing?.knowers.map((k) => k.name)).toEqual(['Priya']);
+    expect(billing?.pick?.candidates[0]?.name).toBe('Sam');
+    const c = await handover.coverage('judge', PROJECT, { sample: true });
+    expect(c.sentence).toBe(
+      '1 of 5 fragile items have a backup who said yes · 1 handover plan in progress · fragility down 4% since 26 Nov',
+    );
+  });
+
   it('PICK: the simulator opens on absence A (Priya out 15–31 Dec): Billing retries stalls, Sam covers', async () => {
     const { handover } = setup();
     const a = truth.absences.find((x) => x.id === 'A');

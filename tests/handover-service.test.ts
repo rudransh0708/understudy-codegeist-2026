@@ -623,10 +623,12 @@ describe('PICK, consent and the one write (service)', () => {
 describe('team coverage (D15)', () => {
   it('the prevention loop shows in one line: a yes, a plan in progress, fragility down since the first scan', async () => {
     const { handover, scan, advance } = await setup();
-    // Before any scan: the sample's own numbers, no consents, plans or percentage.
+    // Before any scan: the sample tells its story (Sam said yes a week after the first scan),
+    // with the engine's own numbers: 1.57 → 1.50.
     const sample = await handover.coverage(LEAD, PAY);
-    expect(sample.sentence).toMatch(/^0 of \d+ fragile items have a backup who said yes$/);
-    expect(sample.change).toBeNull();
+    expect(sample.sentence).toMatch(
+      /^1 of 5 fragile items have a backup who said yes · 1 handover plan in progress · fragility down 4% since \d+ \w+$/,
+    );
     // First scan: nothing to compare with yet, so no percentage.
     await scan();
     const first = await handover.coverage(LEAD, PAY);
