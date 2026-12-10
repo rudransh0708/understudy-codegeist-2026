@@ -27,9 +27,9 @@ including the Understudy Rovo agent.
 **Option 2: install it on your own site**
 [Install Understudy](https://developer.atlassian.com/console/install/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0?signature=AYABeI7MgWL42XK%2F19eL3q%2BoPTMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBzyRZMDXjBWtrjavEJd8w%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBBBaIpm9r4I0aTEBQIBEIA7R5I2OKCzS6Z4YGhsjwRPgBNvLSmHidW0DMfYQFNbwqQmtYtfgC6bjBOAGL4ctzC5NU9X2ax%2FmX5zhMoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH27JBoi863WBGDrL1467fWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxnMiFDcqY%2BAxEolfAgEQgDvlC%2BNCbhu%2BZF86X8D9H2LwTSC9CnLtReQ6nEle8RYEchND6Th6%2BgFcPLpAIaMu7I0nmEvIuBLVfff8tAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAel0eMV7tViWnULfMVwjsvkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyeR65Dgn3g%2FA%2FbzO0CARCAO%2Bx8Zpfaw4NAMav7vCPRUPzubx%2B64b%2F3wF8qhzD4fVfSfJN3CDPLz%2BVDoH6ZWs%2FvcGhovhwT0gqfFLnAAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKy2wsorozSQTGpvWR%2BjaU3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIt%2FSFp0oYfvMbaDDe3K7sXhCrgrKMrmenH7biUjd2ztWpSXO%2BsOpNBvk7KpD4MJ%2Bni5Sp0pwGG4kPOLeJoFWYUThk%3D&product=jira&product=confluence). You need to be an organization admin (anyone who created their site is).
 Understudy opens on a labelled sample team first, so nothing is empty. Then press "Scan your
-own team" to see it on your data. Free developer sites don't include Rovo and may have little
-history, so on your site you'll see FIND, PICK and DRAFT in the app, but not the Rovo agent.
-That's why we also provide Option 1.
+own team" to see it on your data. The Understudy Rovo agent works there too: we tested on a
+brand-new free developer site (10 Dec), where the agent was listed and answered from the
+sample. A new site has little work history, though, which is why we also provide Option 1.
 
 **Why two options?** Understudy reads your team's real work history through the Teamwork Graph.
 A brand-new site has almost none, so Option 1 shows what it does for a real team, and Option 2
@@ -382,7 +382,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 333 tests.
+    (expected results committed before the run). 335 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -418,8 +418,9 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
 - **External MCP clients (Claude, etc.) are not proven yet.** The `rovo:mcp` tools deploy and are
   eligible; an admin must turn on **Enable tools** for the app (Connected apps → Details →
   Tools). The Claude Code test (S9) runs in Step 5 Part D ([distribution](docs/distribution.md)).
-- **No Rovo on free sites.** Free developer sites don't include Rovo, so the agent and MCP tools
-  can only be tried on a site that has it (the judge login).
+- **Rovo on free developer sites.** A community answer (23 Nov) said free developer sites don't
+  include Rovo, but on a brand-new one (10 Dec) the Understudy agent was listed and answered.
+  The MCP **Enable tools** toggle there is still to be checked.
 - **Resilient to graph outages.** From 4 to 7 Dec most of the app's graph calls failed at random
   ("not permitted to query this organization"). The cause was on Atlassian's side and it
   cleared without a change from us
@@ -521,6 +522,7 @@ src/storage/      SQL migrations, scan store (SQL + KVS)
 static/ui/        Understudy page (Custom UI)
 static/ui/        Custom UI (later)
 seed/             Northwind spec, ground truth, seed/verify/reset CLI, MANUAL_STEPS.md
+assets/brand/     app icon (SVG source + PNG sizes) for the developer console
 tests/            vitest tests
 docs/             spike results, decisions, quality bar
 ```

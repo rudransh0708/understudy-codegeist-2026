@@ -117,7 +117,7 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 ## Key findings and decisions (Step 5)
 
 - Part D (10 Dec): judges install from the **production "Sharing" link, Jira only**; installers
-  must be org admins (TWG scopes). Free developer sites have **no Rovo** (dev community, 23 Nov);
+  must be org admins (TWG scopes). Free developer sites **do have Rovo** (tested 10 Dec on understudy-judge-test: the agent answered; the 23 Nov forum claim was wrong or outdated);
   Forge demo sites have Rovo but bot data and a 90-day life. Plans and checklists:
   [docs/distribution.md](docs/distribution.md); judge test: [docs/fresh-site.md](docs/fresh-site.md)
   (expected results committed before the run). Seed scripts take `--profile <name>`

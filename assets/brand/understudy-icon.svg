@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Understudy">
+  <!-- Understudy's app icon (original): a person in front, and a second person stepping in
+       behind them, ready to cover. Blue tile, white lead, green understudy. -->
+  <rect width="512" height="512" rx="112" fill="#1868DB"/>
+  <!-- The understudy, behind and to the right: an outline, half a step back. -->
+  <circle cx="330" cy="178" r="58" fill="none" stroke="#94C748" stroke-width="30"/>
+  <path d="M262 300c20-10 43-15 68-15 64 0 112 46 112 120h-84" fill="none" stroke="#94C748"
+        stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- The person in front. -->
+  <circle cx="200" cy="168" r="70" fill="#FFFFFF"/>
+  <path d="M70 420c0-80 58-134 130-134s130 54 130 134z" fill="#FFFFFF"/>
+</svg>

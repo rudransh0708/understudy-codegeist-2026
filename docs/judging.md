@@ -3,7 +3,7 @@
 Codegeist 2026 judges five criteria at 20% each, plus bonus prizes. Judges get **two ways to
 try it** (README and Devpost "For judges"): **Option 1**, the judge login on our demo site
 (full graph and Rovo); **Option 2**, the sharing link on their own site (likely a free developer
-site: no Rovo, little history). Nothing past 5 minutes of video counts. For each criterion: the **claim**, the
+site: Rovo works there too, tested 10 Dec, but little history). Nothing past 5 minutes of video counts. For each criterion: the **claim**, the
 **evidence** (test, metric or doc), the **video** timestamp (storyboard below) and the
 **screenshot** (S1–S8 below). Every row needs its evidence before `v1.0.0` (Part F).
 
@@ -60,7 +60,7 @@ hardcoded demo path."
 | Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
 | Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
 | Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
-| Tests                                                                                                                                  | 333 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Tests                                                                                                                                  | 335 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
 | Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design
@@ -83,15 +83,16 @@ hardcoded demo path."
 
 "A credible, specific case for solving a real problem for a real audience."
 
-| Claim                                                                                              | Evidence                                                                                     | Video     | Shot  | Status    |
-| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | ----- | --------- |
-| The problem: work only one person understands stalls when they're out                              | README "The problem"                                                                         | 0:00      | —     | ✅        |
-| Who it's for: software team leads before holidays, on-call changes, leave, attrition               | README, Devpost                                                                              | 0:00      | —     | 🟡        |
-| The prevention loop runs before anyone is out: find, pick with consent, draft, train               | step4-live.md; golden matrix                                                                 | 1:05–2:40 | S3–S5 | ✅        |
-| One line shows the team getting ready: backups who said yes, plans, fragility since the first scan | D15; `tests/coverage.test.ts`; eval: Northwind load −27% / −38% when every backup is trained | 2:40      | S6    | 🟡 (live) |
-| Measured live: a completed handover lowers PAY-1 0.77 → 0.56                                       | [step4-live.md](step4-live.md)                                                               | 2:40      | S6    | ✅        |
-| Industry statistics, with sources (never invented)                                                 | README                                                                                       | —         | —     | ⬜        |
-| Quotes from 2–3 users                                                                              | _placeholder: usability sessions_                                                            | —         | —     | ⬜        |
+| Claim                                                                                                         | Evidence                                                                                     | Video     | Shot  | Status    |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | ----- | --------- |
+| The problem: work only one person understands stalls when they're out                                         | README "The problem"                                                                         | 0:00      | —     | ✅        |
+| Who it's for: software team leads before holidays, on-call changes, leave, attrition                          | README, Devpost                                                                              | 0:00      | —     | 🟡        |
+| The prevention loop runs before anyone is out: find, pick with consent, draft, train                          | step4-live.md; golden matrix                                                                 | 1:05–2:40 | S3–S5 | ✅        |
+| The sample's first look tells the story: Sam said yes, a plan in progress, fragility down 4% (engine numbers) | `tests/sample-mode.test.ts`                                                                  | 3:30      | S8    | ✅        |
+| One line shows the team getting ready: backups who said yes, plans, fragility since the first scan            | D15; `tests/coverage.test.ts`; eval: Northwind load −27% / −38% when every backup is trained | 2:40      | S6    | 🟡 (live) |
+| Measured live: a completed handover lowers PAY-1 0.77 → 0.56                                                  | [step4-live.md](step4-live.md)                                                               | 2:40      | S6    | ✅        |
+| Industry statistics, with sources (never invented)                                                            | README                                                                                       | —         | —     | ⬜        |
+| Quotes from 2–3 users                                                                                         | _placeholder: usability sessions_                                                            | —         | —     | ⬜        |
 
 ## Innovation
 
