@@ -10,6 +10,40 @@ Graph.
 
 [![CI](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml)
 
+## Try it in 3 minutes
+
+**You need:** an Atlassian Cloud site where you are an **organization admin** (if you created
+the site yourself, you are). Apps that read the Teamwork Graph can only be installed by one.
+
+1. **Install** from the sharing link: `<install link: added after the production deploy>`.
+   Choose your site and **Jira**. The install screen asks for:
+   - **Read the Teamwork Graph** (users, teams, goals, work items, comments, pages): to see who
+     really worked on what. Always read as you, never as the app.
+   - **Read Jira and Confluence**: fields the graph lacks, and the sources a handover brief
+     cites.
+   - **Write Jira work**: the app's one write, a handover task, only after a lead confirms.
+   - **Atlassian-hosted AI** (Claude, via Forge): drafts the handover brief.
+   - **App storage**: your scans, backups' answers and plans stay in Atlassian's cloud.
+2. Open any Jira project → **Apps → Understudy**. Until you scan, it shows a clearly labelled
+   **sample team**. Follow the three links on the welcome strip: **Find** the most fragile work,
+   **Pick** its backup, **Draft** its handover brief.
+3. Press **Scan your own team →**. In a minute or two you see your own fragile work, why it is
+   fragile, and who could back it up. "Team coverage" at the top tracks how ready the team is.
+
+**Want the full graph and Rovo?** Log in to our demo site with the judge account (details on the
+Devpost page): a six-person seeded team, a live scan, the Rovo agent and the MCP tools.
+
+**What works where.** Understudy is honest about what your site has:
+
+| Your site has no…                    | What happens                                                                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rovo (free developer and Free sites) | The Understudy page, item panel and simulator work fully. The Rovo agent and the MCP tools aren't available: use the judge login to try them |
+| Teamwork Graph data                  | The scan finishes on Jira and Confluence REST and says so ("graph share 0%")                                                                 |
+| Atlassian Teams                      | The team is the people working in the project, and the page says so                                                                          |
+| Confluence                           | Docs features are explained, not broken; briefs cite Jira comments only                                                                      |
+| AI (Forge LLM unavailable)           | The brief says so in plain words; everything else works                                                                                      |
+| Much data                            | A tiny team gets an honest "small team" note instead of team-wide numbers                                                                    |
+
 ## The problem
 
 - **Bus factor.** Most teams have epics, pages and goals that only one person understands.
@@ -20,19 +54,17 @@ Graph.
 
 ## What Understudy does
 
-Status: **FIND is built** (Step 2): the knowledge map and the fragility score with reasons, on the
-Jira project page "Understudy". It passes the eval on the Northwind fixture, the contract tests
-on a simulated site, and live parity in PAY on v5.6.0 ([parity](docs/parity.md)). PICK and
-DRAFT come in Step 3.
+All three verbs are built and checked live on the demo site
+([Step 4 live checks](docs/step4-live.md)).
 
-| Capability                                                                                                            | Status  |
-| --------------------------------------------------------------------------------------------------------------------- | ------- |
-| **Knowledge map**: who has touched which live work items, pages and goals                                             | Built   |
-| **Fragility score with reasons**: per item of work, never per person, and every number explains itself                | Built   |
-| **Absence simulator**: "if X is out next week, which work is uncovered?"                                              | Planned |
-| **Understudy pick + consent**: suggest a backup from the Teamwork Graph; the backup accepts or declines               | Planned |
-| **A handover that teaches**: a draft brief with cited "Decisions & why"; tasks are created only after a lead approves | Planned |
-| **Resilience trend**: how coverage changes over time                                                                  | Planned |
+| Capability                                                                                                            | Status |
+| --------------------------------------------------------------------------------------------------------------------- | ------ |
+| **Knowledge map**: who has touched which live work items, pages and goals                                             | Built  |
+| **Fragility score with reasons**: per item of work, never per person, and every number explains itself                | Built  |
+| **Absence simulator**: "if X is out next week, which work is uncovered?"                                              | Built  |
+| **Understudy pick + consent**: suggest a backup from the Teamwork Graph; the backup accepts or declines               | Built  |
+| **A handover that teaches**: a draft brief with cited "Decisions & why"; tasks are created only after a lead approves | Built  |
+| **Team coverage**: backups who said yes, plans in progress, and fragility since the first scan (D15)                  | Built  |
 
 ## How it works
 
@@ -306,6 +338,10 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part C, sample mode: the Northwind sample on first open (absence A preset, the recorded
     brief, writes shown off with "Scan your own team…"), "View sample" and back, Rovo answers
     from the sample and says so.
+  - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
+    requests on screen, the same tabs for every viewer, seed profiles for another site, the
+    [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
+    (expected results committed before the run). 323 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -338,11 +374,11 @@ Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
 
 Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.md).
 
-- **External MCP clients (Claude, etc.) are not proven.** The `rovo:mcp` tool deploys and is
-  eligible. But the client test needs an admin to turn on **Enable tools** for the app (Connected
-  apps → Details → Tools); until then, Atlassian's consent screen offers no site. The test is
-  planned for Step 5, with the production deploy and an organization-only sharing link (S9,
-  deferred). Rovo agents inside Atlassian don't depend on this.
+- **External MCP clients (Claude, etc.) are not proven yet.** The `rovo:mcp` tools deploy and are
+  eligible; an admin must turn on **Enable tools** for the app (Connected apps → Details →
+  Tools). The Claude Code test (S9) runs in Step 5 Part D ([distribution](docs/distribution.md)).
+- **No Rovo on free sites.** Free developer sites don't include Rovo, so the agent and MCP tools
+  can only be tried on a site that has it (the judge login).
 - **Resilient to graph outages.** From 4 to 7 Dec most of the app's graph calls failed at random
   ("not permitted to query this organization"). The cause was on Atlassian's side and it
   cleared without a change from us

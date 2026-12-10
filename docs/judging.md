@@ -1,97 +1,132 @@
-# Judging map
+# Judging map (master)
 
-Codegeist 2026 has five criteria at 20% each, plus three bonus prizes. Judges install the app
-from a sharing link on **their own site** (no Northwind data, maybe little data) and watch a
-≤ 5 min video. This table maps each criterion to the evidence we show. It is the checklist
-for release (Step 5 Part F): every row needs its evidence before `v1.0.0`.
+Codegeist 2026 judges five criteria at 20% each, plus bonus prizes. Judges install from the
+sharing link on **their own site** (likely a free developer site: no Rovo, maybe little data),
+and watch a video (nothing past 5 minutes counts). For each criterion: the **claim**, the
+**evidence** (test, metric or doc), the **video** timestamp (storyboard below) and the
+**screenshot** (S1–S8 below). Every row needs its evidence before `v1.0.0` (Part F).
+
+**North star.** Understudy finds the work only one person understands, picks a backup for each
+item from the Teamwork Graph, and drafts the handover before anyone is out, and shows the risk
+dropped. FIND → PICK → DRAFT → proof.
 
 **Success test.** A judge with no context installs Understudy on their own site and within 60
-seconds understands what it does, sees it work on their data (or the clearly labelled sample),
-hits no errors, no jargon and no empty screens, and reaches every feature without
-instructions.
+seconds understands what it does, sees it work on their data (or the labelled sample), hits no
+errors, no jargon and no empty screens, and reaches every feature without instructions.
 
-Status: ✅ done · 🟡 in progress · ⬜ to do.
+Status: ✅ done · 🟡 in progress · ⬜ to do. Timestamps and screenshots are planned until the
+video is cut (Part E).
+
+## Storyboard (≤ 4:00) and screenshots
+
+| Time      | Beat                                                                                      | Shows                                      | Criterion          |
+| --------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------ |
+| 0:00–0:20 | The problem: "If someone's out tomorrow, who else knows their stuff?"                     | Jira board where one name is on everything | Impact             |
+| 0:20–0:45 | FIND: Fragile work, "known only by Priya", why in plain words                             | S1                                         | Tech, Design       |
+| 0:45–1:05 | One absence stalls work (R6) vs the classic truck factor (R7)                             | S2                                         | Innovation         |
+| 1:05–1:35 | PICK: Absence simulator, Priya out 15–31 Dec → Sam, with the reason from the graph        | S3                                         | TWG bonus          |
+| 1:35–2:05 | Consent: Ask Sam → Sam says yes in "Requests for me"                                      | S4                                         | Innovation, Design |
+| 2:05–2:40 | DRAFT: the brief's "Decisions & why", each citation verified; the one confirmed Jira task | S5                                         | Tech, Innovation   |
+| 2:40–3:05 | Proof: rescan → PAY-1 0.77 → 0.56; Team coverage "fragility down X%"                      | S6                                         | Impact             |
+| 3:05–3:30 | Where people work: issue panel, Confluence byline, Rovo agent, Claude via MCP             | S7                                         | Agents, MCP bonus  |
+| 3:30–3:50 | Works on any site: fresh site → sample → own scan, honest notes                           | S8                                         | Tech, Design       |
+| 3:50–4:00 | Close: score work, never people; AI drafts, humans approve                                | —                                          | Presentation       |
+
+| #   | Screenshot                                             |
+| --- | ------------------------------------------------------ |
+| S1  | Fragile work: coverage line, ranked items, Why column  |
+| S2  | The two bus-factor cards and the contrast banner       |
+| S3  | Absence simulator with the stalled item and its backup |
+| S4  | "Requests for me" as Sam                               |
+| S5  | Item panel: brief with "Decisions & why" and citations |
+| S6  | PAY-1 "was 0.77 → 0.56" and the coverage line          |
+| S7  | Rovo agent answer and the Claude Code MCP call         |
+| S8  | Fresh site: the sample banner, then the Orbit scan     |
 
 ## Technological implementation
 
 "A genuine, working, non-trivial implementation when tested, not a shallow wrapper or a single
 hardcoded demo path."
 
-| Evidence                                                                                            | Where                                                                                                  | Status |
-| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------ |
-| Engine: recency-weighted knowledge, K = 1/Σs², fragility, R6 vs R7, personalized PageRank           | `src/engine/`, README "How it works"                                                                   | ✅     |
-| Eval vs the ground truth in CI (FIND, PICK, briefs, writes)                                         | [evaluation.md](evaluation.md), `npm run eval`                                                         | ✅     |
-| Eval vs simple baselines (assignee, most active, number of assignees)                               | [evaluation.md](evaluation.md) "Baselines": same candidate pool as Understudy; ties reported           | ✅     |
-| Judge-site matrix: empty, tiny, no Teams, Jira-only, large, partial permissions, graph/AI/Rovo off  | `tests/judge-sites.test.ts`, [golden-matrix.md](golden-matrix.md); large case simulated at 300 ms/call | ✅     |
-| A second, non-Northwind synthetic org in the eval                                                   | [evaluation.md](evaluation.md) "Harbor Logistics": ground truth committed blind (`e36b3ba`)            | ✅     |
-| Golden matrix: degraded scan, rate limits, consent decline/expiry, duplicate plan, Jira write retry | [golden-matrix.md](golden-matrix.md), checked by `tests/golden-matrix.test.ts`                         | ✅     |
-| Rate-limited scans resume instead of failing                                                        | `tests/scan-job.test.ts` (429 storm), [step4-live.md](step4-live.md)                                   | ✅     |
-| Live parity and live runs on the demo site                                                          | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)                 | ✅     |
-| Tests and coverage numbers                                                                          | 313 tests; engine lines 98.6%, branches 88.5% ([quality-bar.md](quality-bar.md))                       | ✅     |
-| Fresh-site test by an outside tester                                                                | Part D                                                                                                 | ⬜     |
-| Video beat: "works on any site" (fresh site → sample → live scan)                                   | [video-script.md](video-script.md)                                                                     | ⬜     |
+| Claim                                                                                                                                  | Evidence                                                                                  | Video      | Shot | Status |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------- | ---- | ------ |
+| A real engine, not a wrapper: recency-weighted knowledge, K = 1/Σs², fragility, R6 vs R7, personalized PageRank                        | `src/engine/`, README "How it works"                                                      | 0:20, 1:05 | S1   | ✅     |
+| Measured against a ground truth in CI (FIND, PICK, briefs, writes)                                                                     | [evaluation.md](evaluation.md), `npm run eval -- --check` in CI                           | —          | —    | ✅     |
+| A second org, ground truth committed blind                                                                                             | [evaluation.md](evaluation.md) "Harbor Logistics" (`e36b3ba`)                             | —          | —    | ✅     |
+| Beats simple baselines from the same candidate pool, misses and ties reported                                                          | [evaluation.md](evaluation.md) "Baselines"                                                | —          | —    | ✅     |
+| Works on any judge site: empty, tiny, no Teams, Jira-only, large, partial permissions, graph/AI/Rovo off                               | `tests/judge-sites.test.ts`, [golden-matrix.md](golden-matrix.md)                         | 3:30       | S8   | ✅     |
+| Real-site run by the judge path                                                                                                        | [fresh-site.md](fresh-site.md) (expected results committed first)                         | 3:30       | S8   | ⬜     |
+| Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
+| Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
+| Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
+| Tests                                                                                                                                  | 323 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design
 
 "A complete, coherent product experience, not just a technical proof of concept."
 
-| Evidence                                                                  | Where                                                                                    | Status |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------ |
-| First-run welcome with 3 guided steps; "How it works" to reopen           | Understudy page                                                                          | ✅     |
-| Plain language (Fragility, "People who really know this"), maths on hover | every surface                                                                            | ✅     |
-| Item panel as a side panel; tab counts; nothing more than 2 clicks away   | Understudy page: item panel in a modal, tab counts                                       | ✅     |
-| One look across the Jira page, issue panel, Confluence byline and Rovo    | screenshots                                                                              | ⬜     |
-| Every error, empty and loading state says what happened and what to do    | `ErrorNote` on every screen (plain sentence + Details); readiness notes; audit in Part D | 🟡     |
-| Sample mode on first open, one click to and from your own scan            | Understudy page; `tests/sample-mode.test.ts`, `tests/visibility.test.ts`                 | ✅     |
-| Usability test script, run with 2–3 people                                | [usability-test.md](usability-test.md): script done, sessions in Part D                  | 🟡     |
+| Claim                                                                             | Evidence                                                | Video | Shot | Status |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- | ----- | ---- | ------ |
+| The first 60 seconds explain themselves: welcome strip, Find → Pick → Draft links | Understudy page; [usability-test.md](usability-test.md) | 0:20  | S1   | ✅     |
+| Sample mode on first open, one click to and from your own scan                    | `tests/sample-mode.test.ts`, `tests/visibility.test.ts` | 3:30  | S8   | ✅     |
+| Plain words; no codes or maths on screen, even for old stored scans               | `tests/no-maths-in-ui.test.ts`                          | all   | S1   | ✅     |
+| Every error, empty and loading state says what happened and what to do            | `ErrorNote`, skeleton, readiness notes; golden matrix   | —     | —    | ✅     |
+| The same tabs for every viewer; the backup's requests come first when waiting     | `static/ui/src/App.tsx` (10 Dec fix)                    | 1:35  | S4   | ✅     |
+| One look on every surface: project page, issue panel, byline, Rovo                | screenshots                                             | 3:05  | S7   | ⬜     |
+| Usability sessions with 2–3 people                                                | [usability-test.md](usability-test.md)                  | —     | —    | 🟡     |
 
 ## Potential impact
 
-"A credible, specific case for solving a real problem for a real audience, and the solution
-addresses it based on what's demonstrated."
+"A credible, specific case for solving a real problem for a real audience."
 
-| Evidence                                                                | Where                                 | Status |
-| ----------------------------------------------------------------------- | ------------------------------------- | ------ |
-| The problem and audience (software teams: absences, on-call, attrition) | README "The problem", Devpost         | 🟡     |
-| Industry statistics with sources (to be researched, never invented)     | README placeholders                   | ⬜     |
-| Quotes from 2–3 users                                                   | README, Devpost                       | ⬜     |
-| Measured outcome: a completed handover lowers PAY-1 0.77 → 0.56 live    | [step4-live.md](step4-live.md), video | ✅     |
+| Claim                                                                                              | Evidence                                                                                     | Video     | Shot  | Status    |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------- | ----- | --------- |
+| The problem: work only one person understands stalls when they're out                              | README "The problem"                                                                         | 0:00      | —     | ✅        |
+| Who it's for: software team leads before holidays, on-call changes, leave, attrition               | README, Devpost                                                                              | 0:00      | —     | 🟡        |
+| The prevention loop runs before anyone is out: find, pick with consent, draft, train               | step4-live.md; golden matrix                                                                 | 1:05–2:40 | S3–S5 | ✅        |
+| One line shows the team getting ready: backups who said yes, plans, fragility since the first scan | D15; `tests/coverage.test.ts`; eval: Northwind load −27% / −38% when every backup is trained | 2:40      | S6    | 🟡 (live) |
+| Measured live: a completed handover lowers PAY-1 0.77 → 0.56                                       | [step4-live.md](step4-live.md)                                                               | 2:40      | S6    | ✅        |
+| Industry statistics, with sources (never invented)                                                 | README                                                                                       | —         | —     | ⬜        |
+| Quotes from 2–3 users                                                                              | _placeholder: usability sessions_                                                            | —         | —     | ⬜        |
 
 ## Innovation
 
 "Creative and novel, and differs from existing concepts."
 
-| Evidence                                                                             | Where                                                                                  | Status |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------ |
-| "One absence stalls work" (R6) vs the classic truck factor (R7)                      | README, video 0:25                                                                     | ✅     |
-| "Why not just ask an AI?": computed, explained, consented, cited, acted on, measured | README, Devpost                                                                        | ⬜     |
-| Comparison with existing approaches (Jira fields, profiles, page owners, AI chat, …) | README                                                                                 | ⬜     |
-| Baselines beaten in the eval                                                         | [evaluation.md](evaluation.md): FIND beats (iii) on both orgs; PICK ties (i) on Harbor | 🟡     |
+| Claim                                                                                                     | Evidence                                                                               | Video | Shot | Status |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----- | ---- | ------ |
+| "One absence stalls work" (R6) next to the classic truck factor (R7): they disagree on Northwind (1 vs 3) | README, eval "Bus factors"                                                             | 0:45  | S2   | ✅     |
+| Backups come from the Teamwork Graph **and say yes themselves**; a yes lowers fragility on the next scan  | D10, `tests/handover-service.test.ts`                                                  | 1:35  | S4   | ✅     |
+| Every claim in a brief is cited and machine-checked (exists + ≥ 30% overlap), or dropped                  | D8, eval "DRAFT"                                                                       | 2:05  | S5   | ✅     |
+| "Why not just ask an AI?": computed, explained, consented, cited, acted on, measured                      | README, Devpost                                                                        | —     | —    | ⬜     |
+| Compared with what teams use today (Jira assignee, profiles, page owners, AI chat)                        | README comparison table                                                                | —     | —    | ⬜     |
+| Beats the baselines                                                                                       | [evaluation.md](evaluation.md): FIND beats (iii) on both orgs; PICK ties (i) on Harbor | —     | —    | 🟡     |
 
 ## Presentation
 
 "The video clearly demonstrates the project working end-to-end; the pitch says what problem,
 who it's for, why it matters; easy to follow."
 
-| Evidence                                             | Where                              | Status |
-| ---------------------------------------------------- | ---------------------------------- | ------ |
-| ≤ 4:00 storyboard, each beat tied to a criterion     | [video-script.md](video-script.md) | ⬜     |
-| README for judges: pitch, GIF, "try it in 3 minutes" | README                             | ⬜     |
-| Devpost draft                                        | [devpost.md](devpost.md)           | ⬜     |
-| 7 screenshots with captions                          | README, Devpost                    | ⬜     |
-
-## Who sees whose scan (D13)
-
-Once anyone has scanned a project, every viewer of that project sees that scan, filtered to
-what they can open: hidden items appear only as counts ("includes N items you can't open"),
-never as titles, keys, reasons, citations or briefs. Before any scan, the labelled sample is
-the default; "View sample" switches back at any time. Tested in `tests/visibility.test.ts` and
-judge-site case (f).
+| Claim                                                                | Evidence         | Video | Shot  | Status            |
+| -------------------------------------------------------------------- | ---------------- | ----- | ----- | ----------------- |
+| ≤ 4:00, each beat tied to a criterion                                | storyboard above | all   | —     | 🟡                |
+| README for judges: pitch, "Try it in 3 minutes", what degrades where | README           | —     | —     | 🟡 (link pending) |
+| Devpost text and 8 captioned screenshots                             | Devpost          | —     | S1–S8 | ⬜                |
 
 ## Bonus prizes
 
-| Prize                           | Evidence                                                                                    | Status |
-| ------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
-| Best Teamwork Graph integration | Curated queries as the user, graph share % on every scan, D3 fallback log                   | ✅     |
-| Best Agents                     | Rovo agent, 3 actions (one CREATE with confirm), the `understudy-absence-planning` skill    | ✅     |
-| Best MCP                        | `rovo:mcp` with `get_backup_for_item` and `simulate_absence`; Claude Code test (S9, Part D) | 🟡     |
+| Prize                           | Claim                                                                                                                                                                                                                                                     | Evidence                                                                          | Video | Status |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----- | ------ |
+| Best Teamwork Graph integration | Graph first, as the user: curated queries `spacesByAtlassianTeam`, `atlassianTeamsBySpace`, `atlassianTeamMembers`, `jiraSpaceWorkItems`, `jiraWorkItemComments`, `jiraWorkItemGoals`, `confluencePageContributors`, `atlassianUserAssignedJiraWorkItems` | `src/adapters/twg/queries.ts`; [spike-teamwork-graph.md](spike-teamwork-graph.md) | 1:05  | ✅     |
+|                                 | The graph share is stated on every scan (77% on PAY live); every REST use is logged with its reason (D3)                                                                                                                                                  | [parity.md](parity.md); Data sources line                                         | 0:20  | ✅     |
+|                                 | Every call as the viewer (`asUser`), so people only see what they can open (D13)                                                                                                                                                                          | D1, D13; `tests/visibility.test.ts`                                               | —     | ✅     |
+| Best Rovo agent                 | Agent with 3 actions (one CREATE, confirmed), the `understudy-absence-planning` skill, the coverage answer                                                                                                                                                | manifest; step4-live.md                                                           | 3:05  | ✅     |
+| Best MCP app                    | `rovo:mcp` read-only `get_backup_for_item` and `simulate_absence`, called from Claude Code as the user                                                                                                                                                    | [distribution.md](distribution.md) §5 (S9)                                        | 3:05  | ⬜     |
+
+## Who sees whose scan (D13)
+
+Once anyone has scanned a project, every viewer sees that scan filtered to what they can open:
+hidden items appear only as counts, never as titles, keys, reasons, citations or briefs. Before
+any scan, the labelled sample is the default. Tested in `tests/visibility.test.ts` and judge-site
+case (f).

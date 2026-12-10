@@ -77,6 +77,8 @@ graph ok or failed, request ids, duration). The sections below record what each 
   - Forge SQL: per scan, the phase-1 discovery (team, members' account ids and display
     names, item titles) and one row per scanned item (edges and comment text). Per viewer and
     project: the latest report and one row per ranked item.
+    Since D15 (10 Dec) the stored report also carries the first good scan's date and its
+    fragility load (one number), for the team coverage line. No new key, no egress.
   - KVS: the scan state per viewer and project, the overload-cap setting per project, and the
     sample-mode flag. Since D14 (9 Dec), also each work item's goal links (goal ids and names)
     per viewer, `goals:<viewer>:<itemId>`, used for 24 h, so rescans don't query Atlassian
