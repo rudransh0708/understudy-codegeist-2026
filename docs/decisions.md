@@ -692,3 +692,31 @@ brief measured). Judges install from a public link, so cost must have a ceiling.
 **Ceiling.** 50 × ~$0.017 ≈ $0.85 per site per day at the most expensive brief measured.
 
 **Test.** `tests/handover-service.test.ts` › caps new AI briefs per site per day (D16)…
+
+## D17 — Personal data reporting (Step 5, 10 Dec)
+
+**Context.** The Distribution form asks whether the app stores personal data; it does (account
+ids and display names in scans, consents, plans and briefs, kept longer than 24 hours). Atlassian
+then requires the Personal data reporting API every cycle (default 7 days) and erasure or update
+on its answer ([user privacy guide](https://developer.atlassian.com/cloud/jira/platform/user-privacy-developer-guide/)).
+
+**Decision.**
+
+- A weekly `scheduledTrigger` (`understudy-personal-data`, as the app, no graph) reports every
+  stored account with the age of its data (oldest stored copy, or the last name refresh).
+- **closed** → erase every record naming the account. Stored reports go whole (summary, rows,
+  their scan data and scan state), since a report with a person cut out would be wrong; the next
+  scan rebuilds it. Answers with their history, plans, briefs and the account's own KVS caches
+  go too.
+- **updated** → read the current display name (`GET /rest/api/3/user`, `read:jira-user`,
+  already declared) and rewrite it in place, as a whole word, in every stored copy, including
+  sentences. If the name can't be read, nothing changes and the account is reported again next
+  week.
+- No new scope and no major version (a `scheduledTrigger` is a minor change); "Runs on
+  Atlassian" re-checked after deploy.
+
+**Trade-off.** Erasure of a closed account removes whole reports that mention them, so the D15
+"since" baseline for that project restarts with the next scan. Account closures are rare;
+correctness over continuity.
+
+**Test.** `tests/personal-data.test.ts` (cycle, rename, SQL statements on mocked storage).

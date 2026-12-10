@@ -200,6 +200,14 @@ modules:
           - get_backup_for_item
           - simulate_absence
 
+  # D17: the weekly personal data report (account closed → erase; updated → refresh the name).
+  # Minor version: no new scope (GET /rest/api/3/user uses read:jira-user). Runs as the app.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/scheduled-trigger/
+  scheduledTrigger:
+    - key: understudy-personal-data
+      function: understudy-privacy-fn
+      interval: week
+
   # S10: Forge LLMs (major version). https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/
   llm:
     - key: understudy-llm
@@ -224,6 +232,8 @@ modules:
       handler: actions/rovo.simulateAbsence
     - key: understudy-byline-props
       handler: app/byline.properties
+    - key: understudy-privacy-fn
+      handler: app/privacy.handler
 
 resources:
   - key: main-ui
