@@ -113,6 +113,9 @@ describe('no maths in the main UI', () => {
       expect(shown.contrast).toBe(
         'The classic truck factor says Northwind Payments survives any 2 people being out. But just one absence (Priya) stalls a goal-linked epic due in 9 days.',
       );
+      // Plain words, rebuilt for the stored scan too (10 Dec copy nit).
+      expect(shown.critical.sentence).toMatch(/, and 1 other person would stall other work\.$/);
+      expect(JSON.stringify(shown)).not.toMatch(/of the same size/);
       const nums = (r: TeamReport) => JSON.stringify(r.ranked.map((x) => [x.id, x.F, x.K, x.I]));
       expect(nums(shown)).toBe(nums(old.report));
       const ali = shown.ranked

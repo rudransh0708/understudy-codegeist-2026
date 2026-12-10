@@ -324,6 +324,13 @@ function describe(id: string, byId: Map<string, ItemScore>): string {
   return `'${s.title}'${why.length ? ` (${why.join(', ')})` : ''}`;
 }
 
+/** "1 other person", "2 other people", "1 other pair of people", "3 other groups of 3 people". */
+function otherGroups(n: number, size: number): string {
+  if (size === 1) return `${n} other ${n === 1 ? 'person' : 'people'}`;
+  const unit = size === 2 ? (n === 1 ? 'pair' : 'pairs') : n === 1 ? 'group' : 'groups';
+  return `${n} other ${unit} of ${size} people`;
+}
+
 function criticalSentence(
   team: string,
   r6: CriticalBusFactor,
@@ -340,7 +347,7 @@ function criticalSentence(
   return (
     `${r6.value === 1 ? 'One absence stalls' : `${r6.value} absences stall`} critical work: ` +
     `if ${who} ${top.people.length === 1 ? 'is' : 'are'} out, ${describe(top.stalls[0]?.id ?? '', byId)} has no one else who knows it` +
-    (others ? ` (${others} other ${others === 1 ? 'group' : 'groups'} of the same size too)` : '') +
+    (others ? `, and ${otherGroups(others, r6.value)} would stall other work` : '') +
     '.'
   );
 }
