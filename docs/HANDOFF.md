@@ -1,6 +1,19 @@
 # Handoff
 
-Where the work stands, for the next session. Updated 11 Dec 2026 (evening).
+Where the work stands, for the next session. Updated 11 Dec 2026 (night).
+
+## Live test fixes after day 1 (production 2.2.0) — need a deploy
+
+- `a2e8afd` fix(draft): a decision may cite up to 3 consecutive comments (D20): ORB-2's "No brief".
+- `0caa22b` fix(privacy): plan steps about work the viewer can't open are dropped, not shown as
+  "Read an item you can't open".
+- `459a4df` fix(scan): a slow discovery is retried, not called "too much work" (PAY failed twice).
+- `5fc696c` fix(find): no "Classic truck factor: 0" (RW); outside src/engine, hash unchanged.
+- `d911923` fix(ui): the knower count on its own line in the narrow issue panel.
+- Docs: `0ad7c62` the Understudy tab for projects made after the install; day-1 live results and
+  the NWPLAT small-team miss in [fresh-site.md](fresh-site.md#results).
+- Next: deploy, redraft ORB-2's brief (D20 live), day-2 rescan of PAY, NWPLAT, ORB, RW
+  (12 Dec UTC or later), fill the _day 2_ and _not recorded_ rows.
 
 ## Since the last deploy (production 2.1.0 on understudy-judge-test)
 

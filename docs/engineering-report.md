@@ -2,7 +2,7 @@
 
 One page of evidence. Every number links to the file or test it comes from; a number that has
 not been measured yet says **pending**, never an estimate. Engine frozen at tag `engine-v1`
-(sha256 `f148e2ca…`, `npm run engine:hash`, [fresh-site.md](fresh-site.md)); 378 tests in CI.
+(sha256 `f148e2ca…`, `npm run engine:hash`, [fresh-site.md](fresh-site.md)); 396 tests in CI.
 Reproduce: `npm run eval`, `npm run validation`, `npm run orbit`, `npx vitest run`.
 
 ## Does it find the right work and the right backup?
@@ -56,14 +56,14 @@ one real leak (plans on hidden work were listed and counted); fixed in `132ddfb`
 
 ## Live, on Atlassian
 
-| Measure                                  | Value                                             | Source                                 |
-| ---------------------------------------- | ------------------------------------------------- | -------------------------------------- |
-| Share of signals from the Teamwork Graph | 77% (134 of 174, 8 Dec)                           | [step3-live.md](step3-live.md)         |
-| PAY-1 after the backup's completed plan  | F 0.77 → 0.56                                     | [step4-live.md](step4-live.md)         |
-| One AI brief                             | $0.0158, 3,199 tokens                             | [step3-live.md](step3-live.md)         |
-| Runs on Atlassian                        | Eligible on development and production            | [data-handling.md](data-handling.md)   |
-| Scan time on a real site                 | **pending** (Part D)                              | [fresh-site.md](fresh-site.md)         |
-| Orbit on the judge site (live)           | **pending**                                       | [fresh-site.md](fresh-site.md#results) |
-| Team coverage "down X%" on a later day   | **pending** (needs a good scan on an earlier day) | [fresh-site.md](fresh-site.md)         |
-| Usability (people new to the app)        | **pending**                                       | [usability-test.md](usability-test.md) |
-| Claude via MCP on the production install | **pending** (S9)                                  | [judging.md](judging.md)               |
+| Measure                                  | Value                                                                                                                                                                                | Source                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| Share of signals from the Teamwork Graph | 77% (134 of 174, 8 Dec)                                                                                                                                                              | [step3-live.md](step3-live.md)         |
+| PAY-1 after the backup's completed plan  | F 0.77 → 0.56                                                                                                                                                                        | [step4-live.md](step4-live.md)         |
+| One AI brief                             | $0.0158, 3,199 tokens                                                                                                                                                                | [step3-live.md](step3-live.md)         |
+| Runs on Atlassian                        | Eligible on development and production                                                                                                                                               | [data-handling.md](data-handling.md)   |
+| Scan time on a real site                 | **pending** (Part D)                                                                                                                                                                 | [fresh-site.md](fresh-site.md)         |
+| Orbit on the judge site (live)           | Day 1 (11 Dec): R6 = 1 ✅; R7 = 3 ✅ but removal order ❌; consent, one Jira task, Rovo and privacy ✅; "1 of 2" fragile items ❌ (truth 4), as predicted offline. Day 2 **pending** | [fresh-site.md](fresh-site.md#results) |
+| Team coverage "down X%" on a later day   | **pending** (needs a good scan on an earlier day)                                                                                                                                    | [fresh-site.md](fresh-site.md)         |
+| Usability (people new to the app)        | **pending**                                                                                                                                                                          | [usability-test.md](usability-test.md) |
+| Claude via MCP on the production install | **pending** (S9)                                                                                                                                                                     | [judging.md](judging.md)               |
