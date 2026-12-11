@@ -22,6 +22,7 @@
     "reset": "tsx seed/reset.ts",
     "truth:build": "tsx seed/build-truth.ts",
     "fixture:build": "tsx seed/build-fixture.ts",
+    "replay:build": "tsx seed/build-replay.ts",
     "seed:verify": "tsx seed/verify.ts",
     "seed:refresh-dates": "tsx seed/refresh-dates.ts",
     "build:ui": "vite build --config static/ui/vite.config.ts",
