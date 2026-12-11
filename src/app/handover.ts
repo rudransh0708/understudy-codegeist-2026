@@ -37,7 +37,8 @@ import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
 import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
 import { sampleBrief } from './sample-brief';
-import { CLASSIC_DEFINITION, classicLine, ONE_ABSENCE_DEFINITION } from '../engine/wording';
+import { CLASSIC_DEFINITION, ONE_ABSENCE_DEFINITION } from '../engine/wording';
+import { classicText } from './classic-line';
 import { SAMPLE_STORY } from './sample';
 import type { KeyValue } from './service';
 import {
@@ -398,7 +399,7 @@ export class HandoverService {
         : {
             oneAbsence: r.report.critical.sentence,
             oneAbsenceMeans: ONE_ABSENCE_DEFINITION,
-            classic: classicLine(r.report.classic.value),
+            classic: classicText(r.report.classic),
             classicMeans: CLASSIC_DEFINITION,
             contrast: r.report.contrast,
           },

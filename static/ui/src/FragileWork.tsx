@@ -18,9 +18,9 @@ import { LEFT_OUT, type Defs, type Progress, type Results } from '../../../src/a
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
 import { restUseLine, scanCost, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
+import { classicMeasured, classicText } from '../../../src/app/classic-line';
 import {
   CLASSIC_DEFINITION,
-  classicLine,
   ONE_ABSENCE_DEFINITION,
   WHY_THEY_DIFFER,
 } from '../../../src/engine/wording';
@@ -67,12 +67,14 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
         <Box xcss={panel}>
           <Stack space="space.100">
             <Tooltip content={`${CLASSIC_DEFINITION} ${WHY_THEY_DIFFER}`}>
-              <Text weight="bold">{classicLine(classic.value)}</Text>
+              <Text weight="bold">{classicText(classic)}</Text>
             </Tooltip>
-            <Text color="color.text.subtle">
-              Losing {classic.removed.map((m) => m.name).join(', ') || 'nobody'} leaves{' '}
-              {pct(classic.orphanedShare)} of the weighted work without anyone who knows it.
-            </Text>
+            {classicMeasured(classic) && (
+              <Text color="color.text.subtle">
+                Losing {classic.removed.map((m) => m.name).join(', ')} leaves{' '}
+                {pct(classic.orphanedShare)} of the weighted work without anyone who knows it.
+              </Text>
+            )}
           </Stack>
         </Box>
       </Inline>
