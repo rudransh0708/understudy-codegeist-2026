@@ -151,12 +151,27 @@ this site (find the most fragile item, find who covers it, create the handover).
 
 ## Questions this run answers (recorded, not pass/fail)
 
-| Question                                               | Answer                                                                        |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Graph share on the first scan of a free developer site | _to run_                                                                      |
-| Atlassian Teams and Goals available                    | _to run_                                                                      |
-| Rovo agent; MCP Tools toggle                           | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: _to run_ |
-| Scan seconds and requests per layer (P1)               | _to run_                                                                      |
+| Question                                               | Answer                                                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Graph share on the first scan of a free developer site | _to run_                                                                                                                                            |
+| Atlassian Teams and Goals available                    | Teams: yes. Goals: yes, but **linking work to a goal needed the "Atlassian Home for Jira Cloud" app**, missing on this new site (11 Dec; see below) |
+| Rovo agent; MCP Tools toggle                           | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: _to run_                                                                       |
+| Scan seconds and requests per layer (P1)               | _to run_                                                                                                                                            |
+
+## Goals need the "Atlassian Home for Jira Cloud" app (11 Dec)
+
+A fresh site may not have Atlassian's **"Atlassian Home for Jira Cloud"** app. The demo site has it;
+understudy-judge-test didn't. Goals can still be created, but work items can't be linked to them
+(the goal's Jira tab says the app "has been disabled", and Jira has no Goals field). Without it,
+Understudy sees no goal links and treats every item as **not goal-linked**: importance falls back
+to due dates, priority, scope and blocking. Fix: install the app (free) from the Atlassian
+Marketplace, then link the epics. Here it was installed and the links made at ≈17:55 UTC; the goals
+read back through the Goals API as Omar (owner Omar / Mei, target Mar 2027). The links themselves
+have no documented public read API, so the day-1 scan confirms them.
+
+Offline, without goal links (frozen engine): Orbit 40/46 instead of 41/46 (Offline sync F 0.85 →
+0.50, still high); R6, R7, labels and picks unchanged. A baseline scanned without links and a rescan
+with them would report fragility **up**, so the day-1 baseline waited for the links.
 
 ## Results
 

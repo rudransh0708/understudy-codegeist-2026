@@ -31,6 +31,11 @@ own team" to see it on your data. The Understudy Rovo agent works there too: we 
 brand-new free developer site (10 Dec), where the agent was listed and answered from the
 sample. A new site has little work history, though, which is why we also provide Option 1.
 
+**Using goals on your own site:** a new site may not have Atlassian's free **"Atlassian Home for
+Jira Cloud"** app. Without it, goals can't be linked to work items, and Understudy treats every item
+as not goal-linked (importance then comes from due dates, priority, scope and blocking). Install it
+from the Atlassian Marketplace to use goals.
+
 **Why two options?** Understudy reads your team's real work history through the Teamwork Graph.
 A brand-new site has almost none, so Option 1 shows what it does for a real team, and Option 2
 shows it works on any site.
