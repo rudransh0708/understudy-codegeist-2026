@@ -187,7 +187,8 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
 - The one write is an in-app handover plan, PK `(issueKey, backupAccountId, date)` (D5);
   Jira tasks need `write:jira-work` in Step 4's major upgrade. One code path for the app
   button and the Rovo CREATE action.
-- Briefs: forced tool call, citations verified (exists + ≥ 30% term overlap), one retry;
+- Briefs: forced tool call, citations verified (exists, ≥ 30% overlap, every number in the
+  source, any named teammate wrote or is in it; 11 Dec), one retry;
   `notIncluded` is filled by the app, never the model. CI replays recordings only.
 - The graph can be down or rate-limited (8 Dec): retries and pacing in `twg/pacing.ts`,
   within D1. A degraded scan never replaces the last good one; "was → now" only compares

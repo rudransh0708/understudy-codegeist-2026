@@ -68,7 +68,7 @@ hardcoded demo path."
 | Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
 | Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
 | Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
-| Tests                                                                                                                                  | 364 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Tests                                                                                                                                  | 378 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
 | Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design
@@ -106,14 +106,14 @@ hardcoded demo path."
 
 "Creative and novel, and differs from existing concepts."
 
-| Claim                                                                                                     | Evidence                                                                               | Video | Shot | Status |
-| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----- | ---- | ------ |
-| "One absence stalls work" (R6) next to the classic truck factor (R7): they disagree on Northwind (1 vs 3) | README, eval "Bus factors"                                                             | 0:45  | S2   | ✅     |
-| Backups come from the Teamwork Graph **and say yes themselves**; a yes lowers fragility on the next scan  | D10, `tests/handover-service.test.ts`                                                  | 1:35  | S4   | ✅     |
-| Every claim in a brief is cited and machine-checked (exists + ≥ 30% overlap), or dropped                  | D8, eval "DRAFT"                                                                       | 2:05  | S5   | ✅     |
-| "Why not just ask an AI?": computed, explained, consented, cited, acted on, measured                      | README, Devpost                                                                        | —     | —    | ⬜     |
-| Compared with what teams use today (Jira assignee, profiles, page owners, AI chat)                        | README comparison table                                                                | —     | —    | ⬜     |
-| Beats the baselines                                                                                       | [evaluation.md](evaluation.md): FIND beats (iii) on both orgs; PICK ties (i) on Harbor | —     | —    | 🟡     |
+| Claim                                                                                                            | Evidence                                                                               | Video | Shot | Status |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----- | ---- | ------ |
+| "One absence stalls work" (R6) next to the classic truck factor (R7): they disagree on Northwind (1 vs 3)        | README, eval "Bus factors"                                                             | 0:45  | S2   | ✅     |
+| Backups come from the Teamwork Graph **and say yes themselves**; a yes lowers fragility on the next scan         | D10, `tests/handover-service.test.ts`                                                  | 1:35  | S4   | ✅     |
+| Every claim in a brief is cited and machine-checked (exists, ≥ 30% overlap, its numbers, its people), or dropped | D8, eval "DRAFT"                                                                       | 2:05  | S5   | ✅     |
+| "Why not just ask an AI?": computed, explained, consented, cited, acted on, measured                             | README, Devpost                                                                        | —     | —    | ⬜     |
+| Compared with what teams use today (Jira assignee, profiles, page owners, AI chat)                               | README comparison table                                                                | —     | —    | ⬜     |
+| Beats the baselines                                                                                              | [evaluation.md](evaluation.md): FIND beats (iii) on both orgs; PICK ties (i) on Harbor | —     | —    | 🟡     |
 
 ## Presentation
 

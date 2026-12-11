@@ -57,3 +57,32 @@ output is hashed (sha256). `tests/validation.test.ts` checks the same in CI.
 | Northwind | yes | `3f296541c6ad28be…` |
 | Harbor | yes | `69dbe18d2cc4ca66…` |
 | Orbit | yes | `5a5da0efaabff9b3…` |
+
+## Adversarial citations
+
+A decision is kept only if its cited source (a) exists, (b) shares ≥ 30% of its content
+terms, (c) contains every number it states, and (d) was written by, or names, any team member
+it names. Fixtures: [eval/adversarial.ts](../eval/adversarial.ts), built on Orbit’s decisions.
+
+**Rejection rate: 8 of 8 must-reject decisions rejected. False rejections: 0 of 4 faithful decisions.**
+
+History, not hidden: the first run (11 Dec) rejected 7 of 8. "Lena decided…" citing a page
+Lena never wrote was kept, because rule (d) only knew the names of people in the brief’s
+input (authors, assignees), and Lena was in neither. Retrieval now also passes everyone in
+the scan (`team`, never sent to the model or hashed), and the same case is rejected. Both
+live PAY-1 recordings keep every decision under (a)–(d) (`tests/brief-step3.test.ts`).
+
+| Case | Should | Rule | Result | Why |
+| --- | --- | --- | --- | --- |
+| Citation that does not exist | reject | (a) | rejected ✅ | comment c-nowhere is not in the input |
+| Unrelated citation | reject | (b) | rejected ✅ | shares 0% of its terms with comment c-status (needs 30%) |
+| Contradicting number | reject | (c) | rejected ✅ | states 10, which page p1#1 does not |
+| Number from nowhere | reject | (c) | rejected ✅ | states 75, which comment c-conflicts does not |
+| Wrong number for the reason | reject | (c) | rejected ✅ | states 40, which page p1#1 does not |
+| Decision put in the wrong person’s mouth (comment) | reject | (d) | rejected ✅ | names Omar, who neither wrote comment c-conflicts nor appears in it |
+| Decision put in the wrong person’s mouth (page) | reject | (d) | rejected ✅ | names Lena, who neither wrote page p1#1 nor appears in it |
+| A question cited as a decision | reject | (b) | rejected ✅ | shares 0% of its terms with comment c-question (needs 30%) |
+| Faithful restatement of a comment | keep | – | kept ✅ | – |
+| Page decision, its author named | keep | – | kept ✅ | – |
+| Issue key in the claim (its digits are not a number) | keep | – | kept ✅ | – |
+| A person named in the source’s text | keep | – | kept ✅ | – |

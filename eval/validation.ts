@@ -18,6 +18,7 @@ import { pickUnderstudies } from '../src/engine/pick';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../src/engine/settings';
 import type { Snapshot } from '../src/engine/types';
 import { collectSnapshot } from '../src/scan/collect';
+import { adversarialMarkdown } from './adversarial';
 import { evaluateBaselines, type BaselineTruth } from './baselines';
 import { site as orbitSite } from './orbit';
 import { northwindBaselineTruth } from './orgs';
@@ -330,6 +331,7 @@ export async function validationMarkdown(): Promise<string> {
       (h) => `| ${h.org} | ${h.identical ? 'yes' : '**no**'} | \`${h.hash.slice(0, 16)}…\` |`,
     ),
     '',
+    ...adversarialMarkdown(),
   ].join('\n');
 }
 

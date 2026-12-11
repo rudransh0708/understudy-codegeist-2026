@@ -222,9 +222,12 @@ $0.01 a brief, the cost shown each time):
    set by the app, not the model.
 2. **Generate:** one forced tool call with a strict schema: summary, decisions (each with the
    comment id or page section it comes from), open questions and risks, in neutral third person.
-3. **Verify:** a decision is shown only if its source exists and shares at least 30% of the
-   decision's content words, for page sections exactly as for comments. Others are dropped and
-   listed with the reason. A wrong shape, or every citation failing, earns one retry.
+3. **Verify:** a decision is shown only if its cited source (a) exists, (b) shares at least
+   30% of the decision's content words, (c) contains every number the decision states, and
+   (d) was written by, or names, any teammate the decision names; page sections exactly as
+   comments. Others are dropped and listed with the reason. Must-reject fixtures (an unrelated
+   citation, the wrong person, a contradicting number): 8 of 8 rejected, 0 of 4 faithful
+   decisions lost ([validation](docs/validation.md#adversarial-citations)). A wrong shape, or every citation failing, earns one retry.
 
 Each decision links to its source: a comment in Jira, or the Confluence page. A brief is stored with a hash of its sources and is
 only regenerated when they change. CI replays recorded outputs and never calls the live LLM.
@@ -390,7 +393,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 364 tests.
+    (expected results committed before the run). 378 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans

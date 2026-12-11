@@ -747,3 +747,21 @@ answer (`resilience.oneAbsenceMeans`, `classicMeans`) and the video script.
 
 **Why.** Judges meet the two numbers side by side; different wordings on different surfaces read
 as different metrics. The algorithms are unchanged (D9; `src/engine/busfactor.ts`).
+
+## D19 — Four citation rules, with must-reject fixtures (Step 5, 11 Dec)
+
+**Decision.** A brief's decision is kept only if its cited source (a) exists, (b) shares ≥ 30%
+of the decision's content terms (unchanged), (c) contains every number the decision states
+(issue keys and citation ids are not numbers), and (d) was written by, or names, any teammate
+the decision names. For (d), retrieval passes everyone in the scan (`team`, people only); the
+model never sees it and the sources hash leaves it out, as it does page authors, so no stored
+brief is redrafted.
+
+**Evidence.** `eval/adversarial.ts`: 8 must-reject decisions (an unrelated citation, a question
+cited as a decision, contradicting and invented numbers, a decision put in the wrong person's
+mouth) and 4 faithful ones. 8 of 8 rejected, 0 of 4 lost. The first run rejected 7 of 8: rule
+(d) knew only authors' and assignees' names; adding `team` fixed it. Both live PAY-1
+recordings keep every decision. Reported in [validation.md](validation.md#adversarial-citations).
+
+**Limits.** (c) compares digits, not meaning ("five" vs "5" is not caught); (d) matches first
+names, so two teammates sharing one would pass for each other.

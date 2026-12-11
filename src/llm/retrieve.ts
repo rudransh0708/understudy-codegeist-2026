@@ -70,7 +70,15 @@ export function briefInputFrom(
     const t = fetched.get(p.id);
     if (!t || 'error' in t) return [];
     const blocks = adfBlocks(t.adf).map((text, i) => ({ id: `${p.id}#${i + 1}`, text }));
-    return blocks.length ? [{ id: p.id, title: p.title, blocks }] : [];
+    const authors = [
+      ...new Set(
+        s.edges
+          .filter((e) => e.targetId === p.id && (e.type === 'created' || e.type === 'edited'))
+          .map((e) => names.get(e.personId))
+          .filter((n): n is string => !!n),
+      ),
+    ];
+    return blocks.length ? [{ id: p.id, title: p.title, authors, blocks }] : [];
   });
   const read = new Set(pages.map((p) => p.id));
   const where = (id: string) => (pageTitle.has(id) ? `'${pageTitle.get(id)}'` : keyOf(id));
@@ -99,6 +107,7 @@ export function briefInputFrom(
         text: c.text,
       })),
       pages,
+      team: s.people.filter((p) => p.accountType === 'atlassian').map((p) => p.name),
       // Stated by the app, never left to the model: a page that could not be read.
       missing: [
         ...docs

@@ -43,6 +43,7 @@ describe('brief retrieval', () => {
       {
         id: PAGE,
         title: 'Retry backoff design',
+        authors: ['Priya Raman'],
         blocks: [
           expect.objectContaining({ id: `${PAGE}#1` }),
           { id: `${PAGE}#2`, text: 'Related work: Billing retries' },

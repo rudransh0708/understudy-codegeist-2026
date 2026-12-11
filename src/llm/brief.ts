@@ -8,9 +8,10 @@
 // 2. Generate: one forced tool call (`submit_brief`) with a strict schema. The request schema
 //    has no response_format, so the schema is enforced as a tool call
 //    (https://developer.atlassian.com/platform/forge/runtime-reference/forge-llms-api-reference/).
-// 3. Verify: every decision must cite a comment that exists AND shares ≥ 30% of the decision's
-//    content terms. Failing decisions are dropped and logged. A bad shape, or every decision
-//    failing, earns one retry with the errors.
+// 3. Verify: every decision must cite a source that (a) exists, (b) shares ≥ 30% of the
+//    decision's content terms, (c) contains every number the decision states, and (d) was
+//    written by, or names, any team member the decision names. Failing decisions are dropped
+//    and logged. A bad shape, or every decision failing, earns one retry with the errors.
 import { createHash } from 'node:crypto';
 
 export interface BriefInput {
@@ -18,9 +19,20 @@ export interface BriefInput {
   children: { key: string; title: string; status: string; assignee: string | null }[];
   comments: { id: string; itemKey: string; author: string; text: string }[];
   /** Linked Confluence pages, as citable blocks with ids "<pageId>#<n>". */
-  pages: { id: string; title: string; blocks: { id: string; text: string }[] }[];
+  pages: {
+    id: string;
+    title: string;
+    /** Who created or edited the page (rule d); absent in recordings made before 11 Dec. */
+    authors?: string[];
+    blocks: { id: string; text: string }[];
+  }[];
   /** Material the brief could not read, stated in the input (e.g. a page it had no access to). */
   missing: string[];
+  /**
+   * Everyone in the scan (people, never bots), for rule (d) only: never sent to the model and
+   * not part of the sources hash, so a decision can't name a teammate who appears nowhere else.
+   */
+  team?: string[];
 }
 
 export interface Brief {
@@ -37,15 +49,21 @@ export interface Brief {
  * write "page 123#3" or "comment 84902"; the prefix is dropped. A decision's `commentId`
  * field holds either kind (its name predates page sources; recordings depend on it).
  */
-export function sourcesOf(
-  input: BriefInput,
-): Map<string, { kind: 'comment' | 'page'; text: string }> {
-  return new Map<string, { kind: 'comment' | 'page'; text: string }>([
-    ...input.comments.map((c) => [c.id, { kind: 'comment' as const, text: c.text }] as const),
-    ...input.pages.flatMap((p) =>
-      p.blocks.map((b) => [b.id, { kind: 'page' as const, text: b.text }] as const),
-    ),
-  ]);
+export interface Source {
+  kind: 'comment' | 'page';
+  text: string;
+  /** The comment's author, or the page's creator and editors. */
+  authors: string[];
+}
+
+export function sourcesOf(input: BriefInput): Map<string, Source> {
+  const out = new Map<string, Source>();
+  for (const c of input.comments)
+    out.set(c.id, { kind: 'comment', text: c.text, authors: [c.author] });
+  for (const p of input.pages)
+    for (const b of p.blocks)
+      out.set(b.id, { kind: 'page', text: b.text, authors: p.authors ?? [] });
+  return out;
 }
 
 export const sourceId = (raw: string) => raw.trim().replace(/^(?:comment|page)\s+/i, '');
@@ -138,7 +156,13 @@ export function briefMessages(input: BriefInput) {
 
 /** Hash of everything the brief is built from: a new brief only when it changes. */
 export function sourcesHash(input: BriefInput): string {
-  return createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32);
+  // Only what the model reads: the checker's names (team, page authors) don't redraft a brief.
+  const seen = {
+    ...input,
+    team: undefined,
+    pages: input.pages.map((p) => ({ id: p.id, title: p.title, blocks: p.blocks })),
+  };
+  return createHash('sha256').update(JSON.stringify(seen)).digest('hex').slice(0, 32);
 }
 
 const STOP = new Set(
@@ -170,13 +194,61 @@ export function overlap(decision: string, comment: string): number {
   return [...d].filter((t) => c.has(t)).length / d.size;
 }
 
+/**
+ * Rule (c): the numbers a decision states (4, 72, 9%, 1.5), except inside issue keys (PAY-12)
+ * and citation ids (123#3). Each must appear in the cited source.
+ */
+export function numbersOf(text: string): string[] {
+  const bare = text.replace(/\b[A-Z][A-Z0-9]+-\d+\b/g, ' ').replace(/\b\d+#\d+\b/g, ' ');
+  return [...new Set((bare.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, '')))];
+}
+
+export function missingNumbers(claim: string, source: string): string[] {
+  const have = new Set(numbersOf(source));
+  return numbersOf(claim).filter((n) => !have.has(n));
+}
+
+/** Everyone the brief's input knows by name: comment authors, page authors, assignees. */
+export function peopleOf(input: BriefInput): string[] {
+  return [
+    ...new Set(
+      [
+        ...input.comments.map((c) => c.author),
+        ...input.pages.flatMap((p) => p.authors ?? []),
+        ...input.children.map((c) => c.assignee ?? ''),
+        ...(input.team ?? []),
+      ].filter((n) => n && n !== 'someone'),
+    ),
+  ];
+}
+
+const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? '';
+const namesIn = (text: string, people: readonly string[]) =>
+  people.filter((p) => {
+    const f = firstName(p);
+    return (
+      f.length > 1 && new RegExp(`\\b${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(text)
+    );
+  });
+
+/**
+ * Rule (d): a decision that names a team member ("Sam decided…") must cite a source that person
+ * wrote or that names them, so a decision is never put in the wrong person's mouth.
+ */
+export function wrongPeople(claim: string, source: Source, people: readonly string[]): string[] {
+  const named = namesIn(claim, people);
+  const authors = new Set(source.authors.map(firstName));
+  const inText = new Set(namesIn(source.text, people));
+  return named.filter((p) => !authors.has(firstName(p)) && !inText.has(p)).map(firstName);
+}
+
 const isStrings = (x: unknown) => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
 export type Verified =
   | { ok: true; brief: Brief; dropped: Dropped[]; citations: number }
   | { ok: false; errors: string[]; dropped: Dropped[]; citations: number };
 
-/** Shape first, then each citation: exists, and overlaps the decision by ≥ 30%. */
+/** Shape first, then each citation: exists, ≥ 30% overlap, its numbers, its people. */
 export function verifyBrief(value: unknown, input: BriefInput): Verified {
   const v = value as Partial<Brief> | undefined;
   const errors: string[] = [];
@@ -194,6 +266,7 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
   if (errors.length) return { ok: false, errors, dropped: [], citations: 0 };
 
   const sources = sourcesOf(input);
+  const people = peopleOf(input);
   const kept: { text: string; commentId: string }[] = [];
   const dropped: Dropped[] = [];
   for (const d of v.decisions ?? []) {
@@ -207,7 +280,11 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
         ? `${label} is not in the input`
         : overlap(text, cited.text) < MIN_OVERLAP
           ? `shares ${Math.round(overlap(text, cited.text) * 100)}% of its terms with ${label} (needs ${MIN_OVERLAP * 100}%)`
-          : null;
+          : missingNumbers(text, cited.text).length
+            ? `states ${missingNumbers(text, cited.text).join(', ')}, which ${label} does not`
+            : wrongPeople(text, cited, people).length
+              ? `names ${wrongPeople(text, cited, people).join(', ')}, who neither wrote ${label} nor appears in it`
+              : null;
     if (why) dropped.push({ text, commentId, why });
     else kept.push({ text, commentId });
   }
