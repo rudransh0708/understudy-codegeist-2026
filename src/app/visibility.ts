@@ -3,7 +3,7 @@
 // viewer has no access to. Before showing it, we ask Jira and Confluence, as the viewer, which
 // of the scan's items and pages they can see. Anything hidden is removed: its row, its title
 // and key wherever they appear (reasons, sentences, a person's linked work, the simulator).
-// Visible rows keep their numbers; a row that leans on hidden work says "based on N items you
+// Visible rows keep their numbers; a row that leans on hidden work says "based on work you
 // can't open". The answer is cached per viewer and scan for 10 minutes (rate limits).
 import type { TeamReport } from '../engine/analyze';
 import type { Snapshot } from '../engine/types';
@@ -92,7 +92,8 @@ export function scrubDeep<T>(value: T, scrub: (s: string) => string, skip = ID_F
 
 const ID_FIELDS = new Set(['id', 'unitId', 'personId', 'scanId', 'accountId', 'teamId']);
 
-const basedOn = (n: number) => `based on ${n} ${n === 1 ? 'item' : 'items'} you can’t open`;
+/** On a visible row that leans on hidden work: never how much (D13). */
+const BASED_ON = 'based on work you can’t open';
 
 /**
  * The report as `hidden` leaves it: hidden rows and docs removed, hidden titles and keys
@@ -143,8 +144,8 @@ export function redactReport(
             ? {
                 ...c,
                 linkedItems: linked,
-                reasons: [...c.reasons, basedOn(lost)],
-                reason: `${c.reason} · ${basedOn(lost)}`,
+                reasons: [...c.reasons, BASED_ON],
+                reason: `${c.reason} · ${BASED_ON}`,
               }
             : { ...c, linkedItems: linked };
         }),
@@ -153,7 +154,7 @@ export function redactReport(
         ...r,
         docs,
         ...(pick && { pick }),
-        ...(n && { reasons: [...r.reasons, basedOn(n)], reason: `${r.reason} · ${basedOn(n)}` }),
+        ...(n && { reasons: [...r.reasons, BASED_ON], reason: `${r.reason} · ${BASED_ON}` }),
       };
     })
     .map((r, i) => ({ ...r, rank: i + 1 }));

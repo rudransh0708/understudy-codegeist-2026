@@ -337,7 +337,7 @@ describe('PICK, consent and the one write (service)', () => {
       jira: { state: 'failed', error: 'Jira GET issue PAY-1: HTTP 503' },
     });
     expect([...plans.rows.values()][0]?.jira?.state).toBe('failed');
-    expect((await handover.plans(PAY))[0]?.jira?.state).toBe('failed');
+    expect((await handover.plans(LEAD, PAY))[0]?.jira?.state).toBe('failed');
     // Retry while Jira creates the issue but the response is lost: recorded as failed again.
     jira.down = null;
     jira.loseResponseOnce = true;
@@ -377,7 +377,7 @@ describe('PICK, consent and the one write (service)', () => {
     delete legacy.jira;
     plans.rows.set(legacy.id, legacy);
     jira.created.length = 0;
-    expect((await handover.plans(PAY))[0]?.jira).toBeUndefined();
+    expect((await handover.plans(LEAD, PAY))[0]?.jira).toBeUndefined();
 
     const r = await handover.createPlan(LEAD, PAY, unit, SAM);
     expect(r).toMatchObject({
@@ -594,7 +594,7 @@ describe('PICK, consent and the one write (service)', () => {
     });
     expect(plans.rows.size).toBe(1);
     // Listed with the backup's progress: no answer yet.
-    expect((await handover.plans(PAY)).map((p) => [p.issueKey, p.status])).toEqual([
+    expect((await handover.plans(LEAD, PAY)).map((p) => [p.issueKey, p.status])).toEqual([
       ['PAY-1', 'waiting for the backup'],
     ]);
     expect(await handover.createPlan(LEAD, PAY, unit, 'acc-lena')).toMatchObject({

@@ -158,6 +158,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
           ),
         }),
       note: view.note,
+      ...(view.leftOut && { leftOut: view.leftOut }),
       source: sourceOf(view, issue.project.key),
       liveCheck: cloudId ? await liveCheck(cloudId, issue.id) : { graph: 'no cloudId' },
     };

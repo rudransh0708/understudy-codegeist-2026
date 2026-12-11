@@ -1,115 +1,17 @@
 // D13: once anyone has scanned a project, everyone sees that scan, filtered to what they can
 // open. Viewer B can't open three things from Lead A's scan: a ranked epic (Ledger
 // reconciliation), a child of PAY-1 (Exponential backoff scheduler) and a page (Retry backoff
-// design). B sees counts, never their titles, keys, reasons, citations or briefs.
+// design). B is told some items are left out, never how many, and never their titles, keys,
+// reasons, citations or briefs.
 import { describe, expect, it } from 'vitest';
-import fixture from './fixtures/northwind.graph.json';
-import { RestGraphSource } from '../src/adapters/rest';
-import { TwgGraphSource } from '../src/adapters/twg/source';
-import { HandoverService, type StoredBrief } from '../src/app/handover';
+import type { StoredBrief } from '../src/app/handover';
+import { HandoverService } from '../src/app/handover';
 import { plainError } from '../src/app/errors';
+import { VISIBILITY_TTL_MS } from '../src/app/visibility';
 import { Service } from '../src/app/service';
-import { VISIBILITY_TTL_MS, type VisibilityPort } from '../src/app/visibility';
 import { allScores } from '../src/engine/analyze';
-import { CLOUD, fakeGraph, fakeIds, fakeRest, instantPolicy } from './helpers/fake-site';
-import { MemoryBriefs, MemoryConsents, MemoryPlans } from './helpers/memory-handover';
-import { MemoryJira } from './helpers/memory-jira';
 import { MemoryKv } from './helpers/memory-kv';
-import { MemoryStore } from './helpers/memory-store';
-
-const PAY = { id: fakeIds.SPACE_IDS['nw:space:PAY'] ?? '', key: 'PAY' };
-const A = 'acc-lead-a';
-const B = 'acc-viewer-b';
-const HIDDEN = ['nw:item:ledger-reconciliation', 'nw:item:br-1', 'nw:item:retry-backoff-design'];
-const titleOf = (id: string) => fixture.items.find((i) => i.id === id)?.title ?? id;
-const HIDDEN_TITLES = HIDDEN.map(titleOf);
-const fake = (id: string) => fakeIds.issueIds.get(id) ?? fakeIds.pageIds.get(id) ?? id;
-const HIDDEN_KEYS = HIDDEN.map((id) => fakeIds.keys.get(id)).filter((k): k is string => !!k);
-
-/** B can open everything except HIDDEN; counts the checks it answers. */
-function visibilityFor(hidden: string[]) {
-  const gone = new Set(hidden.map(fake));
-  const port: VisibilityPort & { calls: number } = {
-    calls: 0,
-    async issueIdsInProject(projectId) {
-      port.calls++;
-      const inSpace = [...fakeIds.issueIds].filter(
-        ([fixtureId]) =>
-          fakeIds.SPACE_IDS[fixture.items.find((i) => i.id === fixtureId)?.spaceId ?? ''] ===
-          projectId,
-      );
-      return new Set(inSpace.map(([, id]) => id).filter((id) => !gone.has(id)));
-    },
-    async visiblePages(ids) {
-      port.calls++;
-      return new Set(ids.filter((id) => !gone.has(id)));
-    },
-  };
-  return port;
-}
-
-function setup(hidden = HIDDEN) {
-  let now = new Date('2026-12-03T12:00:00Z');
-  let n = 0;
-  const store = new MemoryStore();
-  const kv = new MemoryKv();
-  const briefs = new MemoryBriefs();
-  const visibility = visibilityFor(hidden);
-  const service = new Service({
-    store,
-    kv,
-    visibility,
-    source: () =>
-      new TwgGraphSource({
-        call: fakeGraph(),
-        rest: new RestGraphSource(fakeRest()),
-        cloudId: CLOUD,
-        policy: instantPolicy,
-      }),
-    now: () => now,
-    newId: () => `s${++n}`,
-  });
-  const handover = new HandoverService({
-    scans: store,
-    consents: new MemoryConsents(),
-    plans: new MemoryPlans(),
-    briefs,
-    model: async () => {
-      throw new Error('no model in this test');
-    },
-    description: async (key) => `Description of ${key}.`,
-    page: async () => ({ title: '', adf: null }),
-    pageComments: async () => [],
-    jira: new MemoryJira(),
-    now: () => now,
-    kv,
-    visibility,
-  });
-  const scanAs = async (viewer: string) => {
-    let p = await service.start(viewer, PAY, false);
-    while (p.status === 'details') p = await service.batch(viewer, PAY);
-    expect(p.status).toBe('done');
-  };
-  return {
-    store,
-    service,
-    handover,
-    briefs,
-    visibility,
-    scanAs,
-    advance: (ms: number) => (now = new Date(now.getTime() + ms)),
-  };
-}
-
-const leaks = (value: unknown) => {
-  // A page B can open keeps its own title, even when it names a hidden epic.
-  const text = JSON.stringify(value).replaceAll(titleOf('nw:item:ledger-runbook'), '');
-  // Keys as whole words: PAY-3 must not match PAY-30.
-  return [
-    ...HIDDEN_TITLES.filter((t) => text.includes(t)),
-    ...HIDDEN_KEYS.filter((k) => new RegExp(`\\b${k}\\b`).test(text)),
-  ];
-};
+import { A, B, fake, leaks, PAY, setup, titleOf } from './helpers/visibility-site';
 
 describe('D13: the project scan, filtered per viewer', () => {
   it('shows the sample by default only while nobody has scanned the project', async () => {
@@ -129,10 +31,10 @@ describe('D13: the project scan, filtered per viewer', () => {
       hasScan: true,
     });
     // The author sees their own scan as it is.
-    expect(await service.results(A, PAY)).toMatchObject({ source: 'own', hiddenItems: 0 });
+    expect(await service.results(A, PAY)).toMatchObject({ source: 'own', someHidden: false });
   });
 
-  it('a viewer without access to 3 items sees the counts, never their titles, keys or reasons', async () => {
+  it('a viewer without access to 3 items is told some are left out, never their count, titles, keys or reasons', async () => {
     const { service, scanAs } = setup();
     await scanAs(A);
     const own = (await service.results(A, PAY)).report;
@@ -141,7 +43,9 @@ describe('D13: the project scan, filtered per viewer', () => {
     expect(report).not.toBeNull();
     expect(leaks(own)).not.toEqual([]); // the author's scan does hold them
     expect(leaks(report)).toEqual([]);
-    expect(b.hiddenItems).toBeGreaterThanOrEqual(2); // the epic row and the page
+    // That something is left out, never how much (D13): no count reaches the browser.
+    expect(b.someHidden).toBe(true);
+    expect(JSON.stringify(b)).not.toMatch(/\d+ items? you can’t open/);
     const rows = allScores(report ?? { ranked: [] });
     expect(rows.some((r) => r.id === fake('nw:item:ledger-reconciliation'))).toBe(false);
     // The runbook documents the hidden epic, but B can open it: it stays, as its own row.
@@ -150,7 +54,7 @@ describe('D13: the project scan, filtered per viewer', () => {
     // PAY-1 leans on a child and a page B can't open: its numbers stay, and it says so.
     const pay1 = report?.ranked.find((r) => r.key === 'PAY-1');
     expect(pay1?.F).toBe(own?.ranked.find((r) => r.key === 'PAY-1')?.F);
-    expect(pay1?.reason).toMatch(/based on 2 items you can’t open/);
+    expect(pay1?.reason).toMatch(/based on work you can’t open/);
     // Team numbers for visible work stay as computed.
     expect(report?.critical.value).toBe(own?.critical.value);
     expect(report?.classic.value).toBe(own?.classic.value);

@@ -105,6 +105,7 @@ export function dayOf(v: unknown, name: string): string | undefined {
 export function absenceAnswer(view: AbsenceView, projectKey: string) {
   return {
     headline: view.headline,
+    ...(view.leftOut && { leftOut: view.leftOut }),
     out: view.out.map((p) => p.name),
     from: view.from,
     to: view.to,

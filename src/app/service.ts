@@ -82,7 +82,7 @@ export class Service {
       sample: !live,
       source: view.source,
       hasScan: real ?? live,
-      hiddenItems: view.hiddenItems,
+      someHidden: view.hiddenItems > 0,
       hasOwnScan: view.hasOwnScan,
       reused: live ? view.stored.reused : 0,
       progress: state ? progressOf(state) : null,

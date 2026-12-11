@@ -19,6 +19,9 @@ import type {
   StoredBrief,
 } from './handover';
 
+/** Said wherever a viewer's results leave out work they can't open: never a count (D13). */
+export const LEFT_OUT = 'Some items you can’t open are left out.';
+
 export type {
   Candidate,
   AbsenceRequest,
@@ -52,8 +55,8 @@ export interface Results {
   source: 'own' | 'shared' | 'sample';
   /** The project has a real scan (anyone's): "View sample" can switch back to it. */
   hasScan: boolean;
-  /** Scored items in the shown scan this viewer can't open: removed, and counted here. */
-  hiddenItems: number;
+  /** The shown scan has items this viewer can't open: removed, and never counted (D13). */
+  someHidden: boolean;
   /** The viewer has their own scan of this project. */
   hasOwnScan: boolean;
   /** Rows reused from the previous scan by an incremental rescan. */

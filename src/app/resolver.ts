@@ -216,7 +216,7 @@ export const handler = makeResolver<Defs>({
   },
   listPlans: ({ context }) => {
     const c = who(context as Ctx);
-    return handover().plans(c.project);
+    return handover().plans(c.viewer, c.project);
   },
   // The Jira issue panel: the issue comes from the module's context, never the payload.
   getIssueItem: ({ context }) => {

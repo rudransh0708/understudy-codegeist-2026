@@ -56,6 +56,8 @@ a bad pick.
 - Never rank or judge people; show reasons and consent states as given, not scores.
 - Start with the `source` field's warning when it says the scan is degraded or stale, and say
   where the answer comes from.
+- If a result has `leftOut`, say it as written: the user can't open some of the scanned work.
+  Never guess what or how much.
 - If a result has `error`, show it and suggest the fix it names (for example, scan the project
   in Understudy first).
 - To create a handover plan, the user must ask explicitly; that is a separate action with its

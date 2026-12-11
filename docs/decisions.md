@@ -564,13 +564,17 @@ the newest scan, **filtered to what they can open**:
   invisible id), and Confluence `GET /wiki/api/v2/pages?id=…` (only viewable pages are
   returned). Rate limits and outages throw: a failed check never unlocks anything and is
   never cached. Answers are cached per viewer and scan for **10 minutes**.
-- **Hidden** items and pages: their rows are removed and counted ("includes N items you
-  can't open"). A page the viewer can open keeps its row even if the epic it documents is
+- **Hidden** items and pages: their rows are removed. Since 11 Dec they are **not counted**:
+  the page, the issue panel and Rovo / MCP answers say only "Some items you can't open are
+  left out." (`LEFT_OUT`), because a count is itself information about work the viewer can't
+  open. Plans on hidden work are neither listed nor counted in that viewer's coverage line. A
+  page the viewer can open keeps its row even if the epic it documents is
   hidden. Hidden titles and keys are scrubbed from every string the viewer gets: reasons,
   team sentences, a person's linked work, the absence simulator, Rovo answers.
 - **Visible** rows keep their numbers (F, K, people, R6/R7 are as computed). A row that leans
-  on hidden work (a child, a linked item, a documenting page) says "based on N items you
-  can't open", with no title, key or text.
+  on hidden work (a child, a linked item, a documenting page) says "based on work you can't
+  open", with no number, title, key or text. The whole path is tested surface by surface in
+  `tests/privacy-path.test.ts`.
 - **Briefs.** A stored brief is shown only if the viewer can open every source it could have
   read (the unit's items and the plan's docs); otherwise "A brief exists, but it is only shown
   to people who can open all of its sources". A brief drafted from a colleague's scan reads

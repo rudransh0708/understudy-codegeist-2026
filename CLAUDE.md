@@ -146,7 +146,8 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
   held (runtime simulated at 300 ms/call; a real-site number comes in Part D).
 - D13: once anyone scans a project, every viewer sees that scan filtered by their own Jira
   (JQL per project) and Confluence (pages by id) access, cached 10 min per viewer. Hidden
-  items are counts only; briefs show only if every source is visible. No new scope.
+  work is never counted ("Some items you can't open are left out."; plans on it not listed);
+  briefs show only if every source is visible. No new scope.
 - The sample is the default only before any scan; "View sample" switches both ways. Sample
   briefs replay the CI recordings (no AI call); sample writes are shown disabled.
 - D14: a GraphQL error wrapping a downstream 429/5xx ("townsquare status code is: 429") is

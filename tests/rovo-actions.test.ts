@@ -83,7 +83,7 @@ describe('Rovo action inputs', () => {
       baseline: null,
     });
     const a = absenceAnswer(
-      { ...r, sample: false, scan, members: [], resilience, coverage: cov },
+      { ...r, sample: false, leftOut: null, scan, members: [], resilience, coverage: cov },
       'PAY',
     );
     // D15: the page's coverage line, word for word.

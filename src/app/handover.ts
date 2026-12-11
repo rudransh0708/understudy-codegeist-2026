@@ -6,6 +6,7 @@
 //   accountId, and only that person can pledge, decline or mark training done.
 // - The one write, create_handover_plan, is idempotent by row existence (D5): the key
 //   (issueKey, backupAccountId, date) is the plans table's PRIMARY KEY.
+import { LEFT_OUT } from './contract';
 import { simulateAbsence, type AbsenceResult } from '../engine/absence';
 import { AI_UNAVAILABLE, briefCapReached, UserFacingError } from './errors';
 import { allScores, type ItemScore } from '../engine/analyze';
@@ -189,11 +190,15 @@ export interface PickView {
   };
   /** Why a stored brief isn't shown to this viewer (D13). */
   briefNote?: string;
+  /** LEFT_OUT when the scan has work this viewer can't open; never a count (D13). */
+  leftOut: string | null;
 }
 
 /** The absence simulator's answer, with the scan it came from and who can be chosen. */
 export interface AbsenceView extends AbsenceResult {
   sample: boolean;
+  /** LEFT_OUT when the scan has work this viewer can't open; never a count (D13). */
+  leftOut: string | null;
   /** The team's two bus factors in the page's words (null on small teams, as on the page). */
   resilience: {
     oneAbsence: string;
@@ -387,6 +392,7 @@ export class HandoverService {
     return HandoverService.scrub(r, {
       ...result,
       sample: r.sample,
+      leftOut: r.hidden.length ? LEFT_OUT : null,
       resilience: r.report.readiness?.hideTeamFactors
         ? null
         : {
@@ -457,6 +463,7 @@ export class HandoverService {
       brief,
       sample: r.sample,
       scan,
+      leftOut: r.hidden.length ? LEFT_OUT : null,
       note: pick
         ? null
         : 'Low fragility: more than one person knows this well enough, so no backup is needed.',
@@ -715,14 +722,22 @@ export class HandoverService {
     return none;
   }
 
-  /** The project's handover plans, newest first, with the backup's progress. */
-  async plans(project: Project): Promise<PlanListing[]> {
+  /**
+   * The project's handover plans, newest first, with the backup's progress: only plans for work
+   * this viewer can open, with hidden titles scrubbed from their steps (D13). Without a real
+   * scan there is nothing to check access against, so nothing is listed.
+   */
+  async plans(viewer: string, project: Project): Promise<PlanListing[]> {
+    const seen = await this.report(viewer, project).catch(() => null);
+    if (!seen) return [];
+    const gone = new Set(seen.hidden.map((h) => h.id));
     const [plans, consents] = await Promise.all([
       this.d.plans.forProject(project.id),
       this.consents(project.id),
     ]);
     const now = this.d.now().toISOString();
-    return plans
+    const listed = plans
+      .filter((p) => !gone.has(p.unitId))
       .map((p): PlanListing => {
         const c = consents.find((x) => x.unitId === p.unitId && x.personId === p.backupAccountId);
         const state = effectiveState(c, now);
@@ -737,6 +752,7 @@ export class HandoverService {
         return { ...p, status };
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return HandoverService.scrub(seen, listed);
   }
 
   /**
@@ -764,7 +780,10 @@ export class HandoverService {
         now: { date: r.report.referenceDate, load: fragilityLoad(r.report.ranked) },
         baseline: r.baseline ?? null,
       });
-    const [consents, plans] = await Promise.all([this.consents(project.id), this.plans(project)]);
+    const [consents, plans] = await Promise.all([
+      this.consents(project.id),
+      this.plans(viewer, project),
+    ]);
     const saidYes = new Set(
       consents
         .filter((c) => ['pledged', 'trained'].includes(effectiveState(c, now) ?? c.state))

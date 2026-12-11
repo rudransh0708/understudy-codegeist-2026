@@ -181,7 +181,7 @@ describe('judge-site matrix', () => {
     const { service, scan } = siteFor(data, {}, { visibility });
     await scan('author');
     const other = await service.results('other', GEN);
-    expect(other).toMatchObject({ source: 'shared', hiddenItems: 1 });
+    expect(other).toMatchObject({ source: 'shared', someHidden: true });
     expect(JSON.stringify(other.report)).not.toContain(firstEpic?.title ?? '?');
   });
 

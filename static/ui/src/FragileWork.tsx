@@ -14,7 +14,7 @@ import Skeleton from '@atlaskit/skeleton';
 import Tooltip from '@atlaskit/tooltip';
 import { makeInvoke } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
-import type { Defs, Progress, Results } from '../../../src/app/contract';
+import { LEFT_OUT, type Defs, type Progress, type Results } from '../../../src/app/contract';
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
 import { restUseLine, scanCost, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
@@ -294,11 +294,7 @@ function Whose({
       {results.source === 'shared' && (
         <SectionMessage title="Your team’s latest scan, as you can see it">
           A colleague scanned {key} on {results.report?.meta.fetchedAt.slice(0, 10)}. You see the
-          work you can open
-          {results.hiddenItems
-            ? `; it also includes ${results.hiddenItems} ${results.hiddenItems === 1 ? 'item' : 'items'} you can’t open, left out here`
-            : ''}
-          . Rescan to see it as you.
+          work you can open. {results.someHidden ? `${LEFT_OUT} ` : ''}Rescan to see it as you.
         </SectionMessage>
       )}
       {notes.length > 0 && (
