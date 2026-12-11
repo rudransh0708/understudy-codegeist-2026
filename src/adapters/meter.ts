@@ -29,6 +29,11 @@ export class Meter {
     return this.requests + n <= this.budget.maxRequests && elapsed + n * pace < this.budget.maxMs;
   }
 
+  /** True once the request cap itself is reached (not time): the work is too big for a call. */
+  get outOfRequests(): boolean {
+    return this.requests >= this.budget.maxRequests;
+  }
+
   /** True if `ms` more milliseconds still fit in the time budget. */
   fitsTime(ms: number): boolean {
     return this.now() - this.started + ms < this.budget.maxMs;
@@ -65,4 +70,42 @@ export class RateLimited extends BudgetExhausted {
     super();
     this.message = `rate limited: retry in ${Math.round(waitMs / 1000)} s`;
   }
+}
+
+/** Discovery reached its request cap: the space really has more work than one call can list. */
+export class TooMuchWork extends BudgetExhausted {
+  constructor(readonly requests: number) {
+    super();
+    this.message = `discovery needed more than ${requests} requests`;
+  }
+}
+
+/**
+ * Discovery ran out of time, not requests: Atlassian answered slowly or retries waited (live
+ * 11 Dec, PAY, ~50 items). Transient, so it is retried like a rate limit.
+ */
+export class SlowAtlassian extends RateLimited {
+  constructor(
+    waitMs: number,
+    readonly requests: number,
+    readonly elapsedMs: number,
+  ) {
+    super(waitMs);
+    this.message = `discovery ran out of time: ${requests} requests in ${Math.round(elapsedMs / 1000)} s`;
+  }
+}
+
+/** How long to wait before retrying a discovery that ran out of time. */
+export const SLOW_RETRY_MS = 3000;
+
+/**
+ * Why a discovery stopped, from its meter: the request cap (too much work), a wait the server
+ * asked for (rate limit), or time (slow answers, transient). Other errors pass through.
+ */
+export function classifyDiscovery(err: unknown, meter: Meter): unknown {
+  if (!(err instanceof BudgetExhausted) || err instanceof TooMuchWork || err instanceof RateLimited)
+    return err;
+  if (meter.outOfRequests) return new TooMuchWork(meter.requests);
+  if (meter.waitMs > 0) return new RateLimited(meter.waitMs);
+  return new SlowAtlassian(SLOW_RETRY_MS, meter.requests, meter.elapsedMs);
 }

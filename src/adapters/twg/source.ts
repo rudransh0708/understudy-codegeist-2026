@@ -33,7 +33,7 @@ import type {
   WorkItem,
 } from '../../engine/types';
 import { linkedIssueKeys } from '../adf';
-import { BudgetExhausted, Meter, RateLimited } from '../meter';
+import { BudgetExhausted, classifyDiscovery, Meter, RateLimited } from '../meter';
 import type { GoalCache } from './goal-cache';
 import { mapRestPage, type RestGraphSource } from '../rest';
 import { fetchAll, type GraphCall, type GraphNode } from './connection';
@@ -122,8 +122,18 @@ export class TwgGraphSource implements GraphSource {
   }
 
   async discover(target: ScanTarget): Promise<Discovery> {
-    const { cloudId, rest } = this.deps;
     const meter = new Meter(PHASE1_BUDGET, this.deps.now);
+    try {
+      return await this.discoverWith(target, meter);
+    } catch (err) {
+      // Out of requests, asked to wait, or out of time: told apart, so a slow answer is
+      // retried instead of being reported as "too much work" (live 11 Dec, PAY).
+      throw classifyDiscovery(err, meter);
+    }
+  }
+
+  private async discoverWith(target: ScanTarget, meter: Meter): Promise<Discovery> {
+    const { cloudId, rest } = this.deps;
     // Discovery can't be resumed half-way: a wait that doesn't fit asks the UI to start again
     // after it; on the UI's last try, the call falls back to REST instead (degraded).
     this.noRoom.set(meter, target.lastTry ? 'fail' : 'wait');

@@ -31,7 +31,7 @@ import type {
   WorkItem,
 } from '../engine/types';
 import { adfToText, linkedIssueKeys } from './adf';
-import { BudgetExhausted, Meter, RateLimited } from './meter';
+import { BudgetExhausted, classifyDiscovery, Meter, RateLimited } from './meter';
 import { retryAfterMs } from './twg/pacing';
 
 export interface RestResponse<T> {
@@ -399,7 +399,9 @@ export class RestGraphSource implements GraphSource {
       target.jiraSpaceKey,
       target.jiraSpaceId,
       meter,
-    );
+    ).catch((err: unknown) => {
+      throw classifyDiscovery(err, meter);
+    });
     // Doers on live work stand in for the team: there is no Teams REST API.
     const live = new Set(items.filter((i) => i.status !== 'done').map((i) => i.id));
     const doers = new Set(

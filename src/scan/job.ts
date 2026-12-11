@@ -20,7 +20,13 @@ import {
 import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
-import { BudgetExhausted, RateLimited } from '../adapters/meter';
+import {
+  BudgetExhausted,
+  RateLimited,
+  SLOW_RETRY_MS,
+  SlowAtlassian,
+  TooMuchWork,
+} from '../adapters/meter';
 import { scanHealth, type ScanHealth } from './health';
 import { rowsToDetails, splitDetails, type DetailRow } from './split';
 
@@ -130,12 +136,18 @@ const RESUME_MS = { min: 1000, max: 60_000 };
 export const rateLimitedNow = (ms: number) =>
   `Atlassian is busy, retrying in ${Math.round(ms / 1000)} s…`;
 
+/** Shown while a scan retries a discovery that ran out of time (slow answers, transient). */
+export const slowNow = (ms: number) =>
+  `Atlassian answered slowly, retrying in ${Math.round(ms / 1000)} s…`;
+
 /** Plain words for the two ways a scan gives up; the last good scan stays on screen. */
 export const SCAN_FAILED = {
   stalled:
     'The scan stopped making progress (3 batches in a row fetched nothing). Your last good scan is still shown. Try again in a few minutes.',
   tooBig:
-    'This space has more work than the scan could list in one step. Try again: Atlassian is often faster on a second try. If it keeps happening, tell us the space size.',
+    'This space has more work than the scan could list in one step (over 90 requests). Your last good scan is still shown. Tell us the space size so we can raise the limit.',
+  busy: 'Atlassian asked us to wait on 5 tries in a row, so the scan didn’t start. Your last good scan is still shown. Try again in a few minutes.',
+  slow: 'Atlassian answered too slowly to start the scan, on 5 tries in a row. Your last good scan is still shown. Try again in a few minutes.',
   rateLimited:
     'Atlassian stayed busy for 10 minutes, so the scan paused. Your last complete scan is still shown. Try again later: the scan picks up where it stopped.',
 };
@@ -187,11 +199,24 @@ export async function startScan(
     discovery = await source.discover(target);
   } catch (err) {
     if (!(err instanceof BudgetExhausted)) throw err;
-    // Asked to wait before the scan could start: say so, and let the UI try again.
+    // Only the request cap means "too much work". A wait the server asked for, or time spent
+    // on slow answers, is transient: the UI tries again after resumeInMs, up to 5 times; the
+    // last try says so plainly instead of asking for another (live 11 Dec, PAY).
+    console.warn(`scan discovery stopped: ${err.message}`);
+    const transient = !(err instanceof TooMuchWork);
+    const waitMs = err instanceof RateLimited ? err.waitMs : SLOW_RETRY_MS;
     const resumeInMs =
-      err instanceof RateLimited
-        ? Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, err.waitMs))
+      transient && !target.lastTry
+        ? Math.min(RESUME_MS.max, Math.max(RESUME_MS.min, waitMs))
         : undefined;
+    const slow = err instanceof SlowAtlassian || !(err instanceof RateLimited);
+    const error = !transient
+      ? SCAN_FAILED.tooBig
+      : resumeInMs
+        ? (slow ? slowNow : rateLimitedNow)(resumeInMs)
+        : slow
+          ? SCAN_FAILED.slow
+          : SCAN_FAILED.busy;
     return {
       scanId: '',
       status: 'failed',
@@ -202,7 +227,7 @@ export async function startScan(
       requests: 0,
       startedAt,
       finishedAt: null,
-      error: resumeInMs ? rateLimitedNow(resumeInMs) : SCAN_FAILED.tooBig,
+      error,
       ...(resumeInMs && { resumeInMs }),
     };
   }
