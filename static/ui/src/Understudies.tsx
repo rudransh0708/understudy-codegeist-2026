@@ -105,19 +105,23 @@ function BeforeAfter({ item }: { item: PickView['item'] }) {
     <Tooltip
       content={`Fragility score F ${item.F.toFixed(2)} (importance × how concentrated the knowledge is); effective number of people who know it, K ${item.K.toFixed(2)}${b ? `. Since the scan of ${b.scoredOn}: F ${b.F.toFixed(2)} → ${item.F.toFixed(2)}, K ${b.K.toFixed(2)} → ${item.K.toFixed(2)}` : ''}.`}
     >
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Text>Fragility:</Text>
-        <FragilityChip label={item.label} />
-        {trend && b && (
-          <Text>
-            {trend} ({b.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text>) since{' '}
-            {b.scoredOn}
-          </Text>
-        )}
+      {/* The count is its own line: in the narrow issue panel an inline "· N people…" wrapped
+          onto a line that started with a stray dot (live 11 Dec). */}
+      <Stack space="space.050">
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          <Text>Fragility:</Text>
+          <FragilityChip label={item.label} />
+          {trend && b && (
+            <Text>
+              {trend} ({b.F.toFixed(2)} → <Text weight="bold">{item.F.toFixed(2)}</Text>) since{' '}
+              {b.scoredOn}
+            </Text>
+          )}
+        </Inline>
         <Text color="color.text.subtle">
-          · {n} {n === 1 ? 'person really knows' : 'people really know'} this
+          {n} {n === 1 ? 'person really knows' : 'people really know'} this
         </Text>
-      </Inline>
+      </Stack>
     </Tooltip>
   );
 }
