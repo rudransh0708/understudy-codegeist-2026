@@ -382,7 +382,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 335 tests.
+    (expected results committed before the run). 342 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -487,24 +487,25 @@ in the Rovo agent's answers.
 
 ## Development
 
-| Script                               | What it does                                                                |
-| ------------------------------------ | --------------------------------------------------------------------------- |
-| `npm run build`                      | Type-check `src/` (what Forge bundles at deploy)                            |
-| `npm run typecheck`                  | Type-check `src/` and `tests/`                                              |
-| `npm run build:ui`                   | Build the Understudy page into `static/ui/build` (run before every deploy)  |
-| `npm run typecheck:ui`               | Type-check the Understudy page                                              |
-| `npm run test:coverage`              | vitest with coverage; fails below 80% on `src/engine`                       |
-| `npm run eval [-- --check]`          | Score the engine against the ground truth; writes `docs/evaluation.md`      |
-| `npm run lint`                       | ESLint                                                                      |
-| `npm run format`                     | Prettier (write)                                                            |
-| `npm test`                           | vitest                                                                      |
-| `npm run deploy` / `npm run tunnel`  | `forge deploy` / `forge tunnel`                                             |
-| `npm run truth:build`                | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`              |
-| `npm run fixture:build`              | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)            |
-| `npm run seed [-- --dry-run]`        | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`) |
-| `npm run seed:verify`                | Read Northwind back and check it against the spec; exits 1 on failure       |
-| `npm run seed:refresh-dates`         | Move seeded due dates so they are relative to today again                   |
-| `npm run reset -- --yes [--dry-run]` | Delete only content labelled `understudy-seed` in the Northwind spaces      |
+| Script                               | What it does                                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                      | Type-check `src/` (what Forge bundles at deploy)                                                                        |
+| `npm run typecheck`                  | Type-check `src/` and `tests/`                                                                                          |
+| `npm run build:ui`                   | Build the Understudy page into `static/ui/build` (run before every deploy)                                              |
+| `npm run typecheck:ui`               | Type-check the Understudy page                                                                                          |
+| `npm run test:coverage`              | vitest with coverage; fails below 80% on `src/engine`                                                                   |
+| `npm run eval [-- --check]`          | Score the engine against the ground truth; writes `docs/evaluation.md`                                                  |
+| `npm run lint`                       | ESLint                                                                                                                  |
+| `npm run format`                     | Prettier (write)                                                                                                        |
+| `npm test`                           | vitest                                                                                                                  |
+| `npm run deploy` / `npm run tunnel`  | `forge deploy` / `forge tunnel`                                                                                         |
+| `npm run truth:build`                | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`                                                          |
+| `npm run fixture:build`              | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)                                                        |
+| `npm run seed [-- --dry-run]`        | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`)                                             |
+| `npm run seed:verify`                | Read Northwind back and check it against the spec; exits 1 on failure                                                   |
+| `npm run seed -- --spec orbit`       | Same, for another spec (`seed/orbit.yaml`, the fresh-site Orbit team); every seed script takes `--spec` and `--profile` |
+| `npm run seed:refresh-dates`         | Move seeded due dates so they are relative to today again                                                               |
+| `npm run reset -- --yes [--dry-run]` | Delete only content labelled `understudy-seed` in the Northwind spaces                                                  |
 
 CI runs lint, typecheck and tests on every push.
 

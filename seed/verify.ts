@@ -100,7 +100,7 @@ async function main() {
     'assignee',
     work.map((w) => {
       const a = who(one(w.id)?.fields.assignee?.accountId);
-      return [w.id, a === w.assignee, `${a} ≠ ${w.assignee}`];
+      return [w.id, (a ?? null) === w.assignee, `${a} ≠ ${w.assignee}`];
     }),
   );
   tally(

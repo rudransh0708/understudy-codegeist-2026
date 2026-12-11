@@ -63,7 +63,7 @@ export function buildFixture(spec: Spec): GraphSnapshot {
       dueOffsetDays: null,
     });
     edge('created', i.creator, i.id);
-    edge('assigned', i.assignee, i.id);
+    if (i.assignee) edge('assigned', i.assignee, i.id);
     addComments(i.id, i.comments);
   }
   const wiki = spec.spaces.confluence[0]?.key ?? 'NWP';

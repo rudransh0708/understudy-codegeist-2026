@@ -127,9 +127,11 @@ async function preflight(): Promise<Context> {
       const perms = await jiraPermissions(as(p.key), s.key);
       const need = new Set(['BROWSE_PROJECTS']);
       if (work.some((w) => w.creator === p.key)) need.add('CREATE_ISSUES');
-      if (work.some((w) => w.creator === p.key && w.assignee !== p.key)) need.add('ASSIGN_ISSUES');
+      if (work.some((w) => w.creator === p.key && w.assignee && w.assignee !== p.key))
+        need.add('ASSIGN_ISSUES');
       if (work.some((w) => w.assignee === p.key))
         need.add('ASSIGNABLE_USER').add('TRANSITION_ISSUES');
+      if (work.some((w) => w.creator === p.key && !w.assignee)) need.add('TRANSITION_ISSUES');
       if (work.some((w) => w.comments?.some((c) => c.author === p.key))) need.add('ADD_COMMENTS');
       // Linking needs the permission on both ends, so cross-space targets count too.
       const linksHere = spec.epics.some(
@@ -212,7 +214,7 @@ async function upsertIssue(
   const fields: Record<string, unknown> = {
     summary: w.title,
     labels: labelsFor(w.id),
-    assignee: { accountId: id(w.assignee, ctx) },
+    assignee: w.assignee ? { accountId: id(w.assignee, ctx) } : null,
     ...(due ? { duedate: due } : {}),
     ...(description ? { description: doc(paragraph(description)) } : {}),
   };
@@ -221,7 +223,7 @@ async function upsertIssue(
     state.issues[w.id] = { id: found.id, key: found.key };
     const drift =
       found.fields.summary !== w.title ||
-      found.fields.assignee?.accountId !== id(w.assignee, ctx) ||
+      (found.fields.assignee?.accountId ?? null) !== (w.assignee ? id(w.assignee, ctx) : null) ||
       (found.fields.duedate ?? null) !== due;
     if (drift)
       // PUT /rest/api/3/issue/{key} — Edit issue
@@ -260,14 +262,15 @@ async function ensureStatus(w: Epic | Item, found?: SeededIssue) {
     actions.push({ kind: 'transition', what: `${w.id} → ${w.status} (after create)` });
     return;
   }
-  // GET/POST /rest/api/3/issue/{key}/transitions — as the assignee
-  const { transitions } = await as(w.assignee).get<{
+  // GET/POST /rest/api/3/issue/{key}/transitions — as the assignee (the creator if unassigned)
+  const actor = w.assignee ?? w.creator;
+  const { transitions } = await as(actor).get<{
     transitions: { id: string; to: { statusCategory: { key: string } } }[];
   }>(`/rest/api/3/issue/${key}/transitions`);
   const t = transitions.find((x) => x.to.statusCategory.key === target);
   if (!t) throw new Error(`${key}: no transition to status category ${target}`);
-  await act('transition', `${key} → ${w.status} as ${w.assignee}`, () =>
-    as(w.assignee).write('POST', `/rest/api/3/issue/${key}/transitions`, {
+  await act('transition', `${key} → ${w.status} as ${actor}`, () =>
+    as(actor).write('POST', `/rest/api/3/issue/${key}/transitions`, {
       transition: { id: t.id },
     }),
   );
@@ -337,7 +340,11 @@ function pageBody(p: Spec['pages'][number]): AdfNode {
       paragraph(`Related work: ${key ?? epic.id} ${epic.title} (${env.site}/browse/${key ?? ''})`),
     );
   const d = p.decision ? spec.decisions.find((x) => x.id === p.decision) : undefined;
-  if (d) nodes.push(heading('Decisions'), decision(`nw-${d.id}`, `${d.what} Why: ${d.why}`));
+  if (d)
+    nodes.push(
+      heading('Decisions'),
+      decision(`${spec.idLabelPrefix}${d.id}`, `${d.what} Why: ${d.why}`),
+    );
   return doc(...nodes);
 }
 
@@ -360,7 +367,7 @@ async function upsertPages(ctx: Context) {
     let pageId = seeded.get(p.id)?.id ?? state.pages[p.id]?.id;
     if (!pageId && titles.has(p.title))
       throw new Error(
-        `NWP already has a page titled "${p.title}" without the seed label; rename or delete it first`,
+        `${ctx.space.key} already has a page titled "${p.title}" without the seed label; rename or delete it first`,
       );
     if (!pageId) {
       // POST /wiki/api/v2/pages — as the page creator

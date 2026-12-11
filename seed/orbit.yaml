@@ -1,0 +1,597 @@
+# Orbit: fresh-site test, Layers 1 and 2 (docs/fresh-site.md). `npm run seed -- --profile judge --spec orbit`
+#
+# The same 6 accounts as Northwind (same env slots), in new roles. The expected results were
+# committed before this file (tests/fixtures/orbit/ground-truth.json, docs/fresh-site.md); this
+# file implements that design and must not be changed to make a result pass.
+#
+# - Rules R1–R9 are Northwind's (seed/northwind.yaml); none is redefined here.
+# - Northwind is seeded on the same site, so open-item counts are site-wide (Ali 16 + 8 = 24).
+# - No backdating: everything is stamped with the seed time, so recency is flat.
+# - By hand (seed/MANUAL_STEPS.md, docs/fresh-site.md): the Atlassian Team "Orbit", the goal
+#   (owner Mei: anyone else would gain a goal-owner edge on Offline sync), and the view
+#   restriction on "Partner push terms" (everyone but Priya).
+# - The page decision renders as "<what> Why: <why>" (the seed's ADF decision item).
+
+version: 1
+seedLabel: understudy-seed
+idLabelPrefix: orb-
+
+people:
+  - { key: priya, env: 1, name: Priya Raman, role: 'Newcomer to Orbit', team: orbit }
+  - { key: sam, env: 2, name: Sam Okafor, role: Mobile engineer, team: orbit }
+  - {
+      key: ali,
+      env: 3,
+      name: Ali Haddad,
+      role: 'Mobile engineer (overloaded site-wide)',
+      team: orbit,
+    }
+  - { key: mei, env: 4, name: Mei Lin, role: 'Sync expert', team: orbit }
+  - {
+      key: omar,
+      env: 5,
+      name: Omar Farouk,
+      role: 'Engineering lead (the broadcaster)',
+      team: orbit,
+    }
+  - { key: lena, env: 6, name: Lena Novak, role: 'Release owner (builds)', team: orbit }
+
+teams:
+  - { key: orbit, name: Orbit, spaces: [ORB] }
+
+spaces:
+  jira:
+    - { key: ORB, name: Orbit, team: orbit }
+  confluence:
+    - { key: ORB, name: Orbit }
+
+goal:
+  id: goal-offline-first
+  name: 'Q1 2027: offline-first mobile app'
+  owner: mei
+  target: 2027-03-31
+  linkedEpics: [offline-sync]
+  update: { author: mei, status: on-track, text: 'Sync queue is in; scheduler next.' }
+
+settings:
+  overloadCap: 15
+  criticalDueDays: 14
+  importanceWeights: { base: 1, goalLinked: 1, dueSoon: 1 }
+
+rules: []
+
+busFactors:
+  - team: orbit
+    value: 1
+    reason: Mei alone stalls Offline sync (goal-linked, due in 8 days). Conflict resolution UI (Mei + Ali) and Analytics events (Lena + Sam) need two people out.
+
+absences:
+  - id: A
+    out: [mei]
+    window: '+1d..+7d'
+    stalls: [offline-sync, offline-sync-design]
+    understudies: { offline-sync: sam }
+    reason: Mei is the only knower of Offline sync and its design page. Ali is closest but over capacity; Sam is next.
+
+decisions:
+  - id: d-sync-interval
+    item: offline-sync-design
+    page: offline-sync-design
+    source: confluence-decision
+    author: mei
+    what: We sync in the background every 5 minutes, not in real time.
+    why: Keeping a socket open cost 9% of battery a day in the beta.
+  - id: d-conflicts
+    item: offline-sync
+    source: jira-comment
+    author: mei
+    what: Conflicts resolve per field, last writer wins, not per record.
+    why: Support saw 40 lost edits a week with per-record merges.
+
+epics:
+  - id: offline-sync
+    space: ORB
+    title: Offline sync
+    creator: mei
+    assignee: mei
+    status: in_progress
+    due: '+8d'
+    goalLinked: true
+    links: [{ type: Relates, to: push-notifications }]
+    description: Let people edit while offline and sync when they reconnect. Design and the sync interval are on the "Offline sync design" page.
+    comments:
+      - {
+          author: mei,
+          text: 'Decided: conflicts resolve per field, last writer wins, not per record, because support saw 40 lost edits a week with per-record merges.',
+        }
+      - { author: omar, text: 'Is this still on track for the offline-first goal?' }
+      - { author: mei, text: 'Yes. Queue is done; the scheduler lands this week.' }
+    expected:
+      fragility: high
+      knowers: [mei]
+      understudy: sam
+      tests: r6-vs-r7, overload, newcomer, consent, decisions
+      reason: Mei created and owns the epic and all 5 open children; goal-linked and due in 8 days (I 0.85). Ali is closest but over capacity (24 open); Sam is the first eligible backup.
+
+  - id: push-notifications
+    space: ORB
+    title: Push notifications
+    creator: ali
+    assignee: ali
+    status: in_progress
+    description: Opt-in push notifications for sync conflicts and mentions. Partner terms are on "Partner push terms".
+    comments:
+      - { author: omar, text: 'Do we need legal sign-off before the partner rollout?' }
+      - { author: ali, text: 'Terms are on the partner page; legal has seen them.' }
+    expected:
+      fragility: medium
+      knowers: [ali]
+      understudy: null
+      tests: medium-single-knower
+      reason: Ali alone, no goal or due date, 3 open children (I 0.14). Backup not predicted.
+
+  - id: conflict-resolution-ui
+    space: ORB
+    title: Conflict resolution UI
+    creator: mei
+    assignee: ali
+    status: todo
+    due: '+12d'
+    description: Show people when their offline edit conflicted and let them choose.
+    comments:
+      - { author: omar, text: 'Can we show a preview of both versions?' }
+      - { author: ali, text: 'Yes, side by side on tablets, stacked on phones.' }
+    expected:
+      fragility: low
+      knowers: [mei, ali]
+      understudy: null
+      tests: critical-but-shared
+      reason: Due in 12 days, but Mei and Ali hold it about equally (K 2).
+
+  - id: local-cache
+    space: ORB
+    title: Local cache
+    creator: sam
+    assignee: sam
+    status: in_progress
+    description: An encrypted on-device cache that offline sync reads from.
+    comments:
+      - { author: omar, text: 'How big can the cache get on older phones?' }
+      - { author: sam, text: 'Capped at 200 MB, least recently used goes first.' }
+    expected:
+      fragility: low
+      knowers: [sam, mei]
+      understudy: null
+      tests: shared-with-expert
+      reason: Sam 2/3, Mei 1/3 (K 1.8), low importance. Sam's shared work with Mei.
+
+  - id: release-pipeline
+    space: ORB
+    title: Release pipeline
+    creator: lena
+    assignee: lena
+    status: in_progress
+    description: Staged rollouts for the mobile app.
+    comments:
+      - { author: omar, text: 'Which percentage do we start the rollout at?' }
+      - { author: lena, text: 'Five percent for a day, then twenty-five.' }
+    expected:
+      fragility: low
+      knowers: [lena, sam]
+      understudy: null
+      tests: builder-not-broadcaster
+      reason: Lena 2/3, Sam 1/3 through a done child (K 1.8).
+
+  - id: analytics-events
+    space: ORB
+    title: Analytics events
+    creator: lena
+    assignee: lena
+    status: in_progress
+    due: '+10d'
+    description: The event set for the Q1 dashboards.
+    comments:
+      - { author: omar, text: 'Will the dashboards be ready for the January review?' }
+      - { author: lena, text: 'Yes, the naming guide is the last open piece.' }
+    expected:
+      fragility: low
+      knowers: [lena, sam]
+      understudy: null
+      tests: critical-but-shared
+      reason: Due in 10 days, but Lena and Sam hold it equally (K 2).
+
+  - id: app-store-launch
+    space: ORB
+    title: App store launch
+    creator: mei
+    assignee: mei
+    status: done
+    description: The first public release of the Orbit app.
+    comments:
+      - { author: omar, text: 'Great launch, thanks all.' }
+    expected:
+      fragility: low
+      knowers: [mei, sam, lena]
+      understudy: null
+      tests: done-not-ranked
+      reason: Done, so not live and never ranked (R4). Its done children make Sam and Lena share work with Mei.
+
+items:
+  # ---- Offline sync (Mei only)
+  - {
+      id: os-1,
+      epic: offline-sync,
+      title: Sync queue for offline edits,
+      creator: mei,
+      assignee: mei,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'Nice, is this behind a flag?' },
+          { author: mei, text: 'Yes, offline-sync-v1.' },
+        ],
+    }
+  - {
+      id: os-2,
+      epic: offline-sync,
+      title: Background sync scheduler,
+      creator: mei,
+      assignee: mei,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'What interval did we land on?' },
+          { author: mei, text: 'Every 5 minutes; see the design page.' },
+        ],
+    }
+  - {
+      id: os-3,
+      epic: offline-sync,
+      title: Per-field conflict merge,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Please loop in support on this one.' },
+          { author: mei, text: 'Support has the merge rules now.' },
+        ],
+    }
+  - {
+      id: os-4,
+      epic: offline-sync,
+      title: Offline indicator in the app bar,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Design review is Thursday.' },
+          { author: mei, text: 'Mock-ups are attached to the design page.' },
+        ],
+    }
+  - {
+      id: os-5,
+      epic: offline-sync,
+      title: Sync retry on reconnect,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Does this cover flaky Wi-Fi?' },
+          { author: mei, text: 'Yes, with backoff.' },
+        ],
+    }
+  # ---- Push notifications (Ali only)
+  - {
+      id: pn-1,
+      epic: push-notifications,
+      title: Notification permission prompt,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'Ask after the first sync, not at launch?' },
+          { author: ali, text: 'Agreed, moved it.' },
+        ],
+    }
+  - {
+      id: pn-2,
+      epic: push-notifications,
+      title: Push token registration,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Any blockers?' },
+          { author: ali, text: 'None, waiting on the store review.' },
+        ],
+    }
+  - {
+      id: pn-3,
+      epic: push-notifications,
+      title: Quiet hours setting,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Default 10 pm to 7 am?' },
+          { author: ali, text: 'Yes, local time.' },
+        ],
+    }
+  # ---- Conflict resolution UI (Mei + Ali)
+  - {
+      id: cr-1,
+      epic: conflict-resolution-ui,
+      title: Conflict banner design,
+      creator: mei,
+      assignee: mei,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Keep the copy short please.' },
+          { author: mei, text: 'Two lines at most.' },
+        ],
+    }
+  - {
+      id: cr-2,
+      epic: conflict-resolution-ui,
+      title: Keep-mine and keep-theirs actions,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments:
+        [{ author: omar, text: 'Undo too?' }, { author: ali, text: 'Undo for 10 seconds.' }],
+    }
+  # ---- Local cache (Sam + Mei)
+  - {
+      id: lc-1,
+      epic: local-cache,
+      title: Cache eviction policy,
+      creator: mei,
+      assignee: mei,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'LRU sounds right.' },
+          { author: mei, text: 'LRU with a 200 MB cap.' },
+        ],
+    }
+  - {
+      id: lc-2,
+      epic: local-cache,
+      title: Encrypted cache storage,
+      creator: sam,
+      assignee: sam,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'Which key store on Android?' },
+          { author: sam, text: 'The platform keystore.' },
+        ],
+    }
+  # ---- Release pipeline (Lena; Sam's child is done)
+  - {
+      id: rp-1,
+      epic: release-pipeline,
+      title: Staged rollout config,
+      creator: lena,
+      assignee: lena,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'Can we halt a rollout automatically?' },
+          { author: lena, text: 'Yes, on a crash spike.' },
+        ],
+    }
+  - {
+      id: rp-2,
+      epic: release-pipeline,
+      title: Signing keys in CI,
+      creator: sam,
+      assignee: sam,
+      status: done,
+      comments: [{ author: sam, text: 'Keys moved to the CI secret store.' }],
+    }
+  # ---- Analytics events (Lena; Sam's children are done)
+  - {
+      id: ae-1,
+      epic: analytics-events,
+      title: Event naming guide,
+      creator: lena,
+      assignee: lena,
+      status: in_progress,
+      comments:
+        [
+          { author: omar, text: 'Share it with the data team?' },
+          { author: lena, text: 'Sent today.' },
+        ],
+    }
+  - {
+      id: ae-2,
+      epic: analytics-events,
+      title: Screen view events,
+      creator: sam,
+      assignee: sam,
+      status: done,
+      comments:
+        [
+          { author: omar, text: 'Thanks Sam.' },
+          { author: sam, text: 'All screens now send a view event.' },
+        ],
+    }
+  - {
+      id: ae-3,
+      epic: analytics-events,
+      title: Crash-free sessions metric,
+      creator: sam,
+      assignee: sam,
+      status: done,
+      comments:
+        [
+          { author: omar, text: 'This is the one finance asked for.' },
+          { author: sam, text: 'It is on the release dashboard.' },
+        ],
+    }
+  # ---- App store launch (done)
+  - {
+      id: asl-1,
+      epic: app-store-launch,
+      title: Store listing copy,
+      creator: mei,
+      assignee: mei,
+      status: done,
+    }
+  - {
+      id: asl-2,
+      epic: app-store-launch,
+      title: Release build checklist,
+      creator: sam,
+      assignee: sam,
+      status: done,
+    }
+  - {
+      id: asl-3,
+      epic: app-store-launch,
+      title: Launch announcement,
+      creator: lena,
+      assignee: lena,
+      status: done,
+    }
+  # ---- Standalone tasks
+  - {
+      id: accessibility-audit,
+      space: ORB,
+      title: Accessibility audit,
+      creator: priya,
+      assignee: priya,
+      status: todo,
+      comments: [{ author: priya, text: 'Starting with screen reader labels.' }],
+    }
+  - {
+      id: crash-triage-rota,
+      space: ORB,
+      title: Crash triage rota,
+      creator: sam,
+      assignee: lena,
+      status: todo,
+      comments:
+        [{ author: omar, text: 'Who is on this week?' }, { author: lena, text: 'Me, then Sam.' }],
+    }
+  - {
+      id: beta-feedback-form,
+      space: ORB,
+      title: Beta feedback form,
+      creator: lena,
+      assignee: lena,
+      status: todo,
+    }
+  - {
+      id: tablet-layout,
+      space: ORB,
+      title: Tablet layout,
+      creator: ali,
+      assignee: ali,
+      status: todo,
+      comments: [{ author: omar, text: 'Landscape first?' }, { author: ali, text: 'Yes.' }],
+    }
+  - {
+      id: font-licence-renewal,
+      space: ORB,
+      title: Font licence renewal,
+      creator: sam,
+      assignee: null,
+      status: todo,
+      comments: [{ author: sam, text: 'Renewal is due in March.' }],
+    }
+  - {
+      id: settings-copy,
+      space: ORB,
+      title: Settings copy,
+      creator: lena,
+      assignee: lena,
+      status: todo,
+    }
+  - {
+      id: deep-links,
+      space: ORB,
+      title: Deep links,
+      creator: sam,
+      assignee: ali,
+      status: todo,
+      comments:
+        [
+          { author: omar, text: 'Universal links on iOS too?' },
+          { author: ali, text: 'Both platforms.' },
+        ],
+    }
+  - {
+      id: onboarding-tour,
+      space: ORB,
+      title: Onboarding tour,
+      creator: sam,
+      assignee: null,
+      status: todo,
+    }
+  - {
+      id: store-screenshots,
+      space: ORB,
+      title: Store screenshots,
+      creator: lena,
+      assignee: lena,
+      status: todo,
+      comments: [{ author: lena, text: 'Need the dark theme set as well.' }],
+    }
+
+pages:
+  - id: offline-sync-design
+    title: Offline sync design
+    creator: mei
+    editors: []
+    relatesTo: offline-sync
+    body: How offline edits are queued, when they sync, and how conflicts are merged.
+    decision: d-sync-interval
+    comments:
+      - { author: omar, text: 'Clear write-up, thanks.' }
+      - { author: mei, text: 'Updated the battery numbers from the beta.' }
+    expected:
+      fragility: high
+      knowers: [mei]
+      understudy: null
+      tests: decisions, byline
+      reason: Mei alone; documents Offline sync (I 0.9 x 0.85).
+
+  - id: release-checklist
+    title: Release checklist
+    creator: lena
+    editors: [sam]
+    editNotes:
+      sam: 'Added the signing step: release builds are signed in CI, never on a laptop.'
+    body: The steps for every mobile release, from the freeze to the store submission.
+    comments:
+      - { author: omar, text: 'Let us use this for the January release.' }
+    expected:
+      fragility: low
+      knowers: [lena, sam]
+      understudy: null
+      tests: builder-not-broadcaster
+      reason: Lena wrote it, Sam edited it.
+
+  - id: partner-push-terms
+    title: Partner push terms
+    creator: ali
+    editors: []
+    relatesTo: push-notifications
+    body: What partners may send through Orbit push notifications, and how often.
+    comments:
+      - { author: ali, text: 'Legal reviewed this version.' }
+    expected:
+      fragility: medium
+      knowers: [ali]
+      understudy: null
+      tests: privacy-restricted
+      reason: Ali alone; documents Push notifications (I 0.126). View-restricted so Priya cannot open it.

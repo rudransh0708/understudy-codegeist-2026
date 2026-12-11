@@ -79,7 +79,7 @@ export function epicTouches(spec: Spec, e: Epic): Touch[] {
   const children = spec.items.filter((i) => i.epic === e.id);
   return [e, ...children].flatMap((w) => [
     { person: w.creator, kind: 'created' as const },
-    { person: w.assignee, kind: 'assigned' as const },
+    ...(w.assignee ? [{ person: w.assignee, kind: 'assigned' as const }] : []),
     ...(w.comments ?? []).map((c) => ({ person: c.author, kind: 'commented' as const })),
   ]);
 }
@@ -100,7 +100,7 @@ export function findDoers(spec: Spec): string[] {
     ...spec.items.filter((i) => (i.epic ? liveEpics.has(i.epic) : i.status !== 'done')),
   ];
   return sorted([
-    ...liveWork.flatMap((w) => [w.creator, w.assignee]),
+    ...liveWork.flatMap((w) => [w.creator, w.assignee ?? w.creator]),
     ...spec.pages.flatMap((p) => [p.creator, ...p.editors]),
   ]);
 }
@@ -119,7 +119,7 @@ export function findBroadcasters(spec: Spec): string[] {
       .flat()
       .filter((t) => t.kind !== 'commented')
       .map((t) => t.person),
-    ...spec.items.filter((i) => !i.epic).flatMap((i) => [i.creator, i.assignee]),
+    ...spec.items.filter((i) => !i.epic).flatMap((i) => [i.creator, i.assignee ?? i.creator]),
   ]);
   return spec.people
     .map((p) => p.key)

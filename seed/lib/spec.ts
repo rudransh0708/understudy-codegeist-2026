@@ -1,9 +1,27 @@
-// Types and loader for seed/northwind.yaml, the single source of truth for Northwind.
+// Types and loader for the seed specs: seed/northwind.yaml (the default, Northwind's single
+// source of truth) and the fresh-site specs picked with `--spec <name>` (seed/<name>.yaml).
 import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 export const SPEC_PATH = fileURLToPath(new URL('../northwind.yaml', import.meta.url));
+
+/** `--spec orbit` → 'orbit'; no flag → null (Northwind). */
+export function specNameOf(argv: readonly string[] = process.argv): string | null {
+  const i = argv.indexOf('--spec');
+  if (i < 0) return null;
+  const name = argv[i + 1]?.trim() ?? '';
+  if (!/^[a-z0-9-]{1,32}$/.test(name))
+    throw new Error('A spec name is lowercase letters, digits and dashes, e.g. --spec orbit');
+  return name === 'northwind' ? null : name;
+}
+
+/** The spec file the scripts read: seed/<name>.yaml for `--spec <name>`, else Northwind. */
+export function specPathOf(argv: readonly string[] = process.argv): string {
+  const name = specNameOf(argv);
+  return name ? fileURLToPath(new URL(`../${name}.yaml`, import.meta.url)) : SPEC_PATH;
+}
 
 export type Fragility = 'high' | 'medium' | 'low';
 export type Status = 'todo' | 'in_progress' | 'done';
@@ -39,6 +57,7 @@ export interface Epic {
   links?: { type: string; to: string }[];
   description: string;
   comments?: Comment[];
+  /** Absent only in a spec with `groundTruth: false` (checked by checkSpec). */
   expected: Expected;
 }
 export interface Item {
@@ -48,7 +67,8 @@ export interface Item {
   space?: string;
   title: string;
   creator: string;
-  assignee: string;
+  /** null: left unassigned (a creator-only touch, no open-item count). */
+  assignee: string | null;
   status: Status;
   comments?: Comment[];
 }
@@ -63,6 +83,7 @@ export interface Page {
   body: string;
   decision?: string;
   comments?: Comment[];
+  /** Absent only in a spec with `groundTruth: false` (checked by checkSpec). */
   expected: Expected;
 }
 export interface Decision {
@@ -93,6 +114,8 @@ export interface Settings {
 }
 export interface Spec {
   version: number;
+  /** false for a replay with no ground truth: `expected` blocks are then optional. */
+  groundTruth?: boolean;
   settings: Settings;
   seedLabel: string;
   idLabelPrefix: string;
@@ -145,14 +168,14 @@ export function spaceOf(spec: Spec, item: { epic?: string; space?: string }): st
 }
 
 /** Parses the spec and checks every cross-reference, so later stages can trust it. */
-export function loadSpec(path = SPEC_PATH): Spec {
+export function loadSpec(path = specPathOf()): Spec {
   // YAML dates (2027-03-31) stay strings so the output is byte-stable.
   const spec = parse(readFileSync(path, 'utf8'), { schema: 'core' }) as Spec;
-  checkSpec(spec);
+  checkSpec(spec, basename(path));
   return spec;
 }
 
-export function checkSpec(spec: Spec): void {
+export function checkSpec(spec: Spec, file = 'northwind.yaml'): void {
   const errors: string[] = [];
   const people = new Set(spec.people.map((p) => p.key));
   const teams = new Set(spec.teams.map((t) => t.key));
@@ -201,7 +224,7 @@ export function checkSpec(spec: Spec): void {
       errors.push(`item ${i.id}: standalone needs a space`);
     if (i.epic && i.space) errors.push(`item ${i.id}: children take their epic's space`);
     person(i.creator, `item ${i.id}`);
-    person(i.assignee, `item ${i.id}`);
+    if (i.assignee !== null) person(i.assignee, `item ${i.id}`);
     i.comments?.forEach((c) => person(c.author, `item ${i.id} comment`));
   }
   for (const p of spec.pages) {
@@ -235,11 +258,15 @@ export function checkSpec(spec: Spec): void {
     if (!teams.has(b.team)) errors.push(`bus factor: unknown team ${b.team}`);
   }
 
-  function checkExpected(id: string, x: Expected) {
+  function checkExpected(id: string, x: Expected | undefined) {
+    if (!x) {
+      if (spec.groundTruth !== false) errors.push(`${id}: expected is required`);
+      return;
+    }
     if (!x.reason?.trim()) errors.push(`${id}: expected.reason is required`);
     x.knowers.forEach((k) => person(k, `${id} knower`));
     if (x.understudy !== null) person(x.understudy, `${id} understudy`);
   }
 
-  if (errors.length) throw new Error(`northwind.yaml is invalid:\n- ${errors.join('\n- ')}`);
+  if (errors.length) throw new Error(`${file} is invalid:\n- ${errors.join('\n- ')}`);
 }

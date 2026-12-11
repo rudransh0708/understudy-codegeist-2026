@@ -121,7 +121,8 @@ Software Teams + Best Teamwork Graph integration. Full roadmap: README "Status /
   Forge demo sites have Rovo but bot data and a 90-day life. Plans and checklists:
   [docs/distribution.md](docs/distribution.md); judge test: [docs/fresh-site.md](docs/fresh-site.md)
   (expected results committed before the run). Seed scripts take `--profile <name>`
-  (`.env.<name>`, `seed/.state.<name>.json`).
+  (`.env.<name>`, `seed/.state.<name>.json`) and `--spec <name>` (`seed/<name>.yaml`, own state
+  file; `--spec orbit` is the fresh-site Orbit team, the same 6 accounts in new roles).
 - D15 team coverage: "N of M fragile items have a backup who said yes · K plans in progress ·
   fragility down X% since <first good scan>"; load = Σ F over high+medium; baseline on the
   stored report; same sentence in `simulate_absence.teamCoverage` and the eval. A percentage
