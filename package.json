@@ -17,6 +17,7 @@
     "test:coverage": "vitest run --coverage",
     "eval": "tsx eval/run.ts",
     "validation": "tsx eval/validation.ts",
+    "engine:hash": "tsx eval/engine-hash.ts",
     "deploy": "forge deploy",
     "tunnel": "forge tunnel",
     "seed": "tsx seed/seed.ts",

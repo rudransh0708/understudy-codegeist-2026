@@ -12,10 +12,11 @@ seeding or engine run** (as with Harbor). Every miss is reported with its cause.
 not tuned to pass: it is frozen at the tag `engine-v1` before the Orbit run, and its hash is
 recorded here.
 
-| Engine freeze | Value                              |
-| ------------- | ---------------------------------- |
-| Tag           | `engine-v1` (_set before the run_) |
-| Engine hash   | _recorded at the freeze_           |
+| Engine freeze | Value                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Tag           | `engine-v1` (11 Dec, before any engine run on Orbit)                                                                            |
+| Engine hash   | `f148e2cac7b43adb272bbf00ef9231b553296e8a1d7360811dfce9281ef01fde` (`npm run engine:hash`: sha256 over `src/engine`)            |
+| Check         | `git diff engine-v1 -- src/engine` is empty when the Orbit results are recorded; if not, the results say which engine they used |
 
 ## Three layers
 

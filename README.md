@@ -504,6 +504,7 @@ in the Rovo agent's answers.
 | `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                   |
 | `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                  |
 | `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                    |
+| `npm run engine:hash`                        | One sha256 over `src/engine` (recorded at the `engine-v1` freeze in `docs/fresh-site.md`)                               |
 | `npm run lint`                               | ESLint                                                                                                                  |
 | `npm run format`                             | Prettier (write)                                                                                                        |
 | `npm test`                                   | vitest                                                                                                                  |
