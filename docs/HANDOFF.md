@@ -1,11 +1,15 @@
 # Handoff
 
-Where the work stands, for the next session. Updated 11 Dec 2026 (afternoon).
+Where the work stands, for the next session. Updated 11 Dec 2026 (evening).
 
 ## Since the last deploy (production 2.1.0 on understudy-judge-test)
 
 App code (needs a deploy, not yet run: "don't deploy yet"):
 
+- `132ddfb` fix(privacy): hidden work is never counted ("Some items you can't open are left
+  out."); plans on hidden work are no longer listed or counted per viewer (a real leak, found by
+  the new whole-path test); Rovo/MCP answers carry `leftOut`.
+- `be6391f` feat(draft): four citation rules (numbers, people; D19); must-reject fixtures 8/8.
 - `65be857` fix(scan): the D15 baseline is kept in Forge SQL, so live coverage can say "down X%".
 - `c0033fa`, `193be2e` the sample's coverage line tells its story: "2 of 5 fragile items have a
   backup who said yes · 1 handover plan in progress, 1 done · fragility down 11% since …". The
@@ -29,15 +33,19 @@ Test and docs only (no deploy needed):
   offline: **41/46, 5 misses** ([orbit-offline.md](orbit-offline.md)); each miss is traced to our
   expectations in fresh-site.md, the truth file unchanged.
 
+## Done in the evening (11 Dec)
+
+- Privacy whole path (`132ddfb`, `tests/privacy-path.test.ts`), adversarial citations
+  (`be6391f`: 8 of 8 rejected, 0 of 4 faithful lost; first run 7 of 8, fixed and kept in the
+  report), [engineering-report.md](engineering-report.md) linked from the README "Rigour"
+  section, and the 40 s technical-proof beat (2:50–3:30) in the storyboard: the other beats
+  give 5 s each (consent 10 s); R6/R7 keeps its 20 s for its narration.
+
 ## Next, in order
 
-1. Privacy whole path (page, panel, byline, stored briefs, Rovo, MCP); hidden counts →
-   "Some items you can't open are left out." (app code, not the engine).
-2. Adversarial citations: source exists, ≥ 30% overlap, every number in the source, a named
-   decider is the author or in the text; must-reject fixtures and the rejection rate.
-3. docs/engineering-report.md (every number linked; "pending" until measured), linked at the top
-   of the README "Rigour" section; the ~40 s "technical proof" beat in the storyboard.
-4. The run order with manual steps and timings, then the deploy commands (printed, not run).
+1. Deploy (printed, not run), then the live Orbit run on the judge site (run order: printed in
+   chat on 11 Dec; manual steps below). Fill the report's **pending** rows from it.
+2. Usability sessions; MCP end check (S9); video; Devpost.
 
 ## Manual steps the run will need (you)
 

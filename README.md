@@ -260,6 +260,18 @@ first.
 > - `docs/img/jira-handover.png`: the handover child task in Jira
 > - `docs/img/rovo-absence.png`: Rovo answering "What stalls if Priya is out 15–31 Dec?"
 
+## Rigour
+
+**[Engineering report](docs/engineering-report.md):** one page of evidence, every number
+linked to its source, "pending" until measured.
+
+- Three orgs: Northwind (designed, gated in CI), Harbor Logistics (blind: 14 of 16) and Orbit
+  (blind, on the frozen engine `engine-v1`: **41/46, 5 misses**, each traced to our
+  expectations, truth file unchanged).
+- Ablation, sensitivity, repeatability, counterfactuals and adversarial citations:
+  [validation](docs/validation.md). Baselines and the full method: [evaluation](docs/evaluation.md).
+- Privacy, surface by surface: `tests/privacy-path.test.ts`.
+
 ## Privacy & guardrails
 
 1. **Score work, never people.** No screen ranks or scores individuals.
