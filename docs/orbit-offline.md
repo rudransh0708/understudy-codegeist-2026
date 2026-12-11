@@ -7,7 +7,7 @@ site, scored against the expected results committed before it ran
 Offline only: consent, plans, the brief, privacy, Rovo and the surfaces are checked on the
 live site. Every miss is explained in fresh-site.md; nothing was tuned.
 
-**41 of 46 pass.**
+**41/46, 5 misses.** Each miss is traced to our expectations in fresh-site.md; the truth file is unchanged.
 
 | Situation | Expected | Got | |
 | --- | --- | --- | --- |

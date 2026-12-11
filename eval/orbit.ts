@@ -240,7 +240,7 @@ export async function orbitMarkdown(): Promise<string> {
     'Offline only: consent, plans, the brief, privacy, Rovo and the surfaces are checked on the',
     'live site. Every miss is explained in fresh-site.md; nothing was tuned.',
     '',
-    `**${passed} of ${checks.length} pass.**`,
+    `**${passed}/${checks.length}, ${checks.length - passed} misses.** Each miss is traced to our expectations in fresh-site.md; the truth file is unchanged.`,
     '',
     '| Situation | Expected | Got | |',
     '| --- | --- | --- | --- |',

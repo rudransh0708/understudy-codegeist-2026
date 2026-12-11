@@ -21,11 +21,13 @@ Test and docs only (no deploy needed):
 
 ## Done on 11 Dec (after the handoff was first written)
 
+- `83759c5` the ablation on Orbit too: without the workload cap Ali is picked; without
+  broadcaster detection Omar is (a builder in NWPLAT, comments only in Orbit). One case each.
 - `f992e7b` validation: ablation, sensitivity (100% stable), repeatability, 7 counterfactuals
   ([validation.md](validation.md)); `ea9c01f` R6/R7 definitions word for word (D18).
 - `cc5049e` + tag **`engine-v1`** (engine hash in fresh-site.md), then the frozen engine on Orbit
-  offline: 41 of 46 ([orbit-offline.md](orbit-offline.md)); the 5 misses are truth errors,
-  explained in fresh-site.md.
+  offline: **41/46, 5 misses** ([orbit-offline.md](orbit-offline.md)); each miss is traced to our
+  expectations in fresh-site.md, the truth file unchanged.
 
 ## Next, in order
 
