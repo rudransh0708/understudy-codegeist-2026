@@ -1,95 +1,157 @@
 # Fresh-site judge test (Step 5 Part D)
 
-A judge's path, on a site like a judge's: a new free Atlassian Cloud developer site, Understudy
-installed from the **production sharing link**, and a tiny team seeded by hand. Every step uses
-only the README's "Try it in 3 minutes" wording.
+A judge's path on a site like a judge's: a new free Atlassian Cloud developer site,
+**understudy-judge-test.atlassian.net**, with Understudy **production 2.1.0** installed from the
+sharing link on Jira and Confluence. The site has Rovo (10 Dec). This test checks every claim
+the app makes, not only that it installs.
 
-**The expected results below were written and committed before the run** (like Harbor's ground
-truth). Misses are reported as misses; nothing is tuned to pass.
+**Protocol.** The expected results below, and
+[tests/fixtures/orbit/ground-truth.json](../tests/fixtures/orbit/ground-truth.json), were
+written from the design and the documented rules, and committed **on their own, before any
+seeding or engine run** (as with Harbor). Every miss is reported with its cause. The engine is
+not tuned to pass: it is frozen at the tag `engine-v1` before the Orbit run, and its hash is
+recorded here.
 
-## The site
+| Engine freeze | Value                              |
+| ------------- | ---------------------------------- |
+| Tag           | `engine-v1` (_set before the run_) |
+| Engine hash   | _recorded at the freeze_           |
 
-- **understudy-judge-test.atlassian.net**, a new free Cloud developer site (the one Codegeist
-  points entrants to). You are its org admin. Understudy **production 2.1.0**, installed from
-  the sharing link on Jira and Confluence.
-- Research said no Rovo; **the site has Rovo** (10 Dec, step 3 below). Teamwork Graph, Atlassian
-  Teams and Goals: recorded below.
+## Three layers
 
-## Seed (≈ 10 min by hand)
+| Layer | Project                    | What it proves                                                                                    | Ground truth           |
+| ----- | -------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1     | **ORB** "Orbit"            | Nine deliberate situations: each one claim of the app, set up on purpose, with a checkable result | Yes, written before    |
+| 2     | ORB, beside Northwind      | The same 6 people with different roles: knowledge is judged per item, not per person              | Yes, written before    |
+| 3     | **RW** "Real-world replay" | The structure of ~60 days of a real public repo: the engine is sensible, stable and measured      | None (sanity criteria) |
 
-**People.** You as **Alex** (admin) plus two invited accounts, **Blair** and **Casey** (your own
-aliases; emails never written anywhere in the repo). Give both Jira and Confluence access.
+Layers 1 and 2 are one seed: Orbit's team is the 6 Northwind accounts (7 seats with you), and
+Northwind (PAY, NWPLAT, NWP) is seeded on the same site, so the role swap and the site-wide
+workload are real.
 
-**Jira.** The project the site created, **My Kanban Space** (key **KAN**), renamed **Orbit**
-(Project settings → Details → Name; the key stays **KAN**). Blair and Casey: role Member (in a
-company-managed project: add them under Project settings → People). **If KAN already has work
-items, the keys below shift:** note the real key next to each row and read the expected results
-with that mapping.
-Each person **creates their own items while logged in as themselves**, in this order, so the keys
-come out as listed and the creator is the assignee:
+## Layer 1: Orbit
 
-| Key    | Created and assigned by | Title                                      | Comments by (in this order)                                                                                                                                                    | Notes                                                              |
-| ------ | ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| KAN-1  | Alex                    | **Invoice export** (Epic)                  | Alex: "We export CSV, not XLSX, because finance imports it straight into their ledger tool." · Alex: "Decided to round per line, not per invoice, so totals match the ledger." | Due in 10 days. Description links the page "Invoice export design" |
-| KAN-2  | Alex                    | Export: currency rounding (child of KAN-1) | Alex                                                                                                                                                                           |                                                                    |
-| KAN-3  | Blair                   | Login rate limit                           | Blair, Alex                                                                                                                                                                    |                                                                    |
-| KAN-4  | Blair                   | Session timeout settings                   | Alex                                                                                                                                                                           |                                                                    |
-| KAN-5  | Blair                   | Search filters                             | Blair                                                                                                                                                                          |                                                                    |
-| KAN-6  | Blair                   | Payment retry alert                        | Alex, Blair                                                                                                                                                                    |                                                                    |
-| KAN-7  | Casey                   | Onboarding checklist                       | Casey, Blair                                                                                                                                                                   |                                                                    |
-| KAN-8  | Casey                   | December release notes                     | Casey, Alex                                                                                                                                                                    |                                                                    |
-| KAN-9  | Casey                   | Footer typo                                | —                                                                                                                                                                              |                                                                    |
-| KAN-10 | Casey                   | Archive old reports                        | —                                                                                                                                                                              | Move to Done                                                       |
+**Team.** One Atlassian Team, **Orbit**, with the 6 accounts. One Goal, **"Q1 2027: offline-first
+mobile app"**, linked to Offline sync only. Jira project **ORB**, Confluence space **ORB**.
+No backdating: Jira and Confluence stamp everything with the time it is written, so all edges
+are a few days old and recency is flat (no expected result depends on it).
 
-Comment text: any short sentence about the item, except KAN-1's two decisions above (word for
-word: DRAFT checks them).
+| Person | Northwind role (unchanged)   | Orbit role                                                                                        |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| Mei    | Platform engineer            | **The expert**: holds Offline sync alone                                                          |
+| Ali    | Payments, overloaded (16)    | Push notifications; shares Conflict resolution UI with Mei; best-placed backup, **over capacity** |
+| Sam    | Payments engineer            | Local cache (with Mei), several small tasks; the first eligible backup                            |
+| Lena   | PM, **the broadcaster**      | **A builder**: Release pipeline, Analytics events, the release checklist                          |
+| Priya  | Billing retries' only knower | **The newcomer**: one small task of her own, nothing shared with Mei                              |
+| Omar   | Platform lead (builds)       | **The broadcaster**: comments on 26 of 36 items, builds none                                      |
 
-**Confluence.** Space **Orbit**:
+**Work (36 items, 3 pages).** c = created, a = assigned. Priority is the Jira default (Medium)
+everywhere. Due dates are relative to the seed day.
 
-- "Invoice export design", **created by Alex**: one paragraph, "We export CSV, not XLSX, because
-  finance imports it into their ledger tool. Rounding is per line."
-- "Team handbook", created by Blair, then edited once by Casey.
+| Unit                                | Signals                                                                                                                                                                                                                                            | Due  | Goal | Expected                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | --------------------------- |
+| **Offline sync** (epic, 5 children) | Mei c+a on the epic and all 5 open children; links "relates to" Push notifications                                                                                                                                                                 | +8d  | Yes  | **High**, F 0.85, Mei only  |
+| Offline sync design (page)          | Mei writes it; documents Offline sync; holds decision 1                                                                                                                                                                                            | –    | –    | **High**, F 0.765, Mei only |
+| Push notifications (epic, 3)        | Ali c+a on epic and children                                                                                                                                                                                                                       | –    | –    | **Medium**, F 0.14          |
+| Partner push terms (page)           | Ali writes it; documents Push notifications; **view-restricted so Priya can't open it**                                                                                                                                                            | –    | –    | **Medium**, F 0.126         |
+| Conflict resolution UI (epic, 2)    | Epic c Mei, a Ali; one child Mei c+a, one Ali c+a                                                                                                                                                                                                  | +12d | –    | Low (K = 2)                 |
+| Local cache (epic, 2)               | Sam c+a on epic and one child; Mei c+a on the other child                                                                                                                                                                                          | –    | –    | Low (K 1.8)                 |
+| Release pipeline (epic, 2)          | Lena c+a on epic and one child; Sam c+a on a **done** child                                                                                                                                                                                        | –    | –    | Low                         |
+| Analytics events (epic, 3)          | Lena c+a on epic and one child; Sam c+a on two **done** children                                                                                                                                                                                   | +10d | –    | Low (K = 2)                 |
+| App store launch (epic, 3), Done    | Mei c+a on the epic; children Mei, Sam, Lena, all done                                                                                                                                                                                             | –    | –    | **Not ranked** (done)       |
+| Release checklist (page)            | Lena writes it, Sam edits it once                                                                                                                                                                                                                  | –    | –    | Low                         |
+| 9 standalone tasks                  | Accessibility audit (Priya c+a); Beta feedback form, Settings copy, Store screenshots (Lena c+a); Tablet layout (Ali c+a); Font licence renewal, Onboarding tour (Sam c, unassigned); Crash triage rota (Sam c, Lena a); Deep links (Sam c, Ali a) | –    | –    | Low (F ≤ 0.05)              |
 
-**Wait 30 minutes** after the last edit before the first scan (the Step 1B indexing bound).
+**Comments (~60).** Omar: one comment on each of 26 items (72%), and nothing else. The other
+~34 are by people already on the item (they never change K: comments are not knowledge), plus
+decision 2. Decisions, word for word:
 
-## Expected results (committed before the run)
+1. Page "Offline sync design", by Mei: _"We sync in the background every 5 minutes, not in real
+   time, because keeping a socket open cost 9% of battery a day in the beta."_
+2. Comment on Offline sync, by Mei: _"Decided: conflicts resolve per field, last writer wins, not
+   per record, because support saw 40 lost edits a week with per-record merges."_
 
-| #   | Step (README wording)                                                                                          | Pass                                                                                                                                                                                                                                                                                                                                                     |
-| --- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Install from the sharing link                                                                                  | The install screen lists the scopes and AI use; install succeeds with no error                                                                                                                                                                                                                                                                           |
-| 2   | Jira → Orbit → **Apps → Understudy**                                                                           | The labelled sample with the welcome strip; no error, no empty screen                                                                                                                                                                                                                                                                                    |
-| 3   | Welcome: Find → Pick → Draft links                                                                             | Billing retries on top; the simulator with Priya out; the recorded brief with citations                                                                                                                                                                                                                                                                  |
-| 4   | **Scan your own team (KAN) →**                                                                                 | Progress bar, then results in **< 2 min**, no raw error; Data sources details show seconds and graph/REST requests                                                                                                                                                                                                                                       |
-| 5   | FIND                                                                                                           | **Invoice export** (KAN-1, with KAN-2 and the design page under it) is **first**, "known only by Alex". **Search filters** (only Blair) is fragile and ranked below it. Items with two people on them (KAN-3, 4, 6, 7, 8) rank below both. An honest small-team note; if the site has no Atlassian Team for Orbit, the "using the project's people" note |
-| 6   | Absence simulator: Alex out for the next 7 days                                                                | Invoice export stalls (rounding and the design page with it); its backup is **Blair** (3 items shared with Alex vs Casey's 1), with a reason naming shared work. Alex is never offered. Nothing else stalls                                                                                                                                              |
-| 7   | Invoice export → handover brief                                                                                | "Decisions & why" has **CSV, not XLSX, because of finance's ledger tool**, cited to the KAN-1 comment (or the page section); citations verified. If AI is off: a plain message                                                                                                                                                                           |
-| 8   | Ask Blair; as Blair, **Requests for me** → Yes                                                                 | "Requests for me" is the first tab for Blair and opens first; the pledge is recorded                                                                                                                                                                                                                                                                     |
-| 9   | Coverage line (D15), same day                                                                                  | "1 of N fragile items have a backup who said yes", no percentage (no earlier day's scan)                                                                                                                                                                                                                                                                 |
-| 10  | **Create handover plan** (as Alex) → confirm                                                                   | Exactly one child task under KAN-1, label `understudy-plan-…`; a second click says "already done"; coverage adds "1 handover plan in progress"                                                                                                                                                                                                           |
-| 11  | Next day: **Full rescan**                                                                                      | Invoice export's fragility lower than step 5 ("was …"); coverage "… fragility down X% since <step 4 date>"                                                                                                                                                                                                                                               |
-| 12  | Issue panel on KAN-1                                                                                           | The same item view as the page                                                                                                                                                                                                                                                                                                                           |
-| 13  | Rovo → Understudy agent: "Who covers Invoice export if Alex is out next week?" (added 10 Dec, before the scan) | Answers from **your scan**, not the sample: Invoice export stalls, Blair can cover, with the reason; never a score for a person                                                                                                                                                                                                                          |
+**Open items** (site-wide, with Northwind): Ali 16 + 8 = **24** (over the cap of 15), Priya
+11 + 1 = 12, Sam 7 + 2 = 9, Lena 0 + 8 = 8, Mei 6 + 8 = 14, Omar 6.
+
+### Expected results
+
+You scan as the admin unless a row says otherwise. Day 1 is the first scan; day 2 is any later
+day.
+
+| #   | Situation                      | Steps                                                                        | Pass                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --- | ------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | R6 vs R7                       | Day 1: scan ORB                                                              | **"One absence stalls work: 1"** (Mei; stalls Offline sync). **Classic truck factor: 3** (Sam, Lena, Mei). The two differ because the classic count asks how many people must leave before most of the work is orphaned; Sam and Lena touch more things, but only Mei alone holds goal work due in 8 days. Ranked: Offline sync, then its design page, then Push notifications and Partner push terms (medium); all else low; App store launch absent |
+| 2   | Broadcaster                    | Day 1: open Offline sync's reasons                                           | Omar is never a knower or a candidate. The reason line says **"Omar only commented, as on most of the team's work"**. Lena is not flagged anywhere in ORB                                                                                                                                                                                                                                                                                             |
+| 3   | Decision in a page + a comment | Day 1: Offline sync → handover brief                                         | "Decisions & why" has both decisions: **5 minutes, not real time, 9% battery** cited to the design page section, and **per field, last writer wins, 40 lost edits a week** cited to Mei's comment. Every citation verified; no number appears that isn't in its source                                                                                                                                                                                |
+| 4   | Overload                       | Day 1: Offline sync → backup                                                 | **Ali** is listed first as **"over capacity"** (24 open items) and is not picked; **Sam** is the suggested backup, with a reason naming shared work (Local cache)                                                                                                                                                                                                                                                                                     |
+| 5   | Newcomer                       | Day 1: Offline sync → Ask someone else                                       | **Priya** is listed as **"new to this work"**, last; never suggested for any ORB item                                                                                                                                                                                                                                                                                                                                                                 |
+| 6   | Consent                        | Ask Sam; as Sam, Requests for me → **No**. Then ask Lena; as Lena → **Yes**  | After the decline Sam is no longer offered for Offline sync (30 days) and **Lena** is suggested. Lena's yes is recorded. Day 2 rescan: Offline sync's F is **lower than day 1** (about 0.77, still high: one pledge against Mei's ten edges) and the design page drops further (the plan has Lena read it)                                                                                                                                            |
+| 7   | Duplicate guard                | As the admin: Create handover plan → confirm, then again                     | Exactly **one** Jira child task under Offline sync (label `understudy-plan-…`); the second attempt says "already done" and writes nothing                                                                                                                                                                                                                                                                                                             |
+| 8   | Privacy                        | As **Priya**: open ORB's Understudy page, Push notifications, Rovo not used  | Partner push terms is absent: no title, no citation, no brief from it. The page says **"Some items you can't open are left out."** (no exact count). Push notifications shows, but its brief is not offered. Her coverage line has no percentage                                                                                                                                                                                                      |
+| 9   | Coverage line                  | Day 1 after the yes and the plan; day 2 full rescan                          | Day 1: "1 of 4 fragile items have a backup who said yes · 1 handover plan in progress" (no percentage). Day 2: the same plus **"fragility down X% since <day 1>"**, X ≥ 10 (load 1.881 on day 1; X is recorded, not predicted)                                                                                                                                                                                                                        |
+| 10  | Issue panel                    | Day 1: open Offline sync in Jira                                             | The panel shows what the page shows: high, known only by Mei, backup Sam (Ali over capacity)                                                                                                                                                                                                                                                                                                                                                          |
+| 11  | Byline                         | Day 1: open "Offline sync design" in Confluence                              | The byline badge says it is known only by Mei; opening it shows the same item view                                                                                                                                                                                                                                                                                                                                                                    |
+| 12  | Rovo (one question; credits)   | Day 1, **before** step 6: "Who covers Offline sync if Mei is out next week?" | Answers from **your ORB scan**, not the sample: Offline sync (and its design page) stall; Ali is over capacity; **Sam** can cover, with a reason; no score for a person                                                                                                                                                                                                                                                                               |
+
+## Layer 2: same people, different roles
+
+| Check                  | Pass                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mei                    | Supporting in Northwind; Orbit's only knower of its top item                                                                                   |
+| Priya                  | Billing retries' only knower in PAY; in ORB, "new to this work" and last for Offline sync. **No PAY item, page or decision in any ORB result** |
+| Lena                   | Broadcaster in PAY; in ORB a builder, never flagged                                                                                            |
+| Omar                   | Builds in NWPLAT; ORB's broadcaster                                                                                                            |
+| Intended cross-project | Open items are site-wide by design (D11): Ali is over capacity in ORB because of PAY                                                           |
+| Northwind unchanged    | After the Orbit seed, `npm run verify -- --profile judge` on Northwind stays 18/18, and a PAY scan matches the Northwind ground truth          |
+
+## Layer 3: real-world replay (RW)
+
+The **structure** of ~60 days of issues and pull requests from one small, active, permissively
+licensed public GitHub repo: who opened each, who was assigned or wrote the fix, who commented,
+when, and the labels. **No titles or text**: items get neutral generated titles ("Work item
+17"). Contributors are mapped to the 6 accounts by activity rank (most active → account 1); no
+usernames are written in this repo. Seeded **after** the Layer 1 scans, with most items Done, so
+it does not change ORB's workloads.
+
+| Field       | Value                      |
+| ----------- | -------------------------- |
+| Repo        | _chosen before the replay_ |
+| Licence     | _recorded_                 |
+| Date window | _recorded_                 |
+| Mapping     | by activity rank, 1–6      |
+
+No ground truth. Pass when:
+
+- **Sensible:** the scan finishes with no raw error and no internal jargon; the top items have a
+  plausible single owner, matching the maintainers' real footprint (the rank-1 and rank-2
+  contributors hold most of the top items).
+- **Stable:** two scans an hour apart give the same ranked list, R6, R7 and backups.
+- **Measured:** scan seconds and graph/REST requests from the Data sources details.
+
+## Independent check
+
+See [usability-test.md](usability-test.md#independent-check): each tester does three tasks on
+this site (find the most fragile item, find who covers it, create the handover).
 
 ## Questions this run answers (recorded, not pass/fail)
 
-| Question                                                                | Answer                                                                        |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Teamwork Graph on a free developer site: graph share on the first scan? | _to run_                                                                      |
-| Atlassian Teams and Goals available?                                    | _to run_                                                                      |
-| Rovo (agent, MCP Tools toggle) present?                                 | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: _to run_ |
-| Brief cites the Confluence page with a Jira-only install?               | _to run_                                                                      |
-| How an admin adds Confluence after a Jira-only install (byline)         | _to run_                                                                      |
-| Scan seconds and requests (P1); ms per request                          | _to run_                                                                      |
+| Question                                               | Answer                                                                        |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Graph share on the first scan of a free developer site | _to run_                                                                      |
+| Atlassian Teams and Goals available                    | _to run_                                                                      |
+| Rovo agent; MCP Tools toggle                           | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: _to run_ |
+| Scan seconds and requests per layer (P1)               | _to run_                                                                      |
 
 ## Results
 
-**10 Dec, steps 1–3 (production 2.1.0):**
+**10 Dec, install (production 2.1.0):**
 
-| #   | Result  | Notes                                                                                                                                                                                                                                                                                                                                                                                            |
-| --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | ✅ Pass | Jira and Confluence both "Installation successful". The install dialog has a Confluence checkbox, so a judge can connect Confluence while installing                                                                                                                                                                                                                                             |
-| 2   | ✅ Pass | The Understudy tab in the auto-created KAN project, no "(DEVELOPMENT)" badge; the sample with the welcome strip, banner, cards and ranked list; no errors. **Issue:** the coverage line read "0 of 5 fragile items have a backup who said yes", a gloomy first look. Fixed after the run: the sample now tells its story (Sam said yes, a plan in progress, fragility down since the first scan) |
-| 3   | ✅ Pass | Plus: **Rovo works on this free developer site.** The agent is listed and answered "This answer comes from the bundled sample team… If Priya is out 14–20 Dec, 1 item stalls… Sam can cover Billing retries."                                                                                                                                                                                    |
-| 2b  | Polish  | The install page shows lowercase "understudy" and a placeholder icon: set in the developer console (README "Name and icon")                                                                                                                                                                                                                                                                      |
+| #   | Result  | Notes                                                                                                                                                                                                                                                                                                                                                                                          |
+| --- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | ✅ Pass | Jira and Confluence both "Installation successful". The install dialog has a Confluence checkbox, so a judge can connect Confluence while installing                                                                                                                                                                                                                                           |
+| 2   | ✅ Pass | The Understudy tab in the auto-created KAN project, no "(DEVELOPMENT)" badge; the sample with the welcome strip, banner, cards and ranked list; no errors. **Issue:** the coverage line read "0 of 5 fragile items have a backup who said yes", a gloomy first look. Fixed after the run: the sample now tells its story (Sam said yes, a plan in progress, one plan done, fragility down 11%) |
+| 3   | ✅ Pass | Plus: **Rovo works on this free developer site.** The agent is listed and answered "This answer comes from the bundled sample team… If Priya is out 14–20 Dec, 1 item stalls… Sam can cover Billing retries."                                                                                                                                                                                  |
+| 2b  | Polish  | The install page shows lowercase "understudy" and a placeholder icon: set in the developer console (README "Name and icon")                                                                                                                                                                                                                                                                    |
 
-Steps 4–13: _to run_ after the seed below.
+Layers 1–3: _to run_. A pass/fail table per layer goes here, every miss with its cause.

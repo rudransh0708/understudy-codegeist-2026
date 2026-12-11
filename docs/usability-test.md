@@ -36,3 +36,21 @@ and summarised below with no names.
 | 1       | _to run (Part D)_ |                    |                 |              |
 | 2       | _to run (Part D)_ |                    |                 |              |
 | 3       | _optional_        |                    |                 |              |
+
+## Independent check
+
+On the fresh site ([fresh-site.md](fresh-site.md), project ORB, after the day-1 scan). Each
+tester (2–3) gets only the README and these three tasks, with no hints. Success means done
+unaided; time runs from the first click to the answer.
+
+| Task                          | Success when the tester…                                   |
+| ----------------------------- | ---------------------------------------------------------- |
+| A. Find the most fragile item | names **Offline sync**                                     |
+| B. Find who covers it         | names **Sam**, and says why Ali isn't the pick             |
+| C. Create the handover        | gets a confirmed plan (or "already done") for Offline sync |
+
+| Tester | A (done · time) | B (done · time) | C (done · time) | Notes |
+| ------ | --------------- | --------------- | --------------- | ----- |
+| 1      | _to run_        |                 |                 |       |
+| 2      | _to run_        |                 |                 |       |
+| 3      | _optional_      |                 |                 |       |

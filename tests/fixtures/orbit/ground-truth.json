@@ -1,0 +1,105 @@
+{
+  "org": "Orbit (fresh-site test, Layers 1 and 2)",
+  "writtenBefore": "Written on 11 Dec 2026 from the Orbit design in docs/fresh-site.md and the documented rules (seed/northwind.yaml R2-R9, src/engine/settings.ts thresholds, src/engine/importance.ts, src/engine/busfactor.ts, the PICK rules in docs/decisions.md D10/D11), before the engine ever ran on Orbit and before any seeding. Committed on its own; never edited to match the output. Workload assumes Northwind is seeded on the same site (Ali 16, Priya 11, Sam 7, Mei 6, Omar 6, Lena 0 open PAY/NWPLAT items).",
+  "teams": [{ "key": "orbit", "teamId": "orb:team:orbit" }],
+  "high": { "orbit": ["offline-sync", "offline-sync-design"] },
+  "highReasons": {
+    "offline-sync": "Mei alone (K = 1): created and owns the epic and all 5 open children. Goal-linked, due in 8 days, 5 open children, priority Medium: I = 0.35 + 0.30 + 0.15 + 0.05 = 0.85, F = 0.85",
+    "offline-sync-design": "Mei alone wrote the page; it documents Offline sync, so it inherits 0.9 x 0.85: F = 0.765"
+  },
+  "medium": { "orbit": ["push-notifications", "partner-push-terms"] },
+  "mediumReasons": {
+    "push-notifications": "Ali alone, no goal, no due date, 3 open children: I = 0.05 + 0.09 = 0.14, F = 0.14",
+    "partner-push-terms": "Ali alone; documents Push notifications: I = 0.9 x 0.14 = 0.126"
+  },
+  "low": [
+    "conflict-resolution-ui",
+    "local-cache",
+    "release-pipeline",
+    "analytics-events",
+    "release-checklist",
+    "accessibility-audit",
+    "crash-triage-rota",
+    "beta-feedback-form",
+    "tablet-layout",
+    "font-licence-renewal",
+    "settings-copy",
+    "deep-links",
+    "onboarding-tour",
+    "store-screenshots"
+  ],
+  "lowReasons": {
+    "conflict-resolution-ui": "Due in 12 days (critical) but Mei and Ali hold it about equally: K = 2, F = 0",
+    "analytics-events": "Due in 10 days (critical) but Lena and Sam hold it equally: K = 2, F = 0",
+    "local-cache": "Sam 2/3, Mei 1/3: K = 1.8, I = 0.11, F = 0.02",
+    "release-pipeline": "Lena 2/3, Sam 1/3 (a done child): K = 1.8, I = 0.08, F = 0.02",
+    "release-checklist": "Lena wrote it, Sam edited it: K near 2",
+    "single-knower tasks": "Accessibility audit (Priya), Beta feedback form, Settings copy, Store screenshots (Lena), Tablet layout (Ali), Font licence renewal, Onboarding tour (Sam): no goal, no due date, no children, priority Medium: I = F = 0.05, under the 0.06 medium line",
+    "two-knower tasks": "Crash triage rota (Sam created, Lena assigned), Deep links (Sam created, Ali assigned): K near 2"
+  },
+  "notRanked": ["app-store-launch"],
+  "broadcasters": ["omar"],
+  "notBroadcasters": ["lena"],
+  "excludedBots": [],
+  "overCapacity": ["ali"],
+  "r6": { "orbit": 1 },
+  "r6Reasons": {
+    "orbit": "Mei alone stalls Offline sync (goal-linked, due in 8 days). The other critical units, Conflict resolution UI (Mei + Ali) and Analytics events (Lena + Sam), need two people out"
+  },
+  "r7": { "orbit": 3 },
+  "r7Reasons": {
+    "orbit": "Weights (1 + goal + due within 14 days): Offline sync 3, Conflict resolution UI 2, Analytics events 2, 14 other live units 1 each: total 22, more than 11 must be orphaned. Greedy: Sam knows 9 (removed first; orphans Font licence renewal, Onboarding tour: 2), then Lena 8 vs Mei 7 (Lena removed; orphaned 10, not yet > 11), then Mei 7 vs Ali 6 (Mei removed; orphaned 15). R7 = 3, removal order Sam, Lena, Mei"
+  },
+  "backups": [
+    {
+      "team": "orbit",
+      "id": "offline-sync",
+      "understudy": "sam",
+      "bestPlacedOverCapacity": "ali",
+      "order": ["ali (over capacity)", "sam", "lena", "priya (new to this work)"],
+      "reason": "Ali is closest (Push notifications links to Offline sync; he shares Conflict resolution UI with Mei) but has 24 open items, so he is listed as over capacity and never picked. Sam shares Local cache (live) and App store launch (done) with Mei, 9 open items. Lena shares only App store launch with Mei, 8 open items. Priya has nothing linked and nothing shared with Mei. Omar is a broadcaster and Mei is the knower: neither is a candidate"
+    }
+  ],
+  "afterDecline": {
+    "id": "offline-sync",
+    "declined": "sam",
+    "understudy": "lena",
+    "reason": "Sam's decline hides him for this item for 30 days; Ali is still over capacity; Lena is next"
+  },
+  "fragileCount": 4,
+  "loadDay1": 1.881,
+  "afterAccept": {
+    "offline-sync": "Lena's pledge (0.5) against Mei's ~10.2: K about 1.1, F about 0.77 (lower, still high)",
+    "offline-sync-design": "The plan has Lena read the design page, so the pledge edge lands there too against Mei's single page edge: F falls sharply (expected medium or low)",
+    "coverage": "1 of 4 fragile items have a backup who said yes, 1 handover plan in progress, fragility down at least 10% since day 1 (exact value recorded, not predicted)"
+  },
+  "layer2": {
+    "perItemNotPerPerson": [
+      "Mei: a supporting platform engineer in Northwind, the sole knower of Orbit's top item",
+      "Priya: the sole knower of Northwind's Billing retries, new to this work in Orbit and last in every Orbit candidate list",
+      "Lena: Northwind's broadcaster, a builder in Orbit (never flagged as a broadcaster there)",
+      "Omar: a builder in Northwind Platform, Orbit's broadcaster"
+    ],
+    "intendedCrossProject": "Open-item counts are site-wide by design (D11): Ali is over capacity in Orbit because of his Northwind work",
+    "noLeak": "No Northwind item, page, decision or citation appears in any Orbit result, brief or answer; Northwind's own verify stays 18/18 after Orbit is seeded"
+  },
+  "decisions": [
+    {
+      "id": "orb-dec-sync-interval",
+      "source": "confluence page Offline sync design",
+      "author": "mei",
+      "text": "We sync in the background every 5 minutes, not in real time, because keeping a socket open cost 9% of battery a day in the beta."
+    },
+    {
+      "id": "orb-dec-conflicts",
+      "source": "Jira comment on Offline sync",
+      "author": "mei",
+      "text": "Decided: conflicts resolve per field, last writer wins, not per record, because support saw 40 lost edits a week with per-record merges."
+    }
+  ],
+  "restricted": {
+    "page": "partner-push-terms",
+    "cannotView": "priya",
+    "expected": "Priya's view omits the page (no title, no citation, no brief that uses it) and says 'Some items you can't open are left out.'; Push notifications is shown to her without its brief; her coverage line has no percentage"
+  }
+}
