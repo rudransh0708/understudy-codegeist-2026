@@ -765,3 +765,30 @@ recordings keep every decision. Reported in [validation.md](validation.md#advers
 
 **Limits.** (c) compares digits, not meaning ("five" vs "5" is not caught); (d) matches first
 names, so two teammates sharing one would pass for each other.
+
+## D20 — A decision may cite a short run of comments (Step 5, 11 Dec)
+
+**Problem.** Live on understudy-judge-test (production 2.2.0), ORB-2's brief came back "No
+brief" ($0.0318 spent). Two decisions were made across two comments each: ORB-13, Omar "Ask
+after the first sync, not at launch?" then Ali "Agreed, moved it."; ORB-15, Omar "Default
+10 pm to 7 am?" then Ali "Yes, local time." The model cited one comment of each pair; overlap
+was 7% and 17% against the 30% rule, and both attempts failed.
+
+**Decision.** A decision cites 1–3 sources: `commentId` (the first, kept for recordings and
+the UI) plus an optional `commentIds` array. Rules (b)–(d) of D19 run on the cited sources
+together (their text joined, their authors pooled). Several sources must be a **run**: the
+same item's comments (or the same page's sections), next to each other in order. Rule (a) is
+unchanged for each id: one that isn't in the viewer's input (it doesn't exist, or the viewer
+can't open it, D13) drops the decision. The prompt tells the model to cite a proposal and a
+short agreement together, never the reply alone.
+
+**Evidence.** `tests/citations-pairs.test.ts`: the ORB-13 and ORB-15 pairs pass when cited
+together; the reply alone still fails (0% overlap for "Agreed, moved it."; "Yes, local time."
+lacks the hours); a non-adjacent comment on the same item, or one on another item, fails; a
+comment missing from the viewer's input fails; a number in neither comment still fails; more
+than 3 ids fails. The adversarial fixtures (D19) are unchanged and still 8 of 8 rejected.
+
+**Limits.** A run is by position, not by reply threading (Jira comments are flat), so two
+neighbouring comments about different things can be cited together; overlap and the number and
+people rules still have to pass on their joined text. Not yet re-run live: ORB-2's brief needs
+a redeploy, then "Draft brief" again.

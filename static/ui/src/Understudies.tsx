@@ -218,9 +218,11 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
             {b.decisions.map((d) => (
               <Inline key={d.commentId + d.text} space="space.100" alignBlock="start">
                 <Text>• {d.text}</Text>
-                <Button spacing="compact" appearance="subtle" onClick={() => cite(d.commentId)}>
-                  {citeLabel(d.commentId, brief.citations[d.commentId])}
-                </Button>
+                {(d.commentIds ?? [d.commentId]).map((id) => (
+                  <Button key={id} spacing="compact" appearance="subtle" onClick={() => cite(id)}>
+                    {citeLabel(id, brief.citations[id])}
+                  </Button>
+                ))}
               </Inline>
             ))}
           </Stack>

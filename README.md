@@ -230,7 +230,9 @@ $0.01 a brief, the cost shown each time):
 3. **Verify:** a decision is shown only if its cited source (a) exists, (b) shares at least
    30% of the decision's content words, (c) contains every number the decision states, and
    (d) was written by, or names, any teammate the decision names; page sections exactly as
-   comments. Others are dropped and listed with the reason. Must-reject fixtures (an unrelated
+   comments. A proposal and the short reply agreeing to it are cited together (up to 3
+   consecutive comments on one item, checked as one text; [D20](docs/decisions.md)). Others are
+   dropped and listed with the reason. Must-reject fixtures (an unrelated
    citation, the wrong person, a contradicting number): 8 of 8 rejected, 0 of 4 faithful
    decisions lost ([validation](docs/validation.md#adversarial-citations)). A wrong shape, or every citation failing, earns one retry.
 

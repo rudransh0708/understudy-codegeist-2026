@@ -12,6 +12,8 @@
 //    decision's content terms, (c) contains every number the decision states, and (d) was
 //    written by, or names, any team member the decision names. Failing decisions are dropped
 //    and logged. A bad shape, or every decision failing, earns one retry with the errors.
+//    A decision may cite up to 3 consecutive comments on one item (a proposal and the reply
+//    agreeing to it, D20): the rules then run on their text together.
 import { createHash } from 'node:crypto';
 
 export interface BriefInput {
@@ -37,7 +39,7 @@ export interface BriefInput {
 
 export interface Brief {
   summary: string;
-  decisions: { text: string; commentId: string }[];
+  decisions: Decision[];
   openQuestions: string[];
   risks: string[];
   /** What the brief could not see, stated by the app from retrieval, never left to the model. */
@@ -54,16 +56,72 @@ export interface Source {
   text: string;
   /** The comment's author, or the page's creator and editors. */
   authors: string[];
+  /** Where it sits: the item a comment is on, or the page a section is in (D20 runs). */
+  thread: string;
+  /** Its place in that thread, in input order. */
+  pos: number;
 }
+
+/**
+ * A decision and its sources. `commentId` is the first (or only) one, as recordings before
+ * 11 Dec have it; `commentIds` lists all of them when a decision cites more than one (D20).
+ */
+export interface Decision {
+  text: string;
+  commentId: string;
+  commentIds?: string[];
+}
+
+/** The most sources one decision may cite together (D20). */
+export const MAX_CITED = 3;
 
 export function sourcesOf(input: BriefInput): Map<string, Source> {
   const out = new Map<string, Source>();
+  const next = new Map<string, number>();
+  const place = (thread: string) => {
+    const pos = next.get(thread) ?? 0;
+    next.set(thread, pos + 1);
+    return { thread, pos };
+  };
   for (const c of input.comments)
-    out.set(c.id, { kind: 'comment', text: c.text, authors: [c.author] });
+    out.set(c.id, {
+      kind: 'comment',
+      text: c.text,
+      authors: [c.author],
+      ...place(`comment:${c.itemKey}`),
+    });
   for (const p of input.pages)
     for (const b of p.blocks)
-      out.set(b.id, { kind: 'page', text: b.text, authors: p.authors ?? [] });
+      out.set(b.id, {
+        kind: 'page',
+        text: b.text,
+        authors: p.authors ?? [],
+        ...place(`page:${p.id}`),
+      });
   return out;
+}
+
+/** The ids a decision cites: `commentIds` when given (with `commentId` first), deduplicated. */
+export function citedIds(d: { commentId?: unknown; commentIds?: unknown }): string[] {
+  const raw = [
+    ...(typeof d.commentId === 'string' ? [d.commentId] : []),
+    ...(Array.isArray(d.commentIds) ? d.commentIds.filter((x) => typeof x === 'string') : []),
+  ];
+  return [...new Set(raw.map(sourceId).filter(Boolean))];
+}
+
+/**
+ * Several cited sources read as one only when they are a run: the same item's comments (or the
+ * same page's sections), next to each other in order. Null when they are; else why not.
+ */
+export function notARun(cited: readonly Source[]): string | null {
+  if (cited.length < 2) return null;
+  if (new Set(cited.map((c) => c.thread)).size > 1)
+    return 'cites sources on different items or pages';
+  const pos = cited.map((c) => c.pos).sort((a, b) => a - b);
+  return pos.every((p, i) => i === 0 || p === (pos[i - 1] as number) + 1)
+    ? null
+    : 'cites sources that are not next to each other';
 }
 
 export const sourceId = (raw: string) => raw.trim().replace(/^(?:comment|page)\s+/i, '');
@@ -71,6 +129,7 @@ export const sourceId = (raw: string) => raw.trim().replace(/^(?:comment|page)\s
 export interface Dropped {
   text: string;
   commentId: string;
+  commentIds?: string[];
   why: string;
 }
 
@@ -93,7 +152,7 @@ export const BRIEF_TOOL = {
         decisions: {
           type: 'array',
           description:
-            'Decisions made and why, each restating the one comment or page section it comes from and citing it.',
+            'Decisions made and why, each restating the comment or page section it comes from and citing it. A proposal and the short reply agreeing to it are cited together.',
           items: {
             type: 'object',
             additionalProperties: false,
@@ -103,7 +162,15 @@ export const BRIEF_TOOL = {
               commentId: {
                 type: 'string',
                 description:
-                  'The id of the one source it comes from, as written in the input: a comment id, or a page section such as 123#3.',
+                  'The id of the source it comes from (the first one, if it comes from several), as written in the input: a comment id, or a page section such as 123#3.',
+              },
+              commentIds: {
+                type: 'array',
+                minItems: 1,
+                maxItems: MAX_CITED,
+                items: { type: 'string' },
+                description:
+                  'Only when the decision comes from several consecutive comments on the same item (for example a question and the reply agreeing to it): all of their ids, in order, the first equal to commentId.',
               },
             },
           },
@@ -120,8 +187,10 @@ const SYSTEM =
   'Write in neutral third person. Never refer to yourself or to what you have or have not seen. ' +
   'If material is listed as not included, say so plainly (for example, "The linked design page ' +
   'is not included."). Each decision states what was decided and why, in the words of the ' +
-  'comment or page section it comes from, and cites that one source by its id exactly as ' +
-  'written: [comment <id>] or [page <id>]. Decisions recorded on a linked page (limits, caps, ' +
+  'comment or page section it comes from, and cites that source by its id exactly as ' +
+  'written: [comment <id>] or [page <id>]. When a decision is a proposal in one comment and a ' +
+  'short agreement in the reply right after it ("Agreed", "Yes"), cite both comments together ' +
+  'in commentIds, never the reply alone. Decisions recorded on a linked page (limits, caps, ' +
   'schedules) belong in the decisions too. If there are no decisions, return an empty list. Do ' +
   'not invent ids. Risks are concrete ways the work could slip or break while its owner is ' +
   'away. Respond only by calling submit_brief.';
@@ -267,26 +336,47 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
 
   const sources = sourcesOf(input);
   const people = peopleOf(input);
-  const kept: { text: string; commentId: string }[] = [];
+  const kept: Decision[] = [];
   const dropped: Dropped[] = [];
-  for (const d of v.decisions ?? []) {
+  const labelOf = (id: string) =>
+    `${sources.get(id)?.kind ?? (id.includes('#') ? 'page' : 'comment')} ${id}`;
+  for (const d of (v.decisions ?? []) as Partial<Decision>[]) {
     const text = typeof d?.text === 'string' ? d.text.trim() : '';
-    const commentId = sourceId(typeof d?.commentId === 'string' ? d.commentId : '');
-    const cited = sources.get(commentId);
-    const label = `${cited?.kind ?? (commentId.includes('#') ? 'page' : 'comment')} ${commentId || '(none)'}`;
+    const ids = d && typeof d === 'object' ? citedIds(d) : [];
+    const found = ids.map((id) => sources.get(id));
+    const absent = ids.filter((_, i) => !found[i]);
+    const cited = found.filter((s): s is Source => !!s);
+    // Several sources are checked as one: their text, and everyone who wrote them (D20).
+    const union: Source | undefined = cited[0] && {
+      ...cited[0],
+      text: cited.map((c) => c.text).join('\n'),
+      authors: [...new Set(cited.flatMap((c) => c.authors))],
+    };
+    const label = ids.length ? ids.map(labelOf).join(' + ') : 'comment (none)';
+    const share = union ? overlap(text, union.text) : 0;
     const why = !text
       ? 'empty decision text'
-      : !cited
-        ? `${label} is not in the input`
-        : overlap(text, cited.text) < MIN_OVERLAP
-          ? `shares ${Math.round(overlap(text, cited.text) * 100)}% of its terms with ${label} (needs ${MIN_OVERLAP * 100}%)`
-          : missingNumbers(text, cited.text).length
-            ? `states ${missingNumbers(text, cited.text).join(', ')}, which ${label} does not`
-            : wrongPeople(text, cited, people).length
-              ? `names ${wrongPeople(text, cited, people).join(', ')}, who neither wrote ${label} nor appears in it`
-              : null;
-    if (why) dropped.push({ text, commentId, why });
-    else kept.push({ text, commentId });
+      : !ids.length
+        ? 'comment (none) is not in the input'
+        : ids.length > MAX_CITED
+          ? `cites ${ids.length} sources (at most ${MAX_CITED})`
+          : absent.length || !union
+            ? `${absent.map(labelOf).join(', ')} ${absent.length > 1 ? 'are' : 'is'} not in the input`
+            : notARun(cited)
+              ? `${notARun(cited)} (${label})`
+              : share < MIN_OVERLAP
+                ? `shares ${Math.round(share * 100)}% of its terms with ${label} (needs ${MIN_OVERLAP * 100}%)`
+                : missingNumbers(text, union.text).length
+                  ? `states ${missingNumbers(text, union.text).join(', ')}, which ${label} does not`
+                  : wrongPeople(text, union, people).length
+                    ? `names ${wrongPeople(text, union, people).join(', ')}, who neither wrote ${label} nor appears in it`
+                    : null;
+    const cites = {
+      commentId: ids[0] ?? '',
+      ...(ids.length > 1 && { commentIds: ids }),
+    };
+    if (why) dropped.push({ text, ...cites, why });
+    else kept.push({ text, ...cites });
   }
   const citations = (v.decisions ?? []).length;
   if (citations && !kept.length)
