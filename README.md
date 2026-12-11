@@ -382,7 +382,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 345 tests.
+    (expected results committed before the run). 353 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -495,6 +495,7 @@ in the Rovo agent's answers.
 | `npm run typecheck:ui`                       | Type-check the Understudy page                                                                                          |
 | `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                   |
 | `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                  |
+| `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                    |
 | `npm run lint`                               | ESLint                                                                                                                  |
 | `npm run format`                             | Prettier (write)                                                                                                        |
 | `npm test`                                   | vitest                                                                                                                  |

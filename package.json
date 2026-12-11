@@ -16,6 +16,7 @@
     "test": "vitest run --passWithNoTests",
     "test:coverage": "vitest run --coverage",
     "eval": "tsx eval/run.ts",
+    "validation": "tsx eval/validation.ts",
     "deploy": "forge deploy",
     "tunnel": "forge tunnel",
     "seed": "tsx seed/seed.ts",

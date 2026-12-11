@@ -9,3 +9,4 @@ seed/ground-truth.json
 tests/fixtures/*.json
 src/spike/northwind-expected.ts
 docs/evaluation.md
+docs/validation.md

@@ -134,6 +134,33 @@ export function checkHarbor(
   return checks;
 }
 
+/** Northwind's ground truth (seed/ground-truth.json) in the shape the baselines score. */
+export function northwindBaselineTruth(t: {
+  teams: { key: string }[];
+  items: unknown[];
+  busFactors: { team: string; critical: { value: unknown } }[];
+}): BaselineTruth {
+  const items = t.items as {
+    id: string;
+    team: string;
+    live: boolean;
+    fragility: string;
+    understudy?: string | null;
+  }[];
+  return {
+    backups: items
+      .filter((i) => i.understudy)
+      .map((i) => ({ team: i.team, id: i.id, understudy: i.understudy as string })),
+    high: Object.fromEntries(
+      t.teams.map((x) => [
+        x.key,
+        items.filter((i) => i.team === x.key && i.live && i.fragility === 'high').map((i) => i.id),
+      ]),
+    ),
+    r6: Object.fromEntries(t.busFactors.map((b) => [b.team, b.critical.value as number | null])),
+  };
+}
+
 export function baselines(
   org: string,
   teams: Teams,

@@ -46,6 +46,13 @@ export interface EngineSettings {
   classicWeights: { base: number; goalLinked: number; dueSoon: number };
   /** R3: open assigned items at or above this exclude a person as an understudy (Step 3). */
   overloadCap: number;
+  /**
+   * PICK's closeness (D10). `ppr`: Personalized PageRank from the unit with this restart
+   * probability. `coactivity`: only the number of other units a candidate shares with the
+   * covered knowers (no walk, no links). The app always uses ppr; coactivity exists for the
+   * ablation study (docs/engineering-report.md).
+   */
+  pick: { restart: number; proximity: 'ppr' | 'coactivity' };
 }
 
 export const DEFAULT_SETTINGS: EngineSettings = {
@@ -71,6 +78,7 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   fragilityLabels: { high: 0.25, medium: 0.06 },
   classicWeights: { base: 1, goalLinked: 1, dueSoon: 1 },
   overloadCap: 15,
+  pick: { restart: 0.15, proximity: 'ppr' },
 };
 
 /** Stored settings are partial; anything missing or invalid falls back to the default. */

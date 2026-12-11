@@ -149,16 +149,20 @@ export function buildGraph(s: Snapshot, scope: Scope, settings: EngineSettings):
 }
 
 /** Personalized PageRank from `seed`; dangling mass returns to the seed. */
-export function personalizedPageRank(g: Graph, seed: string): Map<string, number> {
+export function personalizedPageRank(
+  g: Graph,
+  seed: string,
+  restart: number = PICK.restart,
+): Map<string, number> {
   const nodes = [...new Set([seed, ...g.keys()])].sort();
   const out = new Map<string, number>(
     [...g].map(([n, m]) => [n, [...m.values()].reduce((a, b) => a + b, 0)]),
   );
   let r = new Map<string, number>([[seed, 1]]);
   for (let it = 0; it < PICK.iterations; it++) {
-    const next = new Map<string, number>([[seed, PICK.restart]]);
+    const next = new Map<string, number>([[seed, restart]]);
     for (const n of nodes) {
-      const mass = (r.get(n) ?? 0) * (1 - PICK.restart);
+      const mass = (r.get(n) ?? 0) * (1 - restart);
       if (!mass) continue;
       const nbrs = g.get(n);
       const total = out.get(n) ?? 0;
@@ -172,6 +176,21 @@ export function personalizedPageRank(g: Graph, seed: string): Map<string, number
     r = next;
   }
   return r;
+}
+
+/**
+ * The ablation's closeness (settings.pick.proximity 'coactivity'): for each person, how many
+ * other units they share a knowledge edge on with a covered knower. Keyed like the PPR map.
+ */
+function coactivity(scope: Scope, unitId: string, covered: readonly string[]): Map<string, number> {
+  const unitsOf = new Map<string, Set<string>>();
+  for (const e of scope.edges)
+    if (KNOWLEDGE.has(e.type) && e.unitId !== unitId)
+      unitsOf.set(e.personId, (unitsOf.get(e.personId) ?? new Set()).add(e.unitId));
+  const coveredUnits = new Set(covered.flatMap((k) => [...(unitsOf.get(k) ?? [])]));
+  return new Map(
+    [...unitsOf].map(([p, us]) => [P(p), [...us].filter((u) => coveredUnits.has(u)).length]),
+  );
 }
 
 /** R2: people with a created, assigned, edited or owner edge on live work, in any team. */
@@ -214,8 +233,14 @@ function pickContext(
   const consentOf = new Map(
     (opts.consents ?? []).filter((c) => c.unitId === unitId).map((c) => [c.personId, c]),
   );
-  const graph = buildGraph(snapshot, scope, settings);
-  const ppr = personalizedPageRank(graph, I(unitId));
+  const ppr =
+    settings.pick.proximity === 'coactivity'
+      ? coactivity(scope, unitId, covered)
+      : personalizedPageRank(
+          buildGraph(snapshot, scope, settings),
+          I(unitId),
+          settings.pick.restart,
+        );
   const pool = [...scope.pool.values()].filter(
     (p) => !covered.includes(p.id) && doers.has(p.id) && !broadcasters.has(p.id),
   );
