@@ -10,3 +10,4 @@ tests/fixtures/*.json
 src/spike/northwind-expected.ts
 docs/evaluation.md
 docs/validation.md
+docs/orbit-offline.md

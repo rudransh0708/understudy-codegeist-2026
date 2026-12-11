@@ -7,14 +7,27 @@ import { parseOffset, spaceOf, type Comment, type Spec } from './spec';
 
 const AT = { created: -3, assigned: -3, edited: -2, commented: -1 } as const;
 
-export const ids = {
+/**
+ * Fixture ids for a spec. People keep the `nw:person:` prefix in every spec: Orbit's team is the
+ * same 6 accounts, so its fixture merges with Northwind's into one site (mergeFixtures).
+ */
+export const idsFor = (prefix: string) => ({
   person: (k: string) => `nw:person:${k}`,
-  team: (k: string) => `nw:team:${k}`,
-  space: (k: string) => `nw:space:${k}`,
-  item: (k: string) => `nw:item:${k}`,
-};
+  team: (k: string) => `${prefix}:team:${k}`,
+  space: (k: string) => `${prefix}:space:${k}`,
+  item: (k: string) => `${prefix}:item:${k}`,
+});
+export const ids = idsFor('nw');
 
-export function buildFixture(spec: Spec): GraphSnapshot {
+export function buildFixture(spec: Spec, prefix = 'nw'): GraphSnapshot {
+  const ids = idsFor(prefix);
+  // A Confluence space may share its key with a Jira project (Orbit: ORB and ORB).
+  const jiraKeys = new Set(spec.spaces.jira.map((s) => s.key));
+  const wikiId = (k: string) => ids.space(jiraKeys.has(k) ? `${k}-wiki` : k);
+  const spaceIdsOf = (k: string) => [
+    ...(jiraKeys.has(k) ? [ids.space(k)] : []),
+    ...(spec.spaces.confluence.some((s) => s.key === k) ? [wikiId(k)] : []),
+  ];
   const items: GraphItem[] = [];
   const edges: GraphEdge[] = [];
   const comments: GraphSnapshot['comments'] = [];
@@ -29,7 +42,7 @@ export function buildFixture(spec: Spec): GraphSnapshot {
     list.forEach((c, n) => {
       edge('commented', c.author, item);
       comments.push({
-        id: `nw:comment:${item}:${n + 1}`,
+        id: `${prefix}:comment:${item}:${n + 1}`,
         itemId: ids.item(item),
         authorId: ids.person(c.author),
         text: c.text,
@@ -72,7 +85,7 @@ export function buildFixture(spec: Spec): GraphSnapshot {
       id: ids.item(p.id),
       kind: 'page',
       title: p.title,
-      spaceId: ids.space(wiki),
+      spaceId: wikiId(wiki),
       parentId: null,
       status: 'in_progress',
       dueOffsetDays: null,
@@ -106,7 +119,7 @@ export function buildFixture(spec: Spec): GraphSnapshot {
       id: ids.team(t.key),
       name: t.name,
       memberIds: spec.people.filter((p) => p.team === t.key).map((p) => ids.person(p.key)),
-      spaceIds: t.spaces.map(ids.space),
+      spaceIds: t.spaces.flatMap(spaceIdsOf),
     })),
     spaces: [
       ...spec.spaces.jira.map((s) => ({
@@ -116,7 +129,7 @@ export function buildFixture(spec: Spec): GraphSnapshot {
         product: 'jira' as const,
       })),
       ...spec.spaces.confluence.map((s) => ({
-        id: ids.space(s.key),
+        id: wikiId(s.key),
         key: s.key,
         name: s.name,
         product: 'confluence' as const,
@@ -147,12 +160,33 @@ export function buildFixture(spec: Spec): GraphSnapshot {
     ],
     comments,
     decisions: spec.decisions.map((d) => ({
-      id: `nw:decision:${d.id}`,
+      id: `${prefix}:decision:${d.id}`,
       itemId: ids.item(d.item),
       sourceId: ids.item(d.page ?? d.workItem ?? d.item),
       authorId: ids.person(d.author),
       what: d.what,
       why: d.why,
     })),
+  };
+}
+
+/** Two fixtures as one site: people merged by id (team memberships combined), the rest joined. */
+export function mergeFixtures(a: GraphSnapshot, b: GraphSnapshot): GraphSnapshot {
+  const people = new Map(a.people.map((p) => [p.id, { ...p, teamIds: [...p.teamIds] }]));
+  for (const p of b.people) {
+    const had = people.get(p.id);
+    if (had) had.teamIds = [...new Set([...had.teamIds, ...p.teamIds])];
+    else people.set(p.id, { ...p, teamIds: [...p.teamIds] });
+  }
+  return {
+    ...a,
+    people: [...people.values()],
+    teams: [...a.teams, ...b.teams],
+    spaces: [...a.spaces, ...b.spaces],
+    items: [...a.items, ...b.items],
+    edges: [...a.edges, ...b.edges],
+    links: [...a.links, ...b.links],
+    comments: [...a.comments, ...b.comments],
+    decisions: [...a.decisions, ...b.decisions],
   };
 }
