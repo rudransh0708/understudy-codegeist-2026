@@ -36,6 +36,10 @@ Jira Cloud"** app. Without it, goals can't be linked to work items, and Understu
 as not goal-linked (importance then comes from due dates, priority, scope and blocking). Install it
 from the Atlassian Marketplace to use goals.
 
+**Projects created after you install:** Jira adds the Understudy tab only to projects that
+existed at install time. In a newer project, open the project's sidebar, choose **+** →
+**Apps** → **Understudy** → **Add to navigation** (seen 11 Dec on a fresh site).
+
 **Why two options?** Understudy reads your team's real work history through the Teamwork Graph.
 A brand-new site has almost none, so Option 1 shows what it does for a real team, and Option 2
 shows it works on any site.
@@ -506,7 +510,9 @@ installation):
 forge install --site <your-site>.atlassian.net --product confluence -e development
 ```
 
-The app adds a Jira project page, **Understudy** (in a space's sidebar under Apps). It shows the
+The app adds a Jira project page, **Understudy** (in a space's sidebar under Apps; for a project
+created after the install, add it with **+** → **Apps** → **Understudy** → **Add to
+navigation**). It shows the
 Northwind sample team until you press **Scan**. The scan then reads that space's team as you,
 in batches with a progress bar, and caches the result for you alone. **Rescan changes**
 refetches only what changed.
