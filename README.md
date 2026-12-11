@@ -148,8 +148,16 @@ F = I · min(1, max(0, 2 − K))
 so an important item that one person knows scores near `I`, and one that two or more people
 know scores 0. Epics (with their children), pages and work items without an epic are each ranked. Every row says why in plain words. The page also shows the **critical bus factor**
 (R6: the fewest absences that stall critical work, naming the people and the items) next to the
-classic **truck factor** (R7). The exact definitions and the eval are in
-[docs/evaluation.md](docs/evaluation.md) and [decision D9](docs/decisions.md).
+classic **truck factor** (R7). The definitions, word for word as the app and Rovo give them
+([D18](docs/decisions.md)):
+
+> One absence stalls work: the smallest number of team members who, out at the same time, would leave at least one critical item (live work linked to a goal, or due within 14 days or overdue) with nobody else who knows it.
+>
+> Classic truck factor (Avelino et al. 2016): how many team members must leave, the most knowledgeable first, before more than half of the team's live work, weighted so goal-linked and due-soon items count more, has nobody who knows it.
+>
+> They can differ because the classic truck factor counts all of the team’s work at once, while one absence looks only at critical work: one person who alone knows one critical item makes it 1, even when the team as a whole survives several people leaving.
+
+The eval is in [docs/evaluation.md](docs/evaluation.md).
 
 ### How PICK works
 
@@ -382,7 +390,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 353 tests.
+    (expected results committed before the run). 358 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans

@@ -727,3 +727,19 @@ on its answer ([user privacy guide](https://developer.atlassian.com/cloud/jira/p
 correctness over continuity.
 
 **Test.** `tests/personal-data.test.ts` (cycle, rename, SQL statements on mocked storage).
+
+## D18 — One definition each for R6 and R7 (Step 5, 11 Dec)
+
+**Decision.** The two bus factors have one definition each, kept in `src/engine/wording.ts`
+and repeated word for word in the README, the page's hover text, Rovo's `simulate_absence`
+answer (`resilience.oneAbsenceMeans`, `classicMeans`) and the video script.
+`tests/definitions.test.ts` fails if any copy drifts.
+
+> One absence stalls work: the smallest number of team members who, out at the same time, would leave at least one critical item (live work linked to a goal, or due within 14 days or overdue) with nobody else who knows it.
+>
+> Classic truck factor (Avelino et al. 2016): how many team members must leave, the most knowledgeable first, before more than half of the team's live work, weighted so goal-linked and due-soon items count more, has nobody who knows it.
+>
+> They can differ because the classic truck factor counts all of the team’s work at once, while one absence looks only at critical work: one person who alone knows one critical item makes it 1, even when the team as a whole survives several people leaving.
+
+**Why.** Judges meet the two numbers side by side; different wordings on different surfaces read
+as different metrics. The algorithms are unchanged (D9; `src/engine/busfactor.ts`).

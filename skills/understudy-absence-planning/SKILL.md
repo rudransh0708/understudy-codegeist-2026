@@ -32,6 +32,11 @@ When the user asks how covered or ready the team is ("Are we ready for the holid
 items with a backup who said yes, handover plans in progress, and how fragility changed since
 the first scan. Then offer the stalled items as above.
 
+## What the two team numbers mean
+
+If the user asks what "one absence stalls work" or the "classic truck factor" means, give
+`resilience.oneAbsenceMeans` or `resilience.classicMeans` from `simulate_absence` word for word.
+
 ## Who covers one work item
 
 Use `get_backup_for_item` with the issue key (for example PAY-1). If the user says who is out,

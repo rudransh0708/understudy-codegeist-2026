@@ -18,7 +18,12 @@ import type { Defs, Progress, Results } from '../../../src/app/contract';
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
 import { restUseLine, scanCost, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
-import { classicLine } from '../../../src/engine/wording';
+import {
+  CLASSIC_DEFINITION,
+  classicLine,
+  ONE_ABSENCE_DEFINITION,
+  WHY_THEY_DIFFER,
+} from '../../../src/engine/wording';
 import { ErrorNote } from './ErrorNote';
 import { ItemPanel } from './Understudies';
 
@@ -53,7 +58,7 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
       <Inline space="space.200" shouldWrap>
         <Box xcss={panel}>
           <Stack space="space.100">
-            <Tooltip content="Critical bus factor (R6): the fewest people whose absence leaves goal-linked or soon-due work with nobody who knows it.">
+            <Tooltip content={ONE_ABSENCE_DEFINITION}>
               <Text weight="bold">One absence stalls work: {critical.value ?? 'no'}</Text>
             </Tooltip>
             <Text>{critical.sentence}</Text>
@@ -61,7 +66,7 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
         </Box>
         <Box xcss={panel}>
           <Stack space="space.100">
-            <Tooltip content="Classic truck factor (R7, Avelino et al. 2016): how many people can leave before more than half of the weighted work has nobody who knows it.">
+            <Tooltip content={`${CLASSIC_DEFINITION} ${WHY_THEY_DIFFER}`}>
               <Text weight="bold">{classicLine(classic.value)}</Text>
             </Tooltip>
             <Text color="color.text.subtle">

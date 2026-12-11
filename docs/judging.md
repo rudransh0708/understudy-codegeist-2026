@@ -33,6 +33,14 @@ video is cut (Part E).
 | 3:30–3:50 | Works on any site: fresh site → sample → own scan, honest notes                           | S8                                         | Tech, Design       |
 | 3:50–4:00 | Close: score work, never people; AI drafts, humans approve                                | —                                          | Presentation       |
 
+**Narration for 0:45–1:05**, word for word ([D18](decisions.md)):
+
+> One absence stalls work: the smallest number of team members who, out at the same time, would leave at least one critical item (live work linked to a goal, or due within 14 days or overdue) with nobody else who knows it.
+>
+> Classic truck factor (Avelino et al. 2016): how many team members must leave, the most knowledgeable first, before more than half of the team's live work, weighted so goal-linked and due-soon items count more, has nobody who knows it.
+>
+> They can differ because the classic truck factor counts all of the team’s work at once, while one absence looks only at critical work: one person who alone knows one critical item makes it 1, even when the team as a whole survives several people leaving.
+
 | #   | Screenshot                                             |
 | --- | ------------------------------------------------------ |
 | S1  | Fragile work: coverage line, ranked items, Why column  |
@@ -60,7 +68,7 @@ hardcoded demo path."
 | Real scan time, measured (seconds, graph/REST requests on screen)                                                                      | P1; replaces the 300 ms/call simulation in judge site e                                   | —          | —    | 🟡     |
 | Survives Atlassian outages: 429s and wrapped 429s wait and resume; secondary inputs never degrade a scan; request ids kept for support | D1, D3, D14; `tests/scan-job.test.ts`; [atlassian-report-twg.md](atlassian-report-twg.md) | —          | —    | ✅     |
 | Decisions written down and followed                                                                                                    | [decisions.md](decisions.md) D1–D15                                                       | —          | —    | ✅     |
-| Tests                                                                                                                                  | 353 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
+| Tests                                                                                                                                  | 358 tests; engine lines 98.5%, branches 88.2% ([quality-bar.md](quality-bar.md))          | —          | —    | ✅     |
 | Live parity and live runs                                                                                                              | [parity.md](parity.md), [step3-live.md](step3-live.md), [step4-live.md](step4-live.md)    | —          | —    | ✅     |
 
 ## Design

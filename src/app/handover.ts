@@ -36,7 +36,7 @@ import type { ScanStore, StoredReport } from '../scan/job';
 import { scanHealth } from '../scan/health';
 import { loadSnapshot, projectScan, type ProjectScan } from './project-scan';
 import { sampleBrief } from './sample-brief';
-import { classicLine } from '../engine/wording';
+import { CLASSIC_DEFINITION, classicLine, ONE_ABSENCE_DEFINITION } from '../engine/wording';
 import { SAMPLE_STORY } from './sample';
 import type { KeyValue } from './service';
 import {
@@ -195,7 +195,15 @@ export interface PickView {
 export interface AbsenceView extends AbsenceResult {
   sample: boolean;
   /** The team's two bus factors in the page's words (null on small teams, as on the page). */
-  resilience: { oneAbsence: string; classic: string; contrast: string | null } | null;
+  resilience: {
+    oneAbsence: string;
+    /** The R6 definition, word for word (D18). */
+    oneAbsenceMeans: string;
+    classic: string;
+    /** The R7 definition, word for word (D18). */
+    classicMeans: string;
+    contrast: string | null;
+  } | null;
   scan: PickView['scan'];
   /** The team coverage line (D15), as on the page. */
   coverage: Coverage;
@@ -383,7 +391,9 @@ export class HandoverService {
         ? null
         : {
             oneAbsence: r.report.critical.sentence,
+            oneAbsenceMeans: ONE_ABSENCE_DEFINITION,
             classic: classicLine(r.report.classic.value),
+            classicMeans: CLASSIC_DEFINITION,
             contrast: r.report.contrast,
           },
       scan: HandoverService.scanInfo(r),

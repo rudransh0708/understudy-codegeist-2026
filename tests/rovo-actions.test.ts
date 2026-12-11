@@ -12,6 +12,7 @@ import {
   sourceOf,
 } from '../src/actions/inputs';
 import { analyzeTeam, classicLine } from '../src/engine/analyze';
+import { CLASSIC_DEFINITION, ONE_ABSENCE_DEFINITION } from '../src/engine/wording';
 import { simulateAbsence } from '../src/engine/absence';
 import { coverage } from '../src/engine/coverage';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
@@ -69,7 +70,9 @@ describe('Rovo action inputs', () => {
     );
     const resilience = {
       oneAbsence: report.critical.sentence,
+      oneAbsenceMeans: ONE_ABSENCE_DEFINITION,
       classic: classicLine(report.classic.value),
+      classicMeans: CLASSIC_DEFINITION,
       contrast: report.contrast,
     };
     const cov = coverage({
