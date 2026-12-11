@@ -41,6 +41,11 @@ import { loadState, saveState } from './lib/state';
 import { offsetToDate } from '../src/engine/graph';
 
 const dryRun = process.argv.includes('--dry-run');
+// --max-seconds N: pause cleanly before the next write once N seconds have passed (a run stays
+// short; rerun the same command to continue). Never between a page and its label.
+const maxIdx = process.argv.indexOf('--max-seconds');
+const deadline = maxIdx >= 0 ? Date.now() + Number(process.argv[maxIdx + 1]) * 1000 : Infinity;
+class Paused extends Error {}
 const spec = loadSpec();
 const profile = profileOf();
 const env = loadEnv(spec, profile.envPath);
@@ -55,6 +60,7 @@ async function act<T>(
   what: string,
   fn: () => Promise<T | undefined>,
 ): Promise<T | undefined> {
+  if (!dryRun && kind !== 'label page' && Date.now() > deadline) throw new Paused();
   actions.push({ kind, what });
   if (!dryRun) console.log(`  ${kind.padEnd(16)} ${what}`);
   const out = await fn();
@@ -488,6 +494,18 @@ async function main() {
       return sid ? [[sid, i] as const] : [];
     }),
   );
+  // Search can lag a fresh create: an issue in the state file but not yet found is read by key,
+  // so a paused run never creates it twice.
+  for (const [sid, ref] of Object.entries(state.issues)) {
+    if (existing.has(sid)) continue;
+    const fields =
+      'summary,labels,project,issuetype,creator,reporter,assignee,status,duedate,parent,issuelinks';
+    // GET /rest/api/3/issue/{key}
+    existing.set(
+      sid,
+      await reader.get<SeededIssue>(`/rest/api/3/issue/${ref.key}?fields=${fields}`),
+    );
+  }
   console.log(
     `\nAlready seeded: ${existing.size} Jira work items. Seed date (due-date reference): ${state.referenceDate}`,
   );
@@ -519,6 +537,12 @@ async function main() {
 }
 
 main().catch((err: unknown) => {
+  if (err instanceof Paused) {
+    saveState(state, profile.statePath);
+    console.log(`\nPaused after ${actions.length} writes: run the same command again to continue.`);
+    process.exitCode = 3;
+    return;
+  }
   console.error(`\nSeed stopped: ${err instanceof Error ? err.message : String(err)}`);
   if (!dryRun) saveState(state, profile.statePath);
   process.exitCode = 1;

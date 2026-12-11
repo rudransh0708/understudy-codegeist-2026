@@ -50,7 +50,7 @@ async function main() {
   const issues = await seededIssues(reader, spec, ['comment', 'issuelinks']);
   const bySpec = new Map<string, typeof issues>();
   for (const i of issues) {
-    const sid = specIdOf(i.fields.labels, spec) ?? '(no nw- label)';
+    const sid = specIdOf(i.fields.labels, spec) ?? `(no ${spec.idLabelPrefix} label)`;
     bySpec.set(sid, [...(bySpec.get(sid) ?? []), i]);
   }
   const work = [
@@ -100,7 +100,8 @@ async function main() {
     'assignee',
     work.map((w) => {
       const a = who(one(w.id)?.fields.assignee?.accountId);
-      return [w.id, (a ?? null) === w.assignee, `${a} ≠ ${w.assignee}`];
+      // Unassigned is null in the spec and 'none' from who().
+      return [w.id, (a === 'none' ? null : a) === w.assignee, `${a} ≠ ${w.assignee ?? 'none'}`];
     }),
   );
   tally(
@@ -150,76 +151,85 @@ async function main() {
       return [w.id, sortJoin(got) === sortJoin(want), `[${sortJoin(got)}] ≠ [${sortJoin(want)}]`];
     }),
   );
-  const rw2 = (one('rw-2')?.fields.comment?.comments ?? []).map((c) => plainText(c.body));
-  tally('decision comment', [['rw-2', rw2.some((t) => t.startsWith('We decided'))]]);
+  // Northwind's one decision recorded as a Jira comment (other specs record theirs elsewhere).
+  if (work.some((w) => w.id === 'rw-2')) {
+    const rw2 = (one('rw-2')?.fields.comment?.comments ?? []).map((c) => plainText(c.body));
+    tally('decision comment', [['rw-2', rw2.some((t) => t.startsWith('We decided'))]]);
+  }
 
   // ------------------------------------------------------------- Confluence
-  const space = await confluenceSpace(reader, spec.spaces.confluence[0]?.key ?? 'NWP');
-  const pages = await seededPages(reader, spec, space);
-  const pageBy = new Map<string, typeof pages>();
-  for (const p of pages) {
-    const sid = specIdOf(p.labels, spec) ?? '(no nw- label)';
-    pageBy.set(sid, [...(pageBy.get(sid) ?? []), p]);
-  }
-  rows.push({
-    check: `pages in ${space.key}`,
-    expected: String(spec.pages.length),
-    actual: String(pages.length),
-    ok: pages.length === spec.pages.length,
-    failures: [],
-  });
-  tally(
-    'page present once',
-    spec.pages.map((p) => [
-      p.id,
-      pageBy.get(p.id)?.length === 1,
-      `found ${pageBy.get(p.id)?.length ?? 0}`,
-    ]),
-  );
-  const page = (id: string) => pageBy.get(id)?.[0];
-  tally(
-    'page creator',
-    spec.pages.map((p) => [
-      p.id,
-      who(page(p.id)?.authorId) === p.creator,
-      who(page(p.id)?.authorId),
-    ]),
-  );
-  const editorResults: [string, boolean, string][] = [];
-  const commentResults: [string, boolean, string][] = [];
-  const decisionResults: [string, boolean, string][] = [];
-  for (const p of spec.pages) {
-    const pg = page(p.id);
-    if (!pg) {
-      editorResults.push([p.id, false, 'page missing']);
-      commentResults.push([p.id, false, 'page missing']);
-      continue;
+  // A spec with no Confluence space (the replay) has nothing to check here.
+  const confluenceKey = spec.spaces.confluence[0]?.key;
+  if (confluenceKey) {
+    const space = await confluenceSpace(reader, confluenceKey);
+    const pages = await seededPages(reader, spec, space);
+    const pageBy = new Map<string, typeof pages>();
+    for (const p of pages) {
+      const sid = specIdOf(p.labels, spec) ?? `(no ${spec.idLabelPrefix} label)`;
+      pageBy.set(sid, [...(pageBy.get(sid) ?? []), p]);
     }
-    const authors = new Set((await pageVersionAuthors(reader, pg.id)).map(who));
-    const missing = p.editors.filter((e) => !authors.has(e));
-    editorResults.push([p.id, missing.length === 0, `no version by ${missing.join(', ')}`]);
-    const got = (await footerComments(reader, pg.id)).map((c) => who(c.version.authorId));
-    const want = (p.comments ?? []).map((c) => c.author);
-    commentResults.push([
-      p.id,
-      sortJoin(got) === sortJoin(want),
-      `[${sortJoin(got)}] ≠ [${sortJoin(want)}]`,
-    ]);
-    if (p.decision) {
-      // GET /wiki/api/v2/pages/{id}?body-format=atlas_doc_format
-      const body = await reader.get<{ body: { atlas_doc_format: { value: string } } }>(
-        `/wiki/api/v2/pages/${pg.id}?body-format=atlas_doc_format`,
-      );
-      const ok = body.body.atlas_doc_format.value.includes(`"localId":"nw-${p.decision}"`);
-      decisionResults.push([p.id, ok, 'decision item missing']);
+    rows.push({
+      check: `pages in ${space.key}`,
+      expected: String(spec.pages.length),
+      actual: String(pages.length),
+      ok: pages.length === spec.pages.length,
+      failures: [],
+    });
+    tally(
+      'page present once',
+      spec.pages.map((p) => [
+        p.id,
+        pageBy.get(p.id)?.length === 1,
+        `found ${pageBy.get(p.id)?.length ?? 0}`,
+      ]),
+    );
+    const page = (id: string) => pageBy.get(id)?.[0];
+    tally(
+      'page creator',
+      spec.pages.map((p) => [
+        p.id,
+        who(page(p.id)?.authorId) === p.creator,
+        who(page(p.id)?.authorId),
+      ]),
+    );
+    const editorResults: [string, boolean, string][] = [];
+    const commentResults: [string, boolean, string][] = [];
+    const decisionResults: [string, boolean, string][] = [];
+    for (const p of spec.pages) {
+      const pg = page(p.id);
+      if (!pg) {
+        editorResults.push([p.id, false, 'page missing']);
+        commentResults.push([p.id, false, 'page missing']);
+        continue;
+      }
+      const authors = new Set((await pageVersionAuthors(reader, pg.id)).map(who));
+      const missing = p.editors.filter((e) => !authors.has(e));
+      editorResults.push([p.id, missing.length === 0, `no version by ${missing.join(', ')}`]);
+      const got = (await footerComments(reader, pg.id)).map((c) => who(c.version.authorId));
+      const want = (p.comments ?? []).map((c) => c.author);
+      commentResults.push([
+        p.id,
+        sortJoin(got) === sortJoin(want),
+        `[${sortJoin(got)}] ≠ [${sortJoin(want)}]`,
+      ]);
+      if (p.decision) {
+        // GET /wiki/api/v2/pages/{id}?body-format=atlas_doc_format
+        const body = await reader.get<{ body: { atlas_doc_format: { value: string } } }>(
+          `/wiki/api/v2/pages/${pg.id}?body-format=atlas_doc_format`,
+        );
+        const ok = body.body.atlas_doc_format.value.includes(
+          `"localId":"${spec.idLabelPrefix}${p.decision}"`,
+        );
+        decisionResults.push([p.id, ok, 'decision item missing']);
+      }
     }
+    tally('page editors', editorResults);
+    tally('page comment authors', commentResults);
+    tally('page decision items', decisionResults);
   }
-  tally('page editors', editorResults);
-  tally('page comment authors', commentResults);
-  tally('page decision items', decisionResults);
 
   // ------------------------------------------------------------- report
-  console.log(`Northwind verify → ${env.site}\n`);
+  console.log(`Seed verify (${spec.idLabelPrefix}) → ${env.site}\n`);
   console.log(`  ${'check'.padEnd(24)} ${'expected'.padStart(8)} ${'actual'.padStart(7)}  result`);
   for (const r of rows) {
     console.log(

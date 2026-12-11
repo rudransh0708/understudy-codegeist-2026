@@ -510,29 +510,29 @@ in the Rovo agent's answers.
 
 ## Development
 
-| Script                                       | What it does                                                                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                              | Type-check `src/` (what Forge bundles at deploy)                                                                        |
-| `npm run typecheck`                          | Type-check `src/` and `tests/`                                                                                          |
-| `npm run build:ui`                           | Build the Understudy page into `static/ui/build` (run before every deploy)                                              |
-| `npm run typecheck:ui`                       | Type-check the Understudy page                                                                                          |
-| `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                   |
-| `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                  |
-| `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                    |
-| `npm run engine:hash`                        | One sha256 over `src/engine` (recorded at the `engine-v1` freeze in `docs/fresh-site.md`)                               |
-| `npm run orbit [-- --check]`                 | The frozen engine on Orbit offline vs its committed truth; writes `docs/orbit-offline.md`                               |
-| `npm run lint`                               | ESLint                                                                                                                  |
-| `npm run format`                             | Prettier (write)                                                                                                        |
-| `npm test`                                   | vitest                                                                                                                  |
-| `npm run deploy` / `npm run tunnel`          | `forge deploy` / `forge tunnel`                                                                                         |
-| `npm run truth:build`                        | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`                                                          |
-| `npm run fixture:build`                      | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)                                                        |
-| `npm run seed [-- --dry-run]`                | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`)                                             |
-| `npm run seed:verify`                        | Read Northwind back and check it against the spec; exits 1 on failure                                                   |
-| `npm run seed -- --spec orbit`               | Same, for another spec (`seed/orbit.yaml`, the fresh-site Orbit team); every seed script takes `--spec` and `--profile` |
-| `npm run replay:build -- <repo> <from> <to>` | Rebuild `seed/replay.yaml` (Layer 3): a public repo's issue/PR structure, no text or usernames                          |
-| `npm run seed:refresh-dates`                 | Move seeded due dates so they are relative to today again                                                               |
-| `npm run reset -- --yes [--dry-run]`         | Delete only content labelled `understudy-seed` in the Northwind spaces                                                  |
+| Script                                       | What it does                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                              | Type-check `src/` (what Forge bundles at deploy)                                                                                                               |
+| `npm run typecheck`                          | Type-check `src/` and `tests/`                                                                                                                                 |
+| `npm run build:ui`                           | Build the Understudy page into `static/ui/build` (run before every deploy)                                                                                     |
+| `npm run typecheck:ui`                       | Type-check the Understudy page                                                                                                                                 |
+| `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                                                          |
+| `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                                                         |
+| `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                                                           |
+| `npm run engine:hash`                        | One sha256 over `src/engine` (recorded at the `engine-v1` freeze in `docs/fresh-site.md`)                                                                      |
+| `npm run orbit [-- --check]`                 | The frozen engine on Orbit offline vs its committed truth; writes `docs/orbit-offline.md`                                                                      |
+| `npm run lint`                               | ESLint                                                                                                                                                         |
+| `npm run format`                             | Prettier (write)                                                                                                                                               |
+| `npm test`                                   | vitest                                                                                                                                                         |
+| `npm run deploy` / `npm run tunnel`          | `forge deploy` / `forge tunnel`                                                                                                                                |
+| `npm run truth:build`                        | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`                                                                                                 |
+| `npm run fixture:build`                      | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)                                                                                               |
+| `npm run seed [-- --dry-run]`                | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`); `--profile`, `--spec`, and `--max-seconds N` to pause cleanly and resume on rerun |
+| `npm run seed:verify`                        | Read Northwind back and check it against the spec; exits 1 on failure                                                                                          |
+| `npm run seed -- --spec orbit`               | Same, for another spec (`seed/orbit.yaml`, the fresh-site Orbit team); every seed script takes `--spec` and `--profile`                                        |
+| `npm run replay:build -- <repo> <from> <to>` | Rebuild `seed/replay.yaml` (Layer 3): a public repo's issue/PR structure, no text or usernames                                                                 |
+| `npm run seed:refresh-dates`                 | Move seeded due dates so they are relative to today again                                                                                                      |
+| `npm run reset -- --yes [--dry-run]`         | Delete only content labelled `understudy-seed` in the Northwind spaces                                                                                         |
 
 CI runs lint, typecheck and tests on every push.
 
