@@ -78,10 +78,28 @@ export function scrubber(hidden: readonly HiddenThing[]): (s: string) => string 
   return (s) => [...titles, ...keys].reduce((acc, re) => acc.replace(re, HIDDEN_TEXT), s);
 }
 
+/**
+ * Plan steps as a viewer may see them: a hidden doc in a list of things to read is cut from
+ * the list; a step that is still about something hidden ("Read <page>") is dropped, never
+ * shown as "Read an item you can’t open", which only hints that it exists (11 Dec, ORB-2).
+ */
+export function scrubSteps(steps: readonly string[], scrub: (s: string) => string): string[] {
+  const inList = new RegExp(`(?:,\\s*| and )${HIDDEN_TEXT}`, 'g');
+  return steps
+    .map((step) => scrub(step).replace(inList, ''))
+    .filter((step) => !step.includes(HIDDEN_TEXT));
+}
+
+/** Fields holding plan steps: a whole step goes, rather than a placeholder in it. */
+const STEP_FIELDS = new Set(['plan', 'steps']);
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string');
+
 /** Every string in a JSON value, scrubbed (ids are left alone: they reveal no content). */
 export function scrubDeep<T>(value: T, scrub: (s: string) => string, skip = ID_FIELDS): T {
   const walk = (v: unknown, field?: string): unknown => {
     if (typeof v === 'string') return field && skip.has(field) ? v : scrub(v);
+    if (field && STEP_FIELDS.has(field) && isStrings(v)) return scrubSteps(v, scrub);
     if (Array.isArray(v)) return v.map((x) => walk(x, field));
     if (v && typeof v === 'object')
       return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));

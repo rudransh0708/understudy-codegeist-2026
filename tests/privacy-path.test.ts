@@ -5,6 +5,7 @@
 // out, B is told so in one sentence, never how much.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LEFT_OUT } from '../src/app/contract';
+import { HIDDEN_TEXT, scrubSteps } from '../src/app/visibility';
 import type { HandoverService, Plan } from '../src/app/handover';
 import { A, B, fake, leaks, PAY, setup, titleOf } from './helpers/visibility-site';
 import { fakeIds } from './helpers/fake-site';
@@ -97,6 +98,54 @@ describe('privacy, the whole path (D13)', () => {
     expect(leaks(cov)).toEqual([]);
     expect(cov.sentence).not.toMatch(/%/); // no "down X%": it would compare the whole team
     expect(cov.sentence).toMatch(/1 handover plan in progress/); // only the plan B can see
+  });
+
+  it('plan steps: a page B can’t open is no step and no placeholder (panel, brief, Jira task)', async () => {
+    const page = titleOf('nw:item:retry-backoff-design');
+    // As A, PAY-1's plans read the hidden page: the step B must not get, even as a placeholder.
+    const asA = await site.handover.issueItem(A, PAY, 'PAY-1');
+    expect(JSON.stringify(asA)).toContain(`Read '${page}'`);
+    const pay1 = await site.handover.issueItem(B, PAY, 'PAY-1');
+    if (pay1.status !== 'scanned') throw new Error('PAY-1 not scanned');
+    const candidates = pay1.view.pick?.candidates ?? [];
+    expect(candidates.length).toBeGreaterThan(0);
+    for (const c of candidates) {
+      expect(c.plan.length).toBeGreaterThan(0);
+      expect(c.plan.join('\n')).not.toMatch(/Read an item|can’t open/);
+    }
+    expect(JSON.stringify(pay1)).not.toContain(HIDDEN_TEXT);
+    expect(leaks(pay1)).toEqual([]);
+    expect(pay1.view.brief).toBeNull(); // drafted by nobody yet; B's own would read only B's input
+    // B creates the plan: the Jira task carries the same steps, no placeholder.
+    const backup = candidates.find((c) => c.status === 'eligible');
+    if (!backup) throw new Error('no eligible backup');
+    const made = await site.handover.createPlan(B, PAY, pay1.view.item.id, backup.id);
+    expect(made.status).toBe('created');
+    if (made.status === 'created') expect(made.plan.steps).toEqual(backup.plan);
+    const task = JSON.stringify(site.jira.created) + JSON.stringify(site.jira.comments);
+    expect(task).not.toContain(HIDDEN_TEXT);
+    expect(task).not.toContain(page);
+    expect(leaks(await site.handover.plans(B, PAY))).toEqual([]);
+  });
+
+  it('plan steps: a hidden doc in a list is cut from it; a step only about it is dropped', () => {
+    const scrub = (s: string) => s.replaceAll("'Partner push terms'", HIDDEN_TEXT);
+    expect(
+      scrubSteps(
+        [
+          "Orientation: read the brief for ORB-2 and 'Partner push terms'",
+          "Orientation: read the brief for ORB-2 and 'Partner push terms' and 'Push design'",
+          "Read 'Partner push terms'",
+          "Read Ali's comments on 'Partner push terms'",
+          'Take ORB-14 yourself, with Ali reviewing',
+        ],
+        scrub,
+      ),
+    ).toEqual([
+      'Orientation: read the brief for ORB-2',
+      "Orientation: read the brief for ORB-2 and 'Push design'",
+      'Take ORB-14 yourself, with Ali reviewing',
+    ]);
   });
 
   it('Rovo / MCP get_backup_for_item: no hidden titles, keys or counts; the one sentence', async () => {

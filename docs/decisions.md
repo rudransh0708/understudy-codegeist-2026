@@ -571,6 +571,11 @@ the newest scan, **filtered to what they can open**:
   page the viewer can open keeps its row even if the epic it documents is
   hidden. Hidden titles and keys are scrubbed from every string the viewer gets: reasons,
   team sentences, a person's linked work, the absence simulator, Rovo answers.
+- **Plan steps** about hidden work are dropped, not scrubbed (11 Dec, seen as Priya on ORB-2:
+  "Read an item you can't open" was useless and hinted that something hidden exists). A
+  hidden doc in a list of things to read is cut from the list; a step still about hidden work
+  goes. The same steps reach the panel, the plans list, Rovo and the Jira plan task
+  (`scrubSteps`).
 - **Visible** rows keep their numbers (F, K, people, R6/R7 are as computed). A row that leans
   on hidden work (a child, a linked item, a documenting page) says "based on work you can't
   open", with no number, title, key or text. The whole path is tested surface by surface in

@@ -56,6 +56,7 @@ export function setup(hidden = HIDDEN) {
   const briefs = new MemoryBriefs();
   const plans = new MemoryPlans();
   const visibility = visibilityFor(hidden);
+  const jira = new MemoryJira();
   const service = new Service({
     store,
     kv,
@@ -81,7 +82,7 @@ export function setup(hidden = HIDDEN) {
     description: async (key) => `Description of ${key}.`,
     page: async () => ({ title: '', adf: null }),
     pageComments: async () => [],
-    jira: new MemoryJira(),
+    jira,
     now: () => now,
     kv,
     visibility,
@@ -97,6 +98,7 @@ export function setup(hidden = HIDDEN) {
     handover,
     briefs,
     plans,
+    jira,
     visibility,
     scanAs,
     advance: (ms: number) => (now = new Date(now.getTime() + ms)),
