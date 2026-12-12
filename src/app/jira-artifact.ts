@@ -51,6 +51,8 @@ export interface JiraPort {
   /** The id of a comment on the item whose text contains the marker, if one exists. */
   findComment(issueKey: string, marker: string): Promise<string | null>;
   addComment(issueKey: string, body: unknown): Promise<string>;
+  /** Issues in the project carrying the `understudy` label, with all their labels (≤ 100). */
+  labelledInProject(projectId: string): Promise<Record<string, string[]>>;
 }
 
 export type ArtifactChoice =

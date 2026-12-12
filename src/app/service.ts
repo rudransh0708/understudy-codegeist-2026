@@ -1,5 +1,6 @@
 // What the resolver does, with storage and the graph source injected so it runs in tests.
 import type { Consent } from '../engine/pick';
+import type { OwnArtifacts } from '../scan/own-work';
 import { withDefaults } from '../engine/settings';
 import { scanHealth, withoutBefore } from '../scan/health';
 import type { GraphSource } from '../engine/ports';
@@ -31,6 +32,8 @@ export interface ServiceDeps {
   visibility?: VisibilityPort;
   /** Consent records for a project: pledges count toward K on the next scan (D10). */
   consents?: (projectId: string) => Promise<Consent[]>;
+  /** Understudy's own Jira writes in a project, label-verified: never knowledge (own-work.ts). */
+  ownArtifacts?: (projectId: string) => Promise<OwnArtifacts>;
 }
 
 const settingsKey = (projectId: string) => `settings:${projectId}`;
@@ -100,6 +103,10 @@ export class Service {
       newId: this.d.newId,
       consents: this.d.consents
         ? () => this.d.consents?.(projectId) ?? Promise.resolve([])
+        : undefined,
+      ownArtifacts: this.d.ownArtifacts
+        ? () =>
+            this.d.ownArtifacts?.(projectId) ?? Promise.resolve({ issueKeys: [], commentIds: [] })
         : undefined,
     };
   }

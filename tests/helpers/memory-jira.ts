@@ -51,6 +51,18 @@ export class MemoryJira implements JiraPort {
   }
   /** Issues outside `created` (from before the handover label) by key: open unless listed. */
   doneKeys = new Set<string>();
+  /** Labels typed by people on issues outside `created` (key → labels). */
+  typedLabels: Record<string, string[]> = {};
+  async labelledInProject() {
+    this.check();
+    const out: Record<string, string[]> = {};
+    for (const [k, l] of Object.entries(this.typedLabels)) if (l.includes('understudy')) out[k] = l;
+    for (const c of this.created) {
+      const labels = c.fields.labels as string[];
+      if (labels.includes('understudy')) out[c.key] = labels;
+    }
+    return out;
+  }
   async isOpen(key: string) {
     this.check();
     const c = this.created.find((x) => x.key === key);

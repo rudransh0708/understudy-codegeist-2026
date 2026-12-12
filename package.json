@@ -19,6 +19,7 @@
     "validation": "tsx eval/validation.ts",
     "engine:hash": "tsx eval/engine-hash.ts",
     "orbit": "tsx eval/orbit.ts",
+    "orbit:predict": "tsx eval/orbit-predict.ts",
     "deploy": "forge deploy",
     "tunnel": "forge tunnel",
     "seed": "tsx seed/seed.ts",

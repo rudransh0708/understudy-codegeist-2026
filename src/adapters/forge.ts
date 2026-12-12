@@ -195,6 +195,19 @@ export const forgeJira: JiraPort = {
     if (res.status !== 200 || !res.body) throw new Error(`Jira search: HTTP ${res.status}`);
     return (res.body.issues?.[0] as { key?: string } | undefined)?.key ?? null;
   },
+  async labelledInProject(projectId) {
+    // One search, not one per plan: a deleted key would make `key in (…)` fail as a whole.
+    const res = await forgeRest.searchJql({
+      jql: `project = ${Number(projectId)} AND labels = "understudy"`,
+      fields: ['labels'],
+      maxResults: 100,
+    });
+    if (res.status !== 200 || !res.body) throw new Error(`Jira search: HTTP ${res.status}`);
+    const issues = (res.body.issues ?? []) as { key?: string; fields?: { labels?: string[] } }[];
+    return Object.fromEntries(
+      issues.filter((i) => i.key).map((i) => [i.key as string, i.fields?.labels ?? []]),
+    );
+  },
   async isOpen(issueKey) {
     const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=status`);
     if (res.status === 404) return false;

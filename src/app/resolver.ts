@@ -2,6 +2,7 @@
 // viewer (D1); results are cached per viewer and project.
 // Resolver context (accountId, cloudId, extension.project): https://developer.atlassian.com/platform/forge/runtime-reference/forge-resolver/
 // Project page extension data: https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-project-page/
+import { ownArtifacts } from './own-artifacts';
 import { kvs } from '@forge/kvs';
 import { makeResolver } from '@forge/resolver';
 import { kvGoalCache } from '../adapters/twg/goal-cache';
@@ -44,6 +45,7 @@ function who(context: Ctx): { viewer: string; project: Project; cloudId: string 
 }
 
 const consents = new SqlConsentStore();
+const plans = new SqlPlanStore();
 const kv: KeyValue = { get: (k) => kvs.get(k), set: (k, v) => kvs.set(k, v as never) };
 
 const service = (cloudId: string) =>
@@ -55,6 +57,8 @@ const service = (cloudId: string) =>
     now: () => new Date(),
     newId: () => randomUUID(),
     consents: (projectId) => consents.forProject(projectId),
+    ownArtifacts: async (projectId) =>
+      ownArtifacts(await plans.forProject(projectId), forgeJira, projectId),
   });
 
 /** PICK, consent, DRAFT and the one write; shared with the Rovo actions. */
@@ -62,7 +66,7 @@ export const handover = () =>
   new HandoverService({
     scans: new ForgeScanStore(),
     consents,
-    plans: new SqlPlanStore(),
+    plans,
     briefs: new SqlBriefStore(),
     model: () => forgeBriefModel(),
     description: async (key) => (await issueBasics(key)).description,

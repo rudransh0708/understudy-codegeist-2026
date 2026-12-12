@@ -3,6 +3,7 @@
 //   1. The viewer's own scan, as it is: it ran as them, so everything in it is theirs to see.
 //   2. Otherwise the project's newest scan by anyone, filtered to what the viewer can open.
 //   3. Otherwise (nobody has scanned the project yet, or "View sample") the Northwind sample.
+import { withoutOwnWork } from '../scan/own-work';
 import { assembleSnapshot } from '../engine/snapshot';
 import type { TeamReport } from '../engine/analyze';
 import { withDefaults } from '../engine/settings';
@@ -47,10 +48,14 @@ export async function loadSnapshot(
     store.getRows(r.scanId),
   ]);
   if (!discovery) throw new Error('The scan’s data is missing: rescan, then try again');
-  return assembleSnapshot(discovery, [rowsToDetails(rows)], {
-    fetchedAt: r.report.meta.fetchedAt,
-    referenceDate: r.report.referenceDate,
-  });
+  // The same snapshot the scan scored: Understudy's own items left out (own-work.ts).
+  return withoutOwnWork(
+    assembleSnapshot(discovery, [rowsToDetails(rows)], {
+      fetchedAt: r.report.meta.fetchedAt,
+      referenceDate: r.report.referenceDate,
+    }),
+    r.ownWork,
+  );
 }
 
 export async function projectScan(

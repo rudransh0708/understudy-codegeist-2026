@@ -20,6 +20,7 @@ import {
 import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
+import { hasOwnWork, ownWorkIn, withoutOwnWork, type OwnArtifacts, type OwnWork } from './own-work';
 import {
   BudgetExhausted,
   RateLimited,
@@ -70,6 +71,8 @@ export interface StoredReport {
    * "fragility down X% since <date>". Carried forward by every good scan.
    */
   baseline?: LoadPoint;
+  /** Understudy's own handover items and comments, left out of this scan (own-work.ts). */
+  ownWork?: OwnWork;
 }
 
 export interface DegradedRun {
@@ -121,6 +124,8 @@ export interface JobDeps {
   budget?: Budget;
   /** Consent records for this project: pledges and training count toward K (D10). */
   consents?: () => Promise<Consent[]>;
+  /** Understudy's own Jira writes in this project, label-verified (own-work.ts). */
+  ownArtifacts?: () => Promise<OwnArtifacts>;
 }
 
 /** Failed request ids kept per scan: enough for a support ticket, small enough for KVS. */
@@ -329,10 +334,14 @@ async function finish(
     previous && !previous.sample && !scanHealth(previous.report.meta).degraded ? previous : null;
   const goalsNotRefreshed = await reuseGoals(store, rows, lastGood?.scanId ?? null);
   const details = { ...rowsToDetails(rows), log: state.log };
-  const snapshot = assembleSnapshot(discovery, [details], {
+  const assembled = assembleSnapshot(discovery, [details], {
     fetchedAt: state.startedAt,
     referenceDate: isoDay(now()),
   });
+  // Our own handover tasks and comments are never knowledge (own-work.ts, live 12 Dec).
+  const artifacts = await deps.ownArtifacts?.();
+  const ownWork = artifacts ? ownWorkIn(assembled, artifacts) : undefined;
+  const snapshot = withoutOwnWork(assembled, ownWork);
   if (goalsNotRefreshed) snapshot.meta.goalsNotRefreshed = goalsNotRefreshed;
   const consents = (await deps.consents?.()) ?? [];
   const withPledges = withConsent(snapshot, consents);
@@ -366,6 +375,7 @@ async function finish(
     reused: state.reused,
     sample: false,
     ...(!health.degraded && { baseline: baselineOf(lastGood, report) }),
+    ...(hasOwnWork(ownWork) && { ownWork }),
   });
   await store.setState(key, next);
   if (state.previousScanId && state.previousScanId !== state.scanId)
