@@ -793,6 +793,17 @@ lacks the hours); a non-adjacent comment on the same item, or one on another ite
 comment missing from the viewer's input fails; a number in neither comment still fails; more
 than 3 ids fails. The adversarial fixtures (D19) are unchanged and still 8 of 8 rejected.
 
+**Update, 12 Dec (live, ORB-2 redrafted).** Quiet hours passed citing 10078 + 10079. The ORB-13
+decision was dropped three times at 29% against 10074 + 10075: the model added "Omar Farouk
+proposed this and Ali Haddad agreed (ORB-13)", and names, "proposed" and the issue key counted
+as content words no comment could share (4 of 14). The bar stays at 30%; the measure changed:
+person names (everyone in the input), issue keys and attribution verbs (proposed, suggested,
+confirmed, said, replied, noted, approved…) are not content terms. That wording now scores 50%.
+A fabricated claim with the same attribution still fails, and the adversarial fixtures are still
+8 of 8 rejected, 0 of 4 faithful lost. Drops are shown once per brief, and never for a decision
+the brief keeps from another attempt (quiet hours had appeared both kept and dropped):
+`droppedOverall`.
+
 **Limits.** A run is by position, not by reply threading (Jira comments are flat), so two
 neighbouring comments about different things can be cited together; overlap and the number and
 people rules still have to pass on their joined text. Not yet re-run live: ORB-2's brief needs

@@ -244,22 +244,41 @@ const STOP = new Set(
   ).split(' '),
 );
 
-/** Lower-case content words: stop-words and short tokens removed, a trailing plural "s" cut. */
-export function contentTerms(text: string): Set<string> {
+/**
+ * Words that say who decided, not what (D20, live 12 Dec): "Omar proposed this and Ali agreed"
+ * added terms no source can share, and a true decision fell to 29%.
+ */
+const ATTRIBUTION = new Set(
+  (
+    'proposed propose proposes proposal suggested suggest suggests agree agrees confirmed ' +
+    'confirm confirms said say says replied reply noted mentioned approved accepted raised'
+  ).split(' '),
+);
+
+/**
+ * Lower-case content words: stop-words, attribution verbs, issue keys and short tokens removed,
+ * a trailing plural "s" cut. `names` (people's names, any case) are removed too.
+ */
+export function contentTerms(text: string, names: readonly string[] = []): Set<string> {
+  const person = new Set(names.flatMap((n) => n.toLowerCase().split(/[^a-z0-9]+/)));
   return new Set(
     text
+      .replace(/\b[A-Z][A-Z0-9]+-\d+\b/g, ' ')
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((w) => w.length > 2 && !STOP.has(w))
+      .filter((w) => w.length > 2 && !STOP.has(w) && !ATTRIBUTION.has(w) && !person.has(w))
       .map((w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)),
   );
 }
 
-/** Share of the decision's content terms that also appear in the cited comment. */
-export function overlap(decision: string, comment: string): number {
-  const d = contentTerms(decision);
+/**
+ * Share of the decision's content terms that also appear in the cited source. Who said it
+ * (names, attribution verbs) and where (issue keys) are not content: rule (d) checks people.
+ */
+export function overlap(decision: string, comment: string, people: readonly string[] = []): number {
+  const d = contentTerms(decision, people);
   if (!d.size) return 0;
-  const c = contentTerms(comment);
+  const c = contentTerms(comment, people);
   return [...d].filter((t) => c.has(t)).length / d.size;
 }
 
@@ -353,7 +372,7 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
       authors: [...new Set(cited.flatMap((c) => c.authors))],
     };
     const label = ids.length ? ids.map(labelOf).join(' + ') : 'comment (none)';
-    const share = union ? overlap(text, union.text) : 0;
+    const share = union ? overlap(text, union.text, people) : 0;
     const why = !text
       ? 'empty decision text'
       : !ids.length
@@ -431,6 +450,31 @@ export interface BriefResult {
   outputTokens: number;
   model: string;
   hash: string;
+}
+
+/**
+ * The drops to show with a brief: once each (the retry often repeats a failing decision), and
+ * never one the brief keeps in another attempt (live 12 Dec: quiet hours shown both kept and
+ * dropped). "The same decision" = the same text, or ≥ 60% of the same content words.
+ */
+export function droppedOverall(attempts: readonly BriefAttempt[], brief: Brief | null): Dropped[] {
+  const terms = (t: string) => contentTerms(t);
+  const same = (a: string, b: string) => {
+    if (a.trim().toLowerCase() === b.trim().toLowerCase()) return true;
+    const x = terms(a);
+    const y = terms(b);
+    const shared = [...x].filter((w) => y.has(w)).length;
+    return shared / Math.max(1, new Set([...x, ...y]).size) >= 0.6;
+  };
+  const kept = brief?.decisions.map((d) => d.text) ?? [];
+  const out: Dropped[] = [];
+  // The latest attempt's reason wins: it is the one the model last saw.
+  for (const d of attempts.flatMap((a) => a.dropped).reverse()) {
+    if (kept.some((k) => same(k, d.text))) continue;
+    if (out.some((o) => same(o.text, d.text))) continue;
+    out.push(d);
+  }
+  return out.reverse();
 }
 
 const parse = (args: unknown): unknown => {

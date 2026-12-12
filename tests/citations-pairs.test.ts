@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BRIEF_TOOL,
   briefMessages,
+  droppedOverall,
+  overlap,
   generateBrief,
   verifyBrief,
   type BriefInput,
@@ -143,6 +145,60 @@ describe('decisions that span two comments (D20)', () => {
       'states 11, which comment 10078 + comment 10079 does not',
       'cites 4 sources (at most 3)',
     ]);
+  });
+
+  it('ORB-13 as worded live (12 Dec): attribution words no longer push it under 30%', () => {
+    // Scored 29% before: names, "proposed" and the issue key counted as content no comment had.
+    const live =
+      'Ask users for push permission after the first sync rather than at launch; Omar Farouk proposed this and Ali Haddad agreed (ORB-13).';
+    const pair = 'Ask after the first sync, not at launch?\nAgreed, moved it.';
+    // Before: 4 shared of 14 terms (29%), the 10 others incl. omar, farouk, ali, haddad,
+    // proposed, orb. Now: ask, first, sync, launch of ask, users, push, permission, first,
+    // sync, rather, launch.
+    expect(overlap(live, pair, INPUT.team)).toBe(0.5);
+    const v = verifyBrief(
+      brief([{ text: live, commentId: '10074', commentIds: ['10074', '10075'] }]),
+      INPUT,
+    );
+    expect(v.dropped).toEqual([]);
+    // A fabricated claim with the same attribution still fails against the same pair.
+    const made = verifyBrief(
+      brief([
+        {
+          text: 'Cache images offline for thirty days; Omar Farouk proposed this and Ali Haddad agreed (ORB-13).',
+          commentId: '10074',
+          commentIds: ['10074', '10075'],
+        },
+      ]),
+      INPUT,
+    );
+    expect(made.dropped[0]?.why).toMatch(/of its terms/);
+  });
+
+  it('a decision is shown once: dropped in one attempt, kept in another → only kept', async () => {
+    const quietAlone = { text: QUIET, commentId: '10079' };
+    const quietPair = { text: QUIET, commentId: '10078', commentIds: ['10078', '10079'] };
+    const bad = { text: 'Ship it on Friday.', commentId: '10075' };
+    const answers = [brief([quietAlone, bad]), brief([quietPair, bad])];
+    let i = 0;
+    const r = await generateBrief(
+      {
+        model: 'test',
+        async call() {
+          return {
+            arguments: answers[i++],
+            usage: { input_tokens: 1, output_tokens: 1 },
+            costUsd: 0,
+          };
+        },
+      },
+      INPUT,
+    );
+    // First attempt: quiet hours dropped (numbers), "Ship it" dropped; kept nothing → retry.
+    expect(r.attempts.map((a) => a.ok)).toEqual([false, true]);
+    expect(r.brief?.decisions.map((d) => d.text)).toEqual([QUIET]);
+    const shown = droppedOverall(r.attempts, r.brief);
+    expect(shown.map((d) => d.text)).toEqual(['Ship it on Friday.']); // once, not twice
   });
 
   it('the prompt and the tool schema ask for the pair together', () => {

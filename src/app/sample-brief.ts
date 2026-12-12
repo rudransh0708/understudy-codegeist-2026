@@ -5,7 +5,7 @@
 import billing from '../../tests/fixtures/briefs/billing-retries.json';
 import ledger from '../../tests/fixtures/briefs/ledger-reconciliation.json';
 import type { Snapshot } from '../engine/types';
-import { generateBrief } from '../llm/brief';
+import { droppedOverall, generateBrief } from '../llm/brief';
 import { briefInputFrom } from '../llm/retrieve';
 import { recordedModel, type Recording } from '../llm/recorded-model';
 import type { StoredBrief } from './handover';
@@ -29,7 +29,7 @@ export async function sampleBrief(
     hash: 'sample',
     model: SAMPLE_BRIEF_MODEL,
     brief: result.brief,
-    dropped: result.attempts.flatMap((a) => a.dropped),
+    dropped: droppedOverall(result.attempts, result.brief),
     citations,
     attempts: result.attempts.length,
     inputTokens: 0,

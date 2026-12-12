@@ -25,6 +25,7 @@ import { withDefaults } from '../engine/settings';
 import type { Snapshot } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
 import {
+  droppedOverall,
   generateBrief,
   sourcesHash,
   type Brief,
@@ -884,7 +885,7 @@ export class HandoverService {
       hash,
       model: result.model,
       brief: result.brief,
-      dropped: result.attempts.flatMap((a) => a.dropped),
+      dropped: droppedOverall(result.attempts, result.brief),
       citations,
       attempts: result.attempts.length,
       inputTokens: result.inputTokens,
