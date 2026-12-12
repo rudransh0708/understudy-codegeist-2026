@@ -138,6 +138,9 @@ async function preflight(): Promise<Context> {
       if (work.some((w) => w.assignee === p.key))
         need.add('ASSIGNABLE_USER').add('TRANSITION_ISSUES');
       if (work.some((w) => w.creator === p.key && !w.assignee)) need.add('TRANSITION_ISSUES');
+      // An approver who moves someone else's item (NREL: Priya on "Release sync engine 3.2").
+      if (work.some((w) => 'transitionBy' in w && w.transitionBy === p.key))
+        need.add('TRANSITION_ISSUES');
       if (work.some((w) => w.comments?.some((c) => c.author === p.key))) need.add('ADD_COMMENTS');
       // Linking needs the permission on both ends, so cross-space targets count too.
       const linksHere = spec.epics.some(
@@ -268,8 +271,9 @@ async function ensureStatus(w: Epic | Item, found?: SeededIssue) {
     actions.push({ kind: 'transition', what: `${w.id} → ${w.status} (after create)` });
     return;
   }
-  // GET/POST /rest/api/3/issue/{key}/transitions — as the assignee (the creator if unassigned)
-  const actor = w.assignee ?? w.creator;
+  // GET/POST /rest/api/3/issue/{key}/transitions — as the approver when the spec names one
+  // (transitionBy; never a knowledge signal, R8), else the assignee (the creator if unassigned)
+  const actor = ('transitionBy' in w ? w.transitionBy : undefined) ?? w.assignee ?? w.creator;
   const { transitions } = await as(actor).get<{
     transitions: { id: string; to: { statusCategory: { key: string } } }[];
   }>(`/rest/api/3/issue/${key}/transitions`);

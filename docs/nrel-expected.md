@@ -156,6 +156,54 @@ orientation-first plan."
 - Expected effect: no committed backup changes, since each was predicted from linked or shared
   work (Orbit's Offline sync: Sam, through Local cache). The re-run is the check.
 
+## Step 3: run order on understudy-judge-test
+
+**1. Create (you, before the seed):**
+
+- **Jira space:**
+  - Software, **team-managed**, template **Kanban**, the same as ORB.
+  - Name **Northwind Reliability**, key **NREL**.
+  - Access **Open**, so all 6 can browse, create, assign, transition and comment.
+- **Confluence space:** name **Northwind Reliability**, key **NREL**, default access (as ORB).
+- **Atlassian team:**
+  - Name **Northwind Reliability**, with all 6 accounts: Priya, Sam, Ali, Mei, Omar, Lena.
+    Not your admin account.
+  - Link the team to Jira **NREL** and Confluence **NREL**.
+- **Understudy tab:** in NREL, **"+" → Apps → Understudy → Add to navigation**. Projects
+  created after the install don't get it automatically.
+
+**2. Seed (me, with `.env.judge`):**
+
+1. `npm run seed -- --profile judge --spec nrel --dry-run` (read-only preflight: fields, issue
+   types, and each person's permissions, including **Priya's transition** on the release item).
+2. `npm run seed -- --profile judge --spec nrel --max-seconds 50`, repeated until done (each run
+   under a minute).
+3. `npm run seed:verify -- --profile judge --spec nrel`.
+
+**3. After the seed (you):**
+
+- Create the goal **"Q1 2027: on-call readiness"**: owner **Omar**, target **31 Mar 2027**.
+- Link it to **DB failover** only. I'll give you its key after the seed.
+- **Don't assign anything to Mei, Sam or Priya by hand.** Mei is at 13 open items, and 15 would
+  change NWPLAT's committed backup.
+
+**4. Wait 30 minutes** after your last manual step, then scan NREL (N1–N9). Rescan NWPLAT for
+N10.
+
+**Scan cost (estimated, the same scan path offline).**
+
+| Project | Work items, pages | Requests | Resolver calls | Most requests in one call |
+| ------- | ----------------- | -------- | -------------- | ------------------------- |
+| ORB     | 36, 3             | 98       | 2              | 84                        |
+| NREL    | 22, 5             | 73       | 2              | 60                        |
+
+- **Request cap:** 90 per call, so NREL stays under it with room to spare.
+- **Time:** ORB's full scan takes about 2 minutes live, so NREL should take about **1½ minutes**.
+  Live there may be more calls than offline, because each call also stops at 12.5 s (20 s for
+  the first).
+- **Watchdog:** it fires only if one call doesn't answer within 60 s. Every call is bounded at
+  20 s by the scan and at 25 s by Forge, so **nothing needs to change**.
+
 ## Results
 
 Not run yet. The seed, the scan and the brief come after this page is committed.
