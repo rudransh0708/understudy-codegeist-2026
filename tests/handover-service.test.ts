@@ -789,3 +789,56 @@ describe('where people already work: the issue panel and the Confluence byline',
     expect((await handover.pageBadge(SAM, doc?.id ?? '')).known).toBe(false);
   });
 });
+
+describe('briefs across a deploy (D22)', () => {
+  /** The live 12 Dec case: a brief stored before D22, keyed by its sources alone. */
+  async function legacy(raw?: unknown, sources?: string) {
+    const s = await setup();
+    await s.scan();
+    const unit = await unitOf(s.handover, 'PAY-1');
+    const fresh = await s.handover.brief(LEAD, PAY, unit);
+    const old = {
+      ...fresh,
+      id: `${unit}|old`,
+      hash: sources ?? fresh.sources ?? '',
+      brief: null, // what the old check made of it ("No brief")
+      raw: raw ?? fresh.raw,
+    };
+    delete (old as Partial<typeof old>).sources;
+    delete (old as Partial<typeof old>).promptVersion;
+    delete (old as Partial<typeof old>).checkVersion;
+    delete (old as Partial<typeof old>).cached;
+    s.briefs.rows = [old];
+    return { ...s, unit, callsBefore: s.model.calls };
+  }
+
+  it('an old brief is never "reused": its output is re-checked by today\'s check, $0', async () => {
+    const { handover, unit, model, callsBefore } = await legacy();
+    const b = await handover.brief(LEAD, PAY, unit);
+    expect(b.cached).toBe(false);
+    expect(b.recheckedFrom).toBe(`${unit}|old`);
+    expect(b.brief?.decisions).toHaveLength(1);
+    expect(b).toMatchObject({ costUsd: 0, attempts: 0 });
+    expect(model.calls).toBe(callsBefore);
+    // Then it is the cached one, under the versioned key.
+    expect((await handover.brief(LEAD, PAY, unit)).cached).toBe(true);
+    expect(model.calls).toBe(callsBefore);
+  });
+
+  it("an old output that fails today's check is drafted again, never served", async () => {
+    const { handover, unit, model, callsBefore } = await legacy({ summary: 'only' });
+    const b = await handover.brief(LEAD, PAY, unit);
+    expect(b.recheckedFrom).toBeUndefined();
+    expect(model.calls).toBe(callsBefore + 1);
+  });
+
+  it("another viewer's sources are never re-checked for you (D13 stays per viewer)", async () => {
+    const { handover, unit, model, callsBefore } = await legacy(
+      undefined,
+      'sources-you-cannot-open',
+    );
+    const b = await handover.brief(LEAD, PAY, unit);
+    expect(b.recheckedFrom).toBeUndefined();
+    expect(model.calls).toBe(callsBefore + 1);
+  });
+});

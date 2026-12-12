@@ -234,6 +234,32 @@ export function sourcesHash(input: BriefInput): string {
   return createHash('sha256').update(JSON.stringify(seen)).digest('hex').slice(0, 32);
 }
 
+/**
+ * The citation check's version (D22): bump it whenever verifyBrief or what it uses changes
+ * (overlap, contentTerms, numbers, people, the D19/D20 rules). A stored brief judged by an older
+ * check is never served as "reused"; it is re-checked against its sources first.
+ * tests/brief-cache.test.ts fails if the checker's code changes without a bump.
+ */
+export const CITATION_CHECK_VERSION = '2026-12-12.content-terms';
+
+/** The prompt and tool schema the model sees, hashed: any change means a fresh draft (D22). */
+export const PROMPT_VERSION = createHash('sha256')
+  .update(SYSTEM + JSON.stringify(BRIEF_TOOL))
+  .digest('hex')
+  .slice(0, 12);
+
+/**
+ * The cache key of a brief: its sources (as the viewer can open them, D13) plus the prompt and
+ * citation-check versions, so a deploy that changes either never serves an old brief (live
+ * 12 Dec: ORB-2 "reused" a brief the old check had judged).
+ */
+export function briefKey(sources: string): string {
+  return createHash('sha256')
+    .update(`${sources}|${PROMPT_VERSION}|${CITATION_CHECK_VERSION}`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
 const STOP = new Set(
   (
     'a an and are as at be been but by can do does for from had has have if in into is it its ' +

@@ -249,9 +249,12 @@ function BriefView({ brief }: { brief: StoredBrief & { cached?: boolean } }) {
         </>
       )}
       <Text size="small" color="color.text.subtle">
-        {brief.model} · {brief.attempts} call{brief.attempts === 1 ? '' : 's'} ·{' '}
-        {brief.inputTokens + brief.outputTokens} tokens · ${brief.costUsd.toFixed(4)}
-        {brief.cached ? ' · reused: its sources haven’t changed' : ''}
+        {brief.recheckedFrom
+          ? `${brief.model} · re-checked with today’s citation check, no AI call · $0`
+          : `${brief.model} · ${brief.attempts} call${brief.attempts === 1 ? '' : 's'} · ${
+              brief.inputTokens + brief.outputTokens
+            } tokens · $${brief.costUsd.toFixed(4)}`}
+        {brief.cached ? ' · reused: its sources and the citation check haven’t changed' : ''}
         {brief.dropped.length
           ? ` · ${brief.dropped.length} decision${brief.dropped.length === 1 ? '' : 's'} dropped by the citation check`
           : ''}

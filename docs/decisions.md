@@ -839,3 +839,23 @@ knowledge yet)" for the pledge, and "Lena has started: took ORB-8 Sync queue (N%
 knowledge)" for knowledge edges since the yes. N counts real work only, never the pledge.
 Comments never make a "started" line. Built in `src/scan/backup-notes.ts` from the scored
 snapshot, so the numbers and the engine-v1 hash are unchanged (`tests/backup-notes.test.ts`).
+
+## D22 — A brief's cache key carries the prompt and citation-check versions (Step 5, 12 Dec)
+
+**Context.** After the 12 Dec deploy, "Regenerate" on ORB-2 answered "reused: its sources
+haven't changed" and served the brief the old check had judged (ORB-13 still dropped at 29%).
+Briefs were keyed by their sources alone, so a deploy that changed the prompt or the citation
+check never reached a stored brief.
+
+**Decision.** The key is `briefKey(sourcesHash)`: the sources as this viewer can open them
+(D13, unchanged), plus `PROMPT_VERSION` (a hash of the system prompt and tool schema, so any
+prompt change counts) and `CITATION_CHECK_VERSION` (set by hand; `tests/brief-cache.test.ts`
+fails when the checker's code changes without a new version). When no brief has the new key,
+an earlier brief from **the same sources and the same prompt** (one stored before D22 counts
+as the same prompt) is verified again from its stored model output by today's check, with no
+AI call and no use of the daily cap (D16). It is kept only if it passes, and the panel says
+"re-checked with today's citation check, no AI call · $0". Otherwise a fresh draft is made.
+Another viewer's sources never match yours, so their brief is never re-checked for you.
+
+**Limit.** Only the last attempt's output is stored, so a decision the first attempt made and
+the retry dropped is not recovered by the re-check.

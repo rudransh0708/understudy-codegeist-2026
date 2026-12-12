@@ -240,8 +240,9 @@ $0.01 a brief, the cost shown each time):
    citation, the wrong person, a contradicting number): 8 of 8 rejected, 0 of 4 faithful
    decisions lost ([validation](docs/validation.md#adversarial-citations)). A wrong shape, or every citation failing, earns one retry.
 
-Each decision links to its source: a comment in Jira, or the Confluence page. A brief is stored with a hash of its sources and is
-only regenerated when they change. CI replays recorded outputs and never calls the live LLM.
+Each decision links to its source: a comment in Jira, or the Confluence page. A brief is stored under its sources plus the prompt and
+citation-check versions, so it is only regenerated when one of them changes. After a deploy
+that changes only the check, the stored model output is checked again with no AI call ([D22](docs/decisions.md)). CI replays recorded outputs and never calls the live LLM.
 
 ### The one write
 
@@ -416,7 +417,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 411 tests.
+    (expected results committed before the run). 416 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans

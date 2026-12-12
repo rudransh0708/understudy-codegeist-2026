@@ -25,9 +25,13 @@ import { withDefaults } from '../engine/settings';
 import type { Snapshot } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
 import {
+  briefKey,
+  CITATION_CHECK_VERSION,
   droppedOverall,
   generateBrief,
+  PROMPT_VERSION,
   sourcesHash,
+  verifyBrief,
   type Brief,
   type BriefModel,
   type Dropped,
@@ -121,6 +125,12 @@ export interface StoredBrief {
   /** The raw model output of the last attempt, so a live run can become a CI recording. */
   raw: unknown;
   createdAt: string;
+  /** What the brief was drafted from (sourcesHash); `hash` is the versioned key (D22). */
+  sources?: string;
+  promptVersion?: string;
+  checkVersion?: string;
+  /** Re-checked from an earlier brief's model output with the current check: no AI call. */
+  recheckedFrom?: string;
 }
 
 export interface BriefStore {
@@ -858,9 +868,13 @@ export class HandoverService {
       await this.d.description(row.key),
       pageTexts,
     );
-    const hash = sourcesHash(input);
+    const sources = sourcesHash(input);
+    const hash = briefKey(sources);
     const cached = await this.d.briefs.byHash(project.id, unitId, hash);
     if (cached) return { ...cached, cached: true };
+    // D22: the same sources under an older check: judge its model output again, $0.
+    const rechecked = await this.recheck(project.id, unitId, input, citations, sources, hash);
+    if (rechecked) return { ...rechecked, cached: false };
     // D16: a daily cap on new drafts (each one is billed). Cached briefs and the sample's
     // recorded brief never count. Reserved before the call, since a failed call is billed too;
     // KVS has no atomic increment, so two drafts at the same instant may both pass (a soft cap).
@@ -893,9 +907,61 @@ export class HandoverService {
       costUsd: result.costUsd,
       raw: last?.raw ?? null,
       createdAt: this.d.now().toISOString(),
+      sources,
+      promptVersion: PROMPT_VERSION,
+      checkVersion: CITATION_CHECK_VERSION,
     };
     await this.d.briefs.put(stored);
     return { ...stored, cached: false };
+  }
+
+  /**
+   * An earlier brief from exactly these sources (as this viewer can open them, D13), judged by
+   * an older citation check: its stored model output is verified again by today's check, with
+   * no AI call. Only when the prompt is the same (a brief stored before D22 has no version, and
+   * counts as the same prompt: its sources match, so it saw the same input) and the output still
+   * passes; otherwise a fresh draft. Briefs before D22 are keyed by their sources alone.
+   */
+  private async recheck(
+    projectId: string,
+    unitId: string,
+    input: Parameters<typeof verifyBrief>[1],
+    citations: Record<string, string>,
+    sources: string,
+    hash: string,
+  ): Promise<StoredBrief | null> {
+    const earlier = [
+      await this.d.briefs.byHash(projectId, unitId, sources),
+      await this.d.briefs.latest(projectId, unitId),
+    ].find(
+      (b): b is StoredBrief =>
+        !!b &&
+        (b.sources ?? b.hash) === sources &&
+        (b.promptVersion ?? PROMPT_VERSION) === PROMPT_VERSION &&
+        b.raw != null,
+    );
+    if (!earlier) return null;
+    const v = verifyBrief(earlier.raw, input);
+    if (!v.ok) return null;
+    const stored: StoredBrief = {
+      ...earlier,
+      id: `${unitId}|${hash}`,
+      hash,
+      brief: v.brief,
+      dropped: v.dropped,
+      citations,
+      attempts: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      costUsd: 0,
+      createdAt: this.d.now().toISOString(),
+      sources,
+      promptVersion: PROMPT_VERSION,
+      checkVersion: CITATION_CHECK_VERSION,
+      recheckedFrom: earlier.id,
+    };
+    await this.d.briefs.put(stored);
+    return stored;
   }
 
   /** The item's unit id for an issue key: the row itself, or the epic it belongs to. */
