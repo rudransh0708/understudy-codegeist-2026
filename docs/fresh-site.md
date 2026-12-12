@@ -279,5 +279,28 @@ a 0.5 edge on ORB-1 and its design page (D10, in the expected results before the
 comment on a child alone doesn't move K at two decimals; taking over an in-progress child does.
 ORB-1 stays **high** in every case (Mei still holds most of it).
 
+**12 Dec, day 2, other findings:**
+
+| Finding                             | Result                 | Notes                                                                                                                                                                                                                                                        |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Priya, ORB-2 brief                  | ✅ Pass                | "A brief exists, but it is only shown to people who can open all of its sources": the admin's brief doesn't leak                                                                                                                                             |
+| Priya, plan steps                   | ✅ Pass                | The hidden-page step is gone (4 steps), the fix from `0caa22b`                                                                                                                                                                                               |
+| Issue panel knower line             | ✅ Pass                | On its own line, no stray dot (`d911923`)                                                                                                                                                                                                                    |
+| ORB-2 brief, redrafted by the admin | ❌ then fixed          | Quiet hours passed citing 10078 + 10079 (D20 working). ORB-13 was dropped three times at 29%: names and "proposed" counted as content words (fixed in `23c2bbe`, D20 update). Quiet hours was also listed as both kept and dropped (fixed: drops shown once) |
+| PAY first full rescan               | ❌ then fixed          | Buttons greyed 2+ minutes, no bar, no message, nothing saved; the second click worked (~35 s). Fixed in `e9a6728`: the bar shows at once, and a call with no answer in 60 s gives a plain message                                                            |
+| RW truck factor line                | ❌ then fixed          | "not measured — the team has no live work" while RW has open items: R7 weighs epics and pages, and RW's are all standalone items (`a75e406`)                                                                                                                 |
+| Mei's open items, 8 → 14            | Explained, not changed | See below                                                                                                                                                                                                                                                    |
+
+**Mei's open items, 8 → 14.** Not scan order. Open items are counted **site-wide** (D10: every
+project, from the graph's `atlassianUserAssignedJiraWorkItems`, per person, during the scan's
+first step). Mei's seeded open assignments are 8 in ORB plus 6 in NWPLAT = **14**, so day 2 is
+right. On day 1 that per-person query most likely didn't answer for Mei (inferred from the code and the numbers, not yet from logs) within the first step's budget, and
+the fallback counted only the scanned project's items (ORB: **8**). That fallback is per
+person, which is why Lena was counted site-wide both days (8, then 9 with ORB-37). The Data
+sources details of the day-1 ORB scan should list a "workload … counted in the scanned spaces"
+fallback. A proposed fix, not made: never mix the two counts in one scan (if anyone's
+site-wide count fails, say so on the row instead of a smaller number), and fetch the counts in
+the resumable batches rather than the budget-bound first step.
+
 Day 2 (12 Dec UTC or later): the full rescan of all four projects, situation 6's F drop, the
 coverage "down X%", RW's stability, and the rows marked _not recorded_.

@@ -2,6 +2,17 @@
 
 Where the work stands, for the next session. Updated 11 Dec 2026 (night).
 
+## Day-2 fixes (12 Dec) — need a deploy, then the corrected ORB rescan
+
+- `61822a8` fix(find): our own handover tasks are never knowledge (D21; ORB's "down 19%"
+  was ORB-37). Prediction committed before the rescan (`e90e693`): ORB-1 0.77, down 8%; after
+  Lena's step 4: 0.63, down 22%.
+- `23c2bbe` fix(draft): overlap ignores names, issue keys and attribution verbs; drops shown once.
+- `a75e406` fix(find): RW's truck factor line (standalone items only).
+- `e9a6728` fix(ui): scan watchdog (immediate bar, 60 s deadline, plain message).
+- Open question: Mei's workload 8 → 14 (fallback per person on day 1); fix proposed in
+  fresh-site.md, not made.
+
 ## Live test fixes after day 1 (production 2.2.0) — need a deploy
 
 - `a2e8afd` fix(draft): a decision may cite up to 3 consecutive comments (D20): ORB-2's "No brief".
