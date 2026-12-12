@@ -161,6 +161,12 @@ export interface Snapshot {
   comments: Comment[];
   /** Open assigned work items per person, site-wide (PICK, R3). Absent → counted in the scan. */
   workload?: Record<string, number>;
+  /**
+   * D23: the counts are site-wide only. Anyone without one is "open items unknown", never
+   * counted in the scanned spaces instead (one scan never mixes the two). Unset on scans stored
+   * before D23 and on REST-only scans, which count in the scanned spaces for everyone.
+   */
+  workloadSiteWide?: boolean;
   meta: SnapshotMeta;
 }
 

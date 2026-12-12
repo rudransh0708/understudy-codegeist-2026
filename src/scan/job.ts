@@ -16,6 +16,7 @@ import {
   type ScanTarget,
   type SourceLog,
   emptyLog,
+  workloadPerson,
 } from '../engine/ports';
 import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
@@ -251,9 +252,10 @@ export async function startScan(
     if (prevDiscovery && prevDiscovery.teamId === discovery.teamId) {
       const since = last?.report.meta.fetchedAt ?? '';
       const changed = new Set(changedIds(discovery, prevDiscovery, since));
-      const keep = pending.filter((id) => !changed.has(id));
+      // Open-item counts change without their item changing: always counted again (D23).
+      const keep = pending.filter((id) => !changed.has(id) && !workloadPerson(id));
       reused = await store.copyRows(previousScanId, scanId, keep);
-      pending = pending.filter((id) => changed.has(id));
+      pending = pending.filter((id) => changed.has(id) || workloadPerson(id));
     }
   }
   await store.putDiscovery(scanId, discovery);

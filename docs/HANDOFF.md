@@ -10,8 +10,8 @@ Where the work stands, for the next session. Updated 11 Dec 2026 (night).
 - `23c2bbe` fix(draft): overlap ignores names, issue keys and attribution verbs; drops shown once.
 - `a75e406` fix(find): RW's truck factor line (standalone items only).
 - `e9a6728` fix(ui): scan watchdog (immediate bar, 60 s deadline, plain message).
-- Open question: Mei's workload 8 → 14 (fallback per person on day 1); fix proposed in
-  fresh-site.md, not made.
+- Mei's workload 8 → 14 (fallback per person on day 1): fixed after approval (D23, `engine-v2`):
+  counts in the resumable batches, "open items unknown" if one still fails.
 
 ## Live test fixes after day 1 (production 2.2.0) — need a deploy
 

@@ -859,3 +859,22 @@ Another viewer's sources never match yours, so their brief is never re-checked f
 
 **Limit.** Only the last attempt's output is stored, so a decision the first attempt made and
 the retry dropped is not recovered by the re-check.
+
+## D23 — Open items are site-wide for everyone, or "unknown" (Step 5, 12 Dec; `engine-v2`)
+
+**Context.** Mei's open items read 8 on day 1 and 14 on day 2 (Priya's view of ORB-2). Both
+days the count came from the graph's `atlassianUserAssignedJiraWorkItems`, one query per
+person in the scan's first step. When a person's query didn't fit that step's budget, PICK
+counted only the scanned project's items for that person. One scan could then mix site-wide
+and project-only numbers, and the same person's number depended on timing.
+
+**Decision (approved 12 Dec).** Counts are site-wide, across every project the viewer can see
+(the backup's real workload, D10). They are fetched in the resumable batches, one id per person
+(`workload:<accountId>`): a wait Atlassian asks for ends the batch and the count resumes in the
+next one. A count that still fails after its retries is **"open items unknown"**: no workload
+penalty, never "over capacity", "unknown" in Rovo and MCP, and a logged fallback. It is never
+replaced by the scanned spaces' count. An incremental rescan always counts again (counts change
+without any item in the project changing). The engine change is the snapshot flag
+`workloadSiteWide`; scans stored before D23, REST-only scans and the fixtures keep the old rule
+(scanned spaces for everyone). That is why no golden, eval, validation or Orbit number moved.
+Tag `engine-v2`. Tests: `tests/workload-batches.test.ts`.

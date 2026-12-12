@@ -63,6 +63,11 @@ export interface Discovery {
   edges: Edge[];
   /** Open assigned work items per person, site-wide (R3, D10). Absent → counted in the scan. */
   workload?: Record<string, number>;
+  /**
+   * People whose site-wide open items phase 2 counts, one resumable id each (D23). Set by graph
+   * scans: their counts are site-wide for everyone or "unknown", never the scanned spaces'.
+   */
+  workloadPeople?: string[];
   /** Pages listed without their body (large teams, D12): phase 2 reads it for their links. */
   pagesWithoutBody?: string[];
   log: SourceLog;
@@ -80,6 +85,10 @@ export interface Details {
   documents: Record<string, string[]>;
   /** Work items whose goal links couldn't be read (D14): the job reuses the last good scan's. */
   goalsUnknown?: string[];
+  /** Site-wide open items per person, counted in this batch (D23). */
+  workload?: Record<string, number>;
+  /** People whose site-wide count still failed after its retries: "open items unknown" (D23). */
+  workloadUnknown?: string[];
   /** Ids (work items and pages) fully fetched in this call. */
   done: string[];
   log: SourceLog;
@@ -91,10 +100,17 @@ export interface GraphSource {
   details(discovery: Discovery, ids: readonly string[], budget: Budget): Promise<Details>;
 }
 
-/** Ids phase 2 must visit: every work item and page found in phase 1. */
+/** Phase 2's id for one person's site-wide open-item count (D23). */
+export const workloadId = (personId: string) => `workload:${personId}`;
+/** The person behind a workload id, or null for a work item or page id. */
+export const workloadPerson = (id: string): string | null =>
+  id.startsWith('workload:') ? id.slice('workload:'.length) : null;
+
+/** Ids phase 2 must visit: every work item and page found in phase 1, then the workload counts. */
 export const detailIds = (d: Discovery): string[] => [
   ...d.workItems.map((w) => w.id),
   ...d.pages.map((p) => p.id),
+  ...(d.workloadPeople ?? []).map(workloadId),
 ];
 
 export const emptyLog = (): SourceLog => ({

@@ -110,8 +110,12 @@ describe('chunked scan job', () => {
     const steps = await runToEnd(deps(twg(), store), true);
     const last = steps.at(-1);
     // The fake site's items were all updated before the first scan started: nothing changed.
-    expect(last?.reused).toBe(last?.total);
-    expect(last?.requests).toBe(0);
+    // Only the open-item counts are fetched again (one request per person): they change
+    // without any item in the project changing (D23).
+    const people = (await store.getDiscovery(last?.scanId ?? ''))?.workloadPeople ?? [];
+    expect(people.length).toBeGreaterThan(0);
+    expect(last?.reused).toBe((last?.total ?? 0) - people.length);
+    expect(last?.requests).toBe(people.length);
     const second = await store.getReport(key);
     expect(second?.report.ranked).toEqual(first?.report.ranked);
     expect(store.rows.has(first?.scanId ?? '')).toBe(false);

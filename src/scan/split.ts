@@ -1,6 +1,6 @@
 // Splits a phase-2 batch into one record per scanned id, so each id is stored as its own row
 // (D5) and an incremental rescan can reuse the rows of ids that did not change (D1).
-import { emptyLog, type Details } from '../engine/ports';
+import { emptyLog, workloadPerson, type Details } from '../engine/ports';
 
 /** What phase 2 found for one work item or page. */
 export type DetailRow = Omit<Details, 'done' | 'log'>;
@@ -10,6 +10,21 @@ export function splitDetails(batch: Details): Map<string, DetailRow> {
   const peopleById = new Map(batch.people.map((p) => [p.id, p]));
   const goalsById = new Map(batch.goals.map((g) => [g.id, g]));
   for (const id of batch.done) {
+    // A person's site-wide count (D23): its own row, never reused by an incremental rescan.
+    const person = workloadPerson(id);
+    if (person) {
+      const n = batch.workload?.[person];
+      out.set(id, {
+        people: [],
+        edges: [],
+        comments: [],
+        goals: [],
+        goalLinks: {},
+        documents: {},
+        ...(n === undefined ? { workloadUnknown: [person] } : { workload: { [person]: n } }),
+      });
+      continue;
+    }
     const goalIds = batch.goalLinks[id] ?? [];
     const goalSet = new Set(goalIds);
     // Goal-owner edges travel with the item that links the goal.
@@ -40,6 +55,8 @@ export const rowsToDetails = (rows: Map<string, DetailRow>): Details => {
     goalLinks: Object.assign({}, ...all.map((r) => r.goalLinks)),
     documents: Object.assign({}, ...all.map((r) => r.documents)),
     goalsUnknown: all.flatMap((r) => r.goalsUnknown ?? []),
+    workload: Object.assign({}, ...all.map((r) => r.workload ?? {})),
+    workloadUnknown: all.flatMap((r) => r.workloadUnknown ?? []),
     done: [...rows.keys()],
     log: emptyLog(),
   };

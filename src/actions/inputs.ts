@@ -156,7 +156,7 @@ export function evaluatedAnswer(c: Candidate) {
     accountId: c.id,
     proximity: proximityOf(c.closeness),
     newToWork: Boolean(c.newToWork),
-    openItems: c.open,
+    openItems: c.openUnknown ? 'unknown' : c.open,
     status: c.status,
     overCapacity: c.status === 'over capacity',
     consent: c.consent ?? 'not asked',

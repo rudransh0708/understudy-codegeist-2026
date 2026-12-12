@@ -278,7 +278,7 @@ first.
 linked to its source, "pending" until measured.
 
 - Three orgs: Northwind (designed, gated in CI), Harbor Logistics (blind: 14 of 16) and Orbit
-  (blind, on the frozen engine `engine-v1`: **41/46, 5 misses**, each traced to our
+  (blind, on the frozen engine `engine-v1`, unchanged on `engine-v2`: **41/46, 5 misses**, each traced to our
   expectations, truth file unchanged).
 - Ablation, sensitivity, repeatability, counterfactuals and adversarial citations:
   [validation](docs/validation.md). Baselines and the full method: [evaluation](docs/evaluation.md).
@@ -417,7 +417,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 416 tests.
+    (expected results committed before the run). 419 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -533,7 +533,7 @@ in the Rovo agent's answers.
 | `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                                                          |
 | `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                                                         |
 | `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                                                           |
-| `npm run engine:hash`                        | One sha256 over `src/engine` (recorded at the `engine-v1` freeze in `docs/fresh-site.md`)                                                                      |
+| `npm run engine:hash`                        | One sha256 over `src/engine` (`engine-v1` and `engine-v2` recorded in `docs/fresh-site.md`)                                                                    |
 | `npm run orbit [-- --check]`                 | The frozen engine on Orbit offline vs its committed truth; writes `docs/orbit-offline.md`                                                                      |
 | `npm run lint`                               | ESLint                                                                                                                                                         |
 | `npm run format`                             | Prettier (write)                                                                                                                                               |

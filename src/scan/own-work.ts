@@ -75,7 +75,10 @@ export function withoutOwnWork(s: Snapshot, own: OwnWork | undefined): Snapshot 
     edges,
     comments: s.comments.filter((c) => !items.has(c.targetId) && !own.commentIds.includes(c.id)),
     // Real work for the assignee: the open-item count PICK uses is taken before removal.
-    workload: { ...snapshotWorkload(s), ...(s.workload ?? {}) },
+    // Site-wide counts already include our task (real work); otherwise count before removing it.
+    workload: s.workloadSiteWide
+      ? (s.workload ?? {})
+      : { ...snapshotWorkload(s), ...(s.workload ?? {}) },
     meta: { ...s.meta, sourceCounts: countSources(edges) },
   };
 }

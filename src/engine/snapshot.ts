@@ -45,7 +45,7 @@ export function assembleSnapshot(
     goals: [...goals.values()],
     edges: edgeList,
     comments: [...comments.values()],
-    ...(discovery.workload && { workload: discovery.workload }),
+    ...workloadOf(discovery, batches),
     meta: {
       fetchedAt: at.fetchedAt,
       referenceDate: at.referenceDate,
@@ -60,4 +60,12 @@ export function assembleSnapshot(
       graphRequests: log.graphRequests ?? 0,
     },
   };
+}
+
+/** Site-wide counts from phase 1 (scans before D23) and from phase-2 batches (D23). */
+function workloadOf(discovery: Discovery, batches: readonly Details[]): Partial<Snapshot> {
+  const counted = Object.assign({}, discovery.workload, ...batches.map((b) => b.workload ?? {}));
+  const siteWide = discovery.workloadPeople !== undefined;
+  if (!siteWide && !discovery.workload) return {};
+  return { workload: counted, ...(siteWide && { workloadSiteWide: true }) };
 }

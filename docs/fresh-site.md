@@ -12,11 +12,14 @@ seeding or engine run** (as with Harbor). Every miss is reported with its cause.
 not tuned to pass: it is frozen at the tag `engine-v1` before the Orbit run, and its hash is
 recorded here.
 
-| Engine freeze | Value                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Tag           | `engine-v1` (11 Dec, before any engine run on Orbit)                                                                            |
-| Engine hash   | `f148e2cac7b43adb272bbf00ef9231b553296e8a1d7360811dfce9281ef01fde` (`npm run engine:hash`: sha256 over `src/engine`)            |
-| Check         | `git diff engine-v1 -- src/engine` is empty when the Orbit results are recorded; if not, the results say which engine they used |
+| Engine freeze | Value                                                                                                                                                                                                                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tag           | `engine-v1` (11 Dec, before any engine run on Orbit)                                                                                                                                                                                                                                                                              |
+| Engine hash   | `f148e2cac7b43adb272bbf00ef9231b553296e8a1d7360811dfce9281ef01fde` (`npm run engine:hash`: sha256 over `src/engine`)                                                                                                                                                                                                              |
+| Check         | `git diff engine-v1 -- src/engine` is empty when the Orbit results are recorded; if not, the results say which engine they used                                                                                                                                                                                                   |
+| Tag (12 Dec)  | `engine-v2`: engine-v1 plus D23 only (open items site-wide or "unknown", never the scanned spaces' count; `ports.ts`, `types.ts`, `snapshot.ts`, `pick.ts`)                                                                                                                                                                       |
+| Engine hash   | `be0d00295bf0ce53a3838251bc1219df0eb7066a7f214c216c4373fe308d2be3`                                                                                                                                                                                                                                                                |
+| What moved    | No number. Both golden matrices, `npm run eval`, `npm run validation` (ablation, sensitivity, repeatability), `npm run orbit` (41/46, 5 misses) and the blind predictions give exactly the engine-v1 results: fixtures and scans stored before D23 keep the old workload rule, and the new rule only applies to a live graph scan |
 
 ## Three layers
 
@@ -327,9 +330,10 @@ right. On day 1 that per-person query most likely didn't answer for Mei (inferre
 the fallback counted only the scanned project's items (ORB: **8**). That fallback is per
 person, which is why Lena was counted site-wide both days (8, then 9 with ORB-37). The Data
 sources details of the day-1 ORB scan should list a "workload … counted in the scanned spaces"
-fallback. A proposed fix, not made: never mix the two counts in one scan (if anyone's
-site-wide count fails, say so on the row instead of a smaller number), and fetch the counts in
-the resumable batches rather than the budget-bound first step.
+fallback. **Fixed (approved 12 Dec, D23, `engine-v2`):** the counts are fetched in the
+resumable batches, one id per person, not in the budget-bound first step; a count that still
+fails after its retries shows "open items unknown" (no workload penalty, never "over
+capacity"), never the scanned project's smaller number. One scan never mixes the two.
 
 Day 2 (12 Dec UTC or later): the full rescan of all four projects, situation 6's F drop, the
 coverage "down X%", RW's stability, and the rows marked _not recorded_.

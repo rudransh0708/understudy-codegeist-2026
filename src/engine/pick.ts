@@ -41,7 +41,10 @@ export interface Candidate {
   score: number;
   closeness: number;
   sameTeam: boolean;
+  /** Open assigned items, site-wide; 0 when unknown (see openUnknown). */
   open: number;
+  /** D23: the site-wide count failed: no workload penalty, never "over capacity", said so. */
+  openUnknown?: boolean;
   status: CandidateStatus;
   consent: ConsentState | null;
   /** Items near this unit that the candidate works on, by title (most relevant first). */
@@ -223,8 +226,10 @@ function pickContext(
   const covered = [...new Set([...knowerIds, ...(opts.out ?? [])])];
   // One source of open items for every path (suggested, hand-picked, Rovo, simulator): the
   // scan's site-wide count, falling back to the team's own assignments.
-  const workload = {
-    ...snapshotWorkload(snapshot),
+  // D23: a site-wide scan never falls back to the scanned spaces for one person.
+  const siteWide = snapshot.workloadSiteWide === true;
+  const workload: Record<string, number> = {
+    ...(siteWide ? {} : snapshotWorkload(snapshot)),
     ...(snapshot.workload ?? {}),
     ...(opts.workload ?? {}),
   };
@@ -256,6 +261,7 @@ function pickContext(
   const evaluate = (p: { id: string; teamIds: string[] }): Candidate => {
     const closeness = maxPpr > 0 ? Math.min(1, (ppr.get(P(p.id)) ?? 0) / maxPpr) : 0;
     const sameTeam = p.teamIds.some((t) => coveredTeams.has(t));
+    const openUnknown = siteWide && workload[p.id] === undefined;
     const open = workload[p.id] ?? 0;
     const score =
       closeness +
@@ -265,7 +271,11 @@ function pickContext(
     const declined =
       consent?.state === 'declined' && daysBetween(consent.at, opts.now) < PICK.declineDays;
     const status: CandidateStatus =
-      open >= settings.overloadCap ? 'over capacity' : declined ? 'declined' : 'eligible';
+      !openUnknown && open >= settings.overloadCap
+        ? 'over capacity'
+        : declined
+          ? 'declined'
+          : 'eligible';
     const linkedItems = ctx.linkedTitles(p.id);
     const sharedWith = ctx.sharedWith(p.id, covered, nameOf);
     // One rule for every surface (suggested, hand-picked, Rovo): no linked item and no work
@@ -277,6 +287,7 @@ function pickContext(
         sharedWith,
         sameTeam,
         open,
+        openUnknown,
         status,
         unit,
         newToWork,
@@ -291,6 +302,7 @@ function pickContext(
       closeness: round(closeness),
       sameTeam,
       open,
+      ...(openUnknown && { openUnknown }),
       status,
       consent: consent?.state ?? null,
       linkedItems,
@@ -410,6 +422,7 @@ function candidateReasons(
     sharedWith: Candidate['sharedWith'];
     sameTeam: boolean;
     open: number;
+    openUnknown?: boolean;
     status: CandidateStatus;
     unit: Unit;
     newToWork?: boolean;
@@ -435,7 +448,11 @@ function candidateReasons(
   }
   if (c.newToWork && c.nearest) parts.push('nearest in the team’s work graph');
   if (c.sameTeam) parts.push('same team');
-  parts.push(`${c.open} open ${c.open === 1 ? 'item' : 'items'}`);
+  parts.push(
+    c.openUnknown
+      ? 'open items unknown: Atlassian didn’t return their count'
+      : `${c.open} open ${c.open === 1 ? 'item' : 'items'}`,
+  );
   if (c.status === 'over capacity')
     parts.push(`over capacity: at or above the cap of ${settings.overloadCap} open items`);
   if (c.status === 'declined') parts.push('declined in the last 30 days');

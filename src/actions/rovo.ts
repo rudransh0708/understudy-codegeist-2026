@@ -51,7 +51,7 @@ const describe = (c: Candidate) => ({
   name: c.name,
   accountId: c.id,
   reason: c.reason,
-  openItems: c.open,
+  openItems: c.openUnknown ? 'unknown' : c.open,
   status: c.status,
   newToWork: Boolean(c.newToWork),
   consent: c.consent ?? 'not asked',

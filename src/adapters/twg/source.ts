@@ -21,6 +21,7 @@ import {
   type GraphSource,
   type ScanTarget,
   type SourceLog,
+  workloadPerson,
 } from '../../engine/ports';
 import type {
   Edge,
@@ -33,7 +34,7 @@ import type {
   WorkItem,
 } from '../../engine/types';
 import { linkedIssueKeys } from '../adf';
-import { BudgetExhausted, classifyDiscovery, Meter, RateLimited } from '../meter';
+import { BudgetExhausted, classifyDiscovery, Meter } from '../meter';
 import type { GoalCache } from './goal-cache';
 import { mapRestPage, type RestGraphSource } from '../rest';
 import { fetchAll, type GraphCall, type GraphNode } from './connection';
@@ -102,12 +103,16 @@ export class TwgGraphSource implements GraphSource {
     log: SourceLog,
     minGapMs = 0,
     maxPages?: number,
-    /** A secondary input (goals, workload): its failures never make a scan degraded (D14). */
-    secondary = false,
+    /**
+     * A secondary input (goals, workload): its failures never make a scan degraded (D14).
+     * 'resumable' (workload, D23): a wait that doesn't fit ends the batch like a core call, so
+     * the count resumes in the next one instead of being given up.
+     */
+    secondary: boolean | 'resumable' = false,
   ) {
     // A secondary call retries only while the wait fits this call; then it gives up on that one
     // input instead of pausing the whole scan for it (D14).
-    const onNoRoom = secondary ? 'fail' : (this.noRoom.get(meter) ?? 'split');
+    const onNoRoom = secondary === true ? 'fail' : (this.noRoom.get(meter) ?? 'split');
     const policy = (this.deps.policy ?? defaultPolicy)(onNoRoom);
     return fetchAll(
       this.deps.call,
@@ -451,38 +456,11 @@ export class TwgGraphSource implements GraphSource {
         await this.restPages([...confluence], keyToId, pages, edges, meter, log);
     }
 
-    // 6. Workload: each member's open assigned work items, site-wide (R3, D10). A failure is a
-    // logged fallback; PICK then counts the person's open items in the scanned spaces.
-    const workload: Record<string, number> = {};
-    for (const p of people.values()) {
-      if (!p.teamIds.length || p.accountType !== 'atlassian') continue;
-      const r = await this.graph(
-        QUERIES.userAssigned,
-        ari.user(p.id),
-        meter,
-        log,
-        0,
-        undefined,
-        true,
-      ).catch((err: unknown) => {
-        if (err instanceof RateLimited) throw err;
-        if (err instanceof BudgetExhausted) return { ok: false as const, error: 'budget' };
-        throw err;
-      });
-      if (!r.ok) {
-        addFallback(
-          log,
-          'workload',
-          `atlassianUserAssignedJiraWorkItems failed: ${r.error}; counted in the scanned spaces`,
-        );
-        continue;
-      }
-      workload[p.id] = r.nodes.filter(
-        (n) =>
-          n.__typename === 'JiraWorkItem' &&
-          STATUS[str(obj(obj(n.status)?.statusCategory)?.key) ?? ''] !== 'done',
-      ).length;
-    }
+    // 6. Workload (D23): each member's open assigned items, site-wide, counted in phase 2 (one
+    // resumable id per person), so a count never has to fit phase 1's budget.
+    const workloadPeople = [...people.values()]
+      .filter((p) => p.teamIds.length && p.accountType === 'atlassian')
+      .map((p) => p.id);
 
     return finish({
       teamId: teamAri,
@@ -492,7 +470,7 @@ export class TwgGraphSource implements GraphSource {
       workItems,
       pages: [...pages.values()],
       edges,
-      workload,
+      workloadPeople,
       ...(pagesWithoutBody?.length && { pagesWithoutBody }),
     });
   }
@@ -562,7 +540,9 @@ export class TwgGraphSource implements GraphSource {
       for (const id of ids) {
         // An id needs at most ~4 requests; never start one that can't finish.
         if (!meter.fits(4)) break;
-        if (items.has(id)) await this.itemDetails(id, out, meter, log, goals);
+        const person = workloadPerson(id);
+        if (person) await this.workloadOf(person, out, meter, log);
+        else if (items.has(id)) await this.itemDetails(id, out, meter, log, goals);
         else if (pages.has(id))
           await this.pageDetails(id, pages.get(id) as Page, authorOf.get(id), out, meter, log);
         if (pages.has(id) && withoutBody.has(id)) {
@@ -581,6 +561,37 @@ export class TwgGraphSource implements GraphSource {
     log.durationMs = meter.elapsedMs;
     if (meter.waitMs) log.waitMs = meter.waitMs;
     return out;
+  }
+
+  /**
+   * One person's open assigned items, site-wide (R3, D10, D23). A secondary input: a wait the
+   * server asks for ends the batch (the id stays pending and resumes); a count that still fails
+   * after its retries is "open items unknown", never the scanned spaces' count.
+   */
+  private async workloadOf(personId: string, out: Details, meter: Meter, log: SourceLog) {
+    const r = await this.graph(
+      QUERIES.userAssigned,
+      ari.user(personId),
+      meter,
+      log,
+      0,
+      undefined,
+      'resumable',
+    );
+    if (!r.ok) {
+      (out.workloadUnknown ??= []).push(personId);
+      addFallback(
+        log,
+        'workload',
+        `atlassianUserAssignedJiraWorkItems failed: ${r.error}; open items unknown`,
+      );
+      return;
+    }
+    (out.workload ??= {})[personId] = r.nodes.filter(
+      (n) =>
+        n.__typename === 'JiraWorkItem' &&
+        STATUS[str(obj(obj(n.status)?.statusCategory)?.key) ?? ''] !== 'done',
+    ).length;
   }
 
   private async itemDetails(
