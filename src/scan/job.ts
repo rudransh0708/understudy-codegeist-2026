@@ -21,6 +21,7 @@ import type { EngineSettings } from '../engine/settings';
 import type { SnapshotMeta } from '../engine/types';
 import { assembleSnapshot } from '../engine/snapshot';
 import { hasOwnWork, ownWorkIn, withoutOwnWork, type OwnArtifacts, type OwnWork } from './own-work';
+import { withBackupNotes } from './backup-notes';
 import {
   BudgetExhausted,
   RateLimited,
@@ -345,7 +346,13 @@ async function finish(
   if (goalsNotRefreshed) snapshot.meta.goalsNotRefreshed = goalsNotRefreshed;
   const consents = (await deps.consents?.()) ?? [];
   const withPledges = withConsent(snapshot, consents);
-  const report = analyzeTeam(withPledges, settings);
+  // Why lines for a backup's yes and their work since (backup-notes.ts, live 12 Dec).
+  const report = withBackupNotes(
+    analyzeTeam(withPledges, settings),
+    withPledges,
+    consents,
+    settings,
+  );
   const picks = picksForReport(withPledges, report.ranked, {
     settings,
     consents,

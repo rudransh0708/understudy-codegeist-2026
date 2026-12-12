@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { FixtureGraphSource } from '../src/adapters/fixture';
 import { allScores, analyzeTeam } from '../src/engine/analyze';
 import { withConsent } from '../src/engine/consent';
+import { withBackupNotes } from '../src/scan/backup-notes';
 import { fragilityLoad } from '../src/engine/coverage';
 import type { GraphSnapshot } from '../src/engine/graph';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
@@ -20,10 +21,10 @@ import { keyOf } from './score';
 
 const REFERENCE = new Date('2026-12-03T12:00:00Z');
 const P = (k: string) => `nw:person:${k}`;
-const OS = 'orb:item:offline-sync';
+export const OS = 'orb:item:offline-sync';
 
 /** One day later: everything already there is a day older, every due date a day closer. */
-function dayLater(g: GraphSnapshot): GraphSnapshot {
+export function dayLater(g: GraphSnapshot): GraphSnapshot {
   return {
     ...g,
     items: g.items.map((i) => ({
@@ -35,13 +36,13 @@ function dayLater(g: GraphSnapshot): GraphSnapshot {
   };
 }
 
-const id = (g: GraphSnapshot, k: string) => {
+export const id = (g: GraphSnapshot, k: string) => {
   const found = g.items.find((i) => keyOf(i.id) === k);
   if (!found) throw new Error(`no item ${k}`);
   return found.id;
 };
 
-function withHandoverTask(g: GraphSnapshot): GraphSnapshot {
+export function withHandoverTask(g: GraphSnapshot): GraphSnapshot {
   return {
     ...g,
     items: [
@@ -63,7 +64,7 @@ function withHandoverTask(g: GraphSnapshot): GraphSnapshot {
   };
 }
 
-function lenaComments(g: GraphSnapshot, item: string, text: string): GraphSnapshot {
+export function lenaComments(g: GraphSnapshot, item: string, text: string): GraphSnapshot {
   return {
     ...g,
     edges: [...g.edges, { type: 'commented', personId: P('lena'), itemId: item, atOffsetDays: 0 }],
@@ -74,7 +75,7 @@ function lenaComments(g: GraphSnapshot, item: string, text: string): GraphSnapsh
   };
 }
 
-function lenaTakes(g: GraphSnapshot, item: string): GraphSnapshot {
+export function lenaTakes(g: GraphSnapshot, item: string): GraphSnapshot {
   return {
     ...g,
     edges: [
@@ -94,7 +95,13 @@ export async function scenario(g: GraphSnapshot, pledged: boolean) {
   const consents = pledged
     ? [{ unitId: OS, personId: P('lena'), state: 'pledged' as const, at: '2026-12-03' }]
     : [];
-  const report = analyzeTeam(withConsent(snap, consents), DEFAULT_SETTINGS);
+  const scored = withConsent(snap, consents);
+  const report = withBackupNotes(
+    analyzeTeam(scored, DEFAULT_SETTINGS),
+    scored,
+    consents,
+    DEFAULT_SETTINGS,
+  );
   const os = allScores(report).find((r) => r.id === OS);
   return {
     F: os?.F ?? 0,
@@ -102,6 +109,7 @@ export async function scenario(g: GraphSnapshot, pledged: boolean) {
     label: os?.label ?? 'not ranked',
     load: fragilityLoad(report.ranked),
     knowers: os?.knowers.map((k) => keyOf(k.id)).join(', ') ?? '',
+    why: os?.reasons ?? [],
   };
 }
 

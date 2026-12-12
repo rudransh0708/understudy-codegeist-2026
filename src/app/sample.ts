@@ -5,6 +5,7 @@ import { FixtureGraphSource } from '../adapters/fixture';
 import { analyzeTeam } from '../engine/analyze';
 import { picksForReport, type Consent } from '../engine/pick';
 import { withConsent } from '../engine/consent';
+import { withBackupNotes } from '../scan/backup-notes';
 import { fragilityLoad } from '../engine/coverage';
 import type { GraphSnapshot } from '../engine/graph';
 import type { EngineSettings } from '../engine/settings';
@@ -61,7 +62,7 @@ export async function sampleReport(now: Date, settings: EngineSettings): Promise
   const firstScan = daysBefore(today, SAMPLE_STORY.firstScanDaysAgo);
   const was = analyzeTeam(plain, settings);
   const snapshot = withConsent(plain, consents);
-  const report = analyzeTeam(snapshot, settings);
+  const report = withBackupNotes(analyzeTeam(snapshot, settings), snapshot, consents, settings);
   // Sample picks are shown read-only: nobody can be asked on the sample team.
   const picks = picksForReport(snapshot, report.ranked, {
     settings,

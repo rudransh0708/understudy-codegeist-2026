@@ -832,3 +832,10 @@ the golden matrices and Orbit offline give the same numbers.
 
 **Limits.** Work the backup really does on the handover task itself (comments on ORB-37) is
 not counted either; it counts once it happens on the item's own children or pages.
+
+**Why text (12 Dec, after Lena's step 4).** A drop caused by the backup is now said in the
+row's reasons, right after who holds the knowledge: "backup Lena said yes (lowers risk; not
+knowledge yet)" for the pledge, and "Lena has started: took ORB-8 Sync queue (N% of the
+knowledge)" for knowledge edges since the yes. N counts real work only, never the pledge.
+Comments never make a "started" line. Built in `src/scan/backup-notes.ts` from the scored
+snapshot, so the numbers and the engine-v1 hash are unchanged (`tests/backup-notes.test.ts`).
