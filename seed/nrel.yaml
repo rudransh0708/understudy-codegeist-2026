@@ -1,0 +1,456 @@
+# NREL "Northwind Reliability": a separate validation project (docs/nrel-expected.md).
+# `npm run seed -- --profile judge --spec nrel`
+#
+# Written with its expected results (docs/nrel-expected.md, tests/fixtures/nrel/ground-truth.json)
+# and committed with them, before any seeding or engine run. Never changed to make a result pass.
+#
+# - The same 6 accounts (env 1..6), no new people. Rules R1–R9 are Northwind's; none is redefined.
+# - Open items are counted site-wide (D11, D23). On 12 Dec the site has Ali 24, Mei 13, Priya 12,
+#   Lena 10, Sam 9, Omar 6. 15 is "over capacity", and the committed PAY/NWPLAT/ORB results name
+#   Mei, Sam, Priya and Omar as backups, so NREL assigns open work only to Omar (+5), Ali (+2,
+#   already over) and Lena (+1). Mei's NREL work is created by her and left unassigned or done:
+#   she stays at 13, so NWPLAT's CI build cache keeps Mei as its backup.
+# - Three situations: (a) conflicting decisions (Retry policy v1 superseded, v2 accepted, an
+#   8-attempt proposal rejected); (b) incident readiness (DB failover: Omar only; Search
+#   recovery: Mei only; Release rollback + Rollback guide: Sam and Ali, the negative control);
+#   (c) the approver is not the expert (Priya moves "Release sync engine 3.2" and approves it in
+#   a comment; she never builds anything in NREL).
+# - By hand (docs/nrel-expected.md): the Atlassian team "Northwind Reliability" (all 6, linked
+#   to Jira NREL and Confluence NREL) and the goal "Q1 2027: on-call readiness" (owner Omar,
+#   linked to DB failover only). Understudy reads no on-call schedule: the goal link and the
+#   due date are what make DB failover important.
+
+version: 1
+seedLabel: understudy-seed
+idLabelPrefix: nrel-
+
+people:
+  - {
+      key: priya,
+      env: 1,
+      name: Priya Raman,
+      role: 'Release approver (moves items, builds nothing)',
+      team: nrel,
+    }
+  - {
+      key: sam,
+      env: 2,
+      name: Sam Okafor,
+      role: 'Release engineer; on the pager rota with Omar',
+      team: nrel,
+    }
+  - {
+      key: ali,
+      env: 3,
+      name: Ali Haddad,
+      role: 'Release engineer (over capacity site-wide)',
+      team: nrel,
+    }
+  - { key: mei, env: 4, name: Mei Lin, role: 'Search and sync expert', team: nrel }
+  - {
+      key: omar,
+      env: 5,
+      name: Omar Farouk,
+      role: 'Database lead (the failover expert)',
+      team: nrel,
+    }
+  - {
+      key: lena,
+      env: 6,
+      name: Lena Novak,
+      role: 'Webhooks owner (writes the retry ADRs)',
+      team: nrel,
+    }
+
+teams:
+  - { key: nrel, name: Northwind Reliability, spaces: [NREL] }
+
+spaces:
+  jira:
+    - { key: NREL, name: Northwind Reliability, team: nrel }
+  confluence:
+    - { key: NREL, name: Northwind Reliability }
+
+goal:
+  id: goal-on-call-readiness
+  name: 'Q1 2027: on-call readiness'
+  owner: omar
+  target: 2027-03-31
+  linkedEpics: [db-failover]
+  update: { author: omar, status: on-track, text: 'Failover drill is booked; runbook first.' }
+
+settings:
+  overloadCap: 15
+  criticalDueDays: 14
+  importanceWeights: { base: 1, goalLinked: 1, dueSoon: 1 }
+
+rules: []
+
+busFactors:
+  - team: nrel
+    value: 1
+    reason: Omar alone stalls DB failover (goal-linked, due in 5 days); Mei alone stalls Sync engine 3.2 and Lena alone Webhook retries (due in 12 and 9 days). Release rollback is critical too but needs Sam and Ali both out.
+
+absences:
+  - id: A
+    out: [omar]
+    window: '+1d..+7d'
+    stalls: [db-failover, db-failover-runbook]
+    understudies: { db-failover: sam }
+    reason: Omar is the only knower of DB failover and its runbook. Sam is on the pager rota with Omar, and DB failover links to that rota.
+  - id: B
+    out: [mei]
+    window: '+1d..+7d'
+    stalls: [sync-engine, search-recovery, search-recovery-runbook]
+    understudies: { sync-engine: omar, search-recovery: omar }
+    reason: Mei is the only knower of Sync engine 3.2, Search recovery and its runbook. Omar did the Search capacity alerts Mei created. Priya approved the sync release but built nothing, so she is not a candidate.
+
+decisions:
+  - id: d-retry-v1
+    item: retry-policy-v1
+    page: retry-policy-v1
+    source: confluence-decision
+    author: lena
+    what: We retry a failed webhook 6 times over 48 hours.
+    why: Partners asked for quick redelivery after short outages.
+  - id: d-retry-v2
+    item: retry-policy-v2
+    page: retry-policy-v2
+    source: confluence-decision
+    author: lena
+    what: We retry a failed webhook 4 times over 72 hours, with exponential backoff.
+    why: 6 attempts in 48 hours hit partner rate limits during the October outage; 4 attempts over 72 hours delivered 97% of failed webhooks in the November load test.
+
+epics:
+  - id: db-failover
+    space: NREL
+    title: DB failover
+    creator: omar
+    assignee: omar
+    status: in_progress
+    due: '+5d'
+    goalLinked: true
+    links: [{ type: Relates, to: pager-rota }]
+    description: Promote the payments replica when the primary fails, and get the app back on it within 5 minutes. The steps are on the "DB failover runbook" page.
+    comments:
+      - { author: sam, text: 'Will the drill run during my pager week?' }
+      - { author: omar, text: 'Yes, Tuesday at 10. I will drive, you watch the dashboards.' }
+    expected:
+      fragility: high
+      knowers: [omar]
+      understudy: sam
+      tests: incident-readiness, on-call-goal
+      reason: Omar created and owns the epic and all 4 children; goal-linked, due in 5 days, 3 open children (I 0.79, K 1). Sam is the backup through the linked pager rota.
+
+  - id: search-recovery
+    space: NREL
+    title: Search recovery
+    creator: mei
+    assignee: null
+    status: in_progress
+    links: [{ type: Relates, to: search-alerts }]
+    description: Restore merchant search from a snapshot, or rebuild it from the event log, when the index is lost.
+    comments:
+      - { author: lena, text: 'How long is search down during a full rebuild?' }
+      - { author: mei, text: 'About 40 minutes from the event log; the snapshot restore takes 6.' }
+    expected:
+      fragility: medium
+      knowers: [mei]
+      understudy: omar
+      tests: incident-readiness, single-knower-not-urgent
+      reason: Mei created the epic and all 3 children (nobody is assigned yet); no goal, no due date, 2 open children (I 0.11, K 1). Omar did the linked Search capacity alerts.
+
+  - id: release-rollback
+    space: NREL
+    title: Release rollback
+    creator: sam
+    assignee: ali
+    status: in_progress
+    due: '+6d'
+    description: Roll a bad release back in under 10 minutes, including the database. The steps are on the "Rollback guide" page.
+    comments:
+      - { author: omar, text: 'Does rollback cover the DB migrations too?' }
+      - { author: ali, text: 'Yes, every migration now ships with its down-migration.' }
+    expected:
+      fragility: low
+      knowers: [sam, ali]
+      understudy: null
+      tests: negative-control, critical-but-shared
+      reason: Due in 6 days (critical), but Sam (created the epic and the done smoke test) and Ali (assigned the epic, built the down-migrations) hold it about equally (K 1.99), so F is about 0.
+
+  - id: webhook-retries
+    space: NREL
+    title: Webhook retries
+    creator: lena
+    assignee: lena
+    status: in_progress
+    due: '+9d'
+    links: [{ type: Relates, to: webhook-dashboard }]
+    description: Retry partner webhooks that fail. The retry policy is recorded on the policy pages in the NREL space.
+    comments:
+      - { author: sam, text: 'Do partners see the retries on the dashboard?' }
+      - { author: lena, text: 'Yes, each attempt shows with its status code.' }
+    expected:
+      fragility: high
+      knowers: [lena]
+      understudy: sam
+      tests: conflicting-decisions
+      reason: Lena created and owns the epic and both children; due in 9 days, 1 open child (I 0.38, K 1). Sam built the linked Partner webhook dashboard with her.
+
+  - id: sync-engine
+    space: NREL
+    title: Sync engine 3.2
+    creator: mei
+    assignee: null
+    status: in_progress
+    due: '+12d'
+    description: The 3.2 release of the sync engine, with delta encoding and conflict log compaction.
+    comments:
+      - { author: priya, text: 'Scope approved for 3.2.' }
+      - { author: mei, text: 'Thanks. Compaction lands this week.' }
+    expected:
+      fragility: high
+      knowers: [mei]
+      understudy: omar
+      tests: approver-not-expert
+      reason: Mei created the epic and all 3 children; due in 12 days, 2 open children (I 0.41, K 1). Priya moved the release item and approved it in comments, which are not knowledge (R8, R2), so she is neither a knower nor a candidate.
+
+items:
+  # ---- DB failover (Omar only)
+  - {
+      id: df-1,
+      epic: db-failover,
+      title: Promote the replica,
+      creator: omar,
+      assignee: omar,
+      status: in_progress,
+      comments: [{ author: omar, text: 'Promotion is one command now; the runbook has it.' }],
+    }
+  - {
+      id: df-2,
+      epic: db-failover,
+      title: Failover drill in staging,
+      creator: omar,
+      assignee: omar,
+      status: todo,
+    }
+  - {
+      id: df-3,
+      epic: db-failover,
+      title: Reset connection pools after failover,
+      creator: omar,
+      assignee: omar,
+      status: todo,
+      comments:
+        [
+          { author: ali, text: 'The checkout service caches connections for 30 seconds.' },
+          { author: omar, text: 'Good catch, the reset step now covers it.' },
+        ],
+    }
+  - {
+      id: df-4,
+      epic: db-failover,
+      title: Replica lag alert,
+      creator: omar,
+      assignee: omar,
+      status: done,
+    }
+  # ---- Search recovery (Mei only; created by her, not assigned)
+  - {
+      id: sr-1,
+      epic: search-recovery,
+      title: Snapshot restore script,
+      creator: mei,
+      assignee: null,
+      status: in_progress,
+    }
+  - {
+      id: sr-2,
+      epic: search-recovery,
+      title: Rebuild the index from the event log,
+      creator: mei,
+      assignee: null,
+      status: todo,
+    }
+  - {
+      id: sr-3,
+      epic: search-recovery,
+      title: Search health check,
+      creator: mei,
+      assignee: mei,
+      status: done,
+    }
+  # ---- Release rollback (Sam + Ali: the negative control)
+  - {
+      id: rr-1,
+      epic: release-rollback,
+      title: Rollback smoke test,
+      creator: sam,
+      assignee: sam,
+      status: done,
+    }
+  - {
+      id: rr-2,
+      epic: release-rollback,
+      title: Down-migrations for the release database,
+      creator: ali,
+      assignee: ali,
+      status: in_progress,
+    }
+  # ---- Webhook retries (Lena only)
+  - {
+      id: wr-1,
+      epic: webhook-retries,
+      title: Retry jitter,
+      creator: lena,
+      assignee: lena,
+      status: done,
+    }
+  - {
+      id: wr-2,
+      epic: webhook-retries,
+      title: Roll out retry policy v2,
+      creator: lena,
+      assignee: null,
+      status: todo,
+    }
+  # ---- Sync engine 3.2 (Mei only; Priya approves the release item)
+  - {
+      id: se-1,
+      epic: sync-engine,
+      title: Delta encoding,
+      creator: mei,
+      assignee: mei,
+      status: done,
+    }
+  - {
+      id: se-2,
+      epic: sync-engine,
+      title: Conflict log compaction,
+      creator: mei,
+      assignee: null,
+      status: in_progress,
+    }
+  - {
+      id: se-3,
+      epic: sync-engine,
+      title: Release sync engine 3.2,
+      creator: mei,
+      assignee: null,
+      status: in_progress,
+      transitionBy: priya,
+      comments:
+        [
+          { author: priya, text: 'Approved for the 3.2 release. Moving it to In Progress.' },
+          { author: mei, text: 'Release notes are in the epic.' },
+        ],
+    }
+  # ---- Standalone: the shared work that makes the backups
+  - {
+      id: pager-rota,
+      space: NREL,
+      title: Pager rota for January,
+      creator: sam,
+      assignee: omar,
+      status: todo,
+      comments: [{ author: sam, text: 'Omar and I swap weeks; the drill is in my week.' }],
+    }
+  - {
+      id: search-alerts,
+      space: NREL,
+      title: Search capacity alerts,
+      creator: mei,
+      assignee: omar,
+      status: done,
+    }
+  - {
+      id: webhook-dashboard,
+      space: NREL,
+      title: Partner webhook dashboard,
+      creator: lena,
+      assignee: sam,
+      status: done,
+    }
+
+pages:
+  - id: db-failover-runbook
+    title: DB failover runbook
+    creator: omar
+    editors: []
+    relatesTo: db-failover
+    body: 'On-call steps when the payments primary fails: check replica lag, promote the replica, reset connection pools, then confirm checkout traffic.'
+    comments:
+      - { author: sam, text: 'Can we add where the lag dashboard lives?' }
+    expected:
+      fragility: high
+      knowers: [omar]
+      understudy: null
+      tests: incident-readiness, byline
+      reason: Omar alone; documents DB failover (I 0.9 x 0.79 = 0.711).
+
+  - id: search-recovery-runbook
+    title: Search recovery runbook
+    creator: mei
+    editors: []
+    relatesTo: search-recovery
+    body: 'How to restore merchant search from the nightly snapshot, and how to rebuild it from the event log when the snapshot is stale.'
+    expected:
+      fragility: medium
+      knowers: [mei]
+      understudy: null
+      tests: incident-readiness
+      reason: Mei alone; documents Search recovery (I 0.9 x 0.11 = 0.099).
+
+  - id: rollback-guide
+    title: Rollback guide
+    creator: sam
+    editors: [ali]
+    editNotes:
+      ali: 'Added the database step: run the down-migrations before switching traffic back.'
+    relatesTo: release-rollback
+    body: 'How to roll a release back: freeze deploys, switch traffic to the previous build, run the smoke test.'
+    comments:
+      - { author: ali, text: 'Tested this on Friday, 8 minutes end to end.' }
+    expected:
+      fragility: low
+      knowers: [sam, ali]
+      understudy: null
+      tests: negative-control
+      reason: Sam wrote it, Ali edited it (0.9 vs 0.6, K 1.92); documents Release rollback (I 0.9 x 0.38 = 0.342), F = 0.342 x 0.077 = 0.026.
+
+  - id: retry-policy-v1
+    title: Retry policy v1 (superseded)
+    creator: lena
+    editors: []
+    relatesTo: webhook-retries
+    body: 'Status: superseded on 1 Dec 2026 by "Retry policy v2". Kept for history; do not use.'
+    decision: d-retry-v1
+    expected:
+      fragility: high
+      knowers: [lena]
+      understudy: null
+      tests: conflicting-decisions
+      reason: Lena alone; documents Webhook retries (I 0.9 x 0.38 = 0.342). Understudy cannot tell a superseded page from a live one, so it ranks like any other doc of live work.
+
+  - id: retry-policy-v2
+    title: Retry policy v2
+    creator: lena
+    editors: []
+    relatesTo: webhook-retries
+    body: 'Status: accepted on 1 Dec 2026. Replaces "Retry policy v1".'
+    decision: d-retry-v2
+    comments:
+      - {
+          author: ali,
+          text: 'Proposal: raise it to 8 attempts so slow partners still get every event.',
+        }
+      - {
+          author: lena,
+          text: 'Rejected: 8 attempts brings the rate-limit problem back. We stay at 4 attempts over 72 hours.',
+        }
+    expected:
+      fragility: high
+      knowers: [lena]
+      understudy: null
+      tests: conflicting-decisions
+      reason: Lena alone; documents Webhook retries (I 0.342).

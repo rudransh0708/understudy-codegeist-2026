@@ -61,7 +61,7 @@ export function buildFixture(spec: Spec, prefix = 'nw'): GraphSnapshot {
       dueOffsetDays: e.due === undefined ? null : parseOffset(e.due),
     });
     edge('created', e.creator, e.id);
-    edge('assigned', e.assignee, e.id);
+    if (e.assignee) edge('assigned', e.assignee, e.id);
     addComments(e.id, e.comments);
   }
   for (const i of spec.items) {

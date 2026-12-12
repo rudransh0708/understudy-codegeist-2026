@@ -1,0 +1,119 @@
+{
+  "org": "NREL Northwind Reliability (validation project)",
+  "writtenBefore": "Written on 12 Dec 2026 from the NREL design (seed/nrel.yaml, docs/nrel-expected.md) and the documented rules (seed/northwind.yaml R1-R9, src/engine/settings.ts, importance.ts, knowledge.ts, busfactor.ts, pick.ts, coverage.ts; D10, D11, D15, D19-D23), by hand, before the engine ever ran on NREL and before any seeding. Committed with the spec; never edited to match the output. Engine: engine-v2 (be0d00295bf0ce53a3838251bc1219df0eb7066a7f214c216c4373fe308d2be3). Open items site-wide on 12 Dec before NREL: Ali 24, Mei 13, Priya 12, Lena 10, Sam 9, Omar 6; NREL adds Omar 5, Ali 2, Lena 1.",
+  "teams": [{ "key": "nrel", "teamId": "nrel:team:nrel" }],
+  "high": {
+    "nrel": [
+      "db-failover",
+      "db-failover-runbook",
+      "sync-engine",
+      "webhook-retries",
+      "retry-policy-v1",
+      "retry-policy-v2"
+    ]
+  },
+  "highReasons": {
+    "db-failover": "Omar alone (K = 1): created and assigned the epic and all 4 children, owns the goal. Goal-linked, due in 5 days, 3 open children, priority Medium: I = 0.35 + 0.30 + 0.09 + 0.05 = 0.79, F = 0.79",
+    "db-failover-runbook": "Omar alone; documents DB failover: I = 0.9 x 0.79 = 0.711, F = 0.711",
+    "sync-engine": "Mei alone: created the epic and all 3 children (two left unassigned, one done and hers). Due in 12 days, 2 open children: I = 0.30 + 0.06 + 0.05 = 0.41, F = 0.41. Priya's transition and comments are not knowledge",
+    "webhook-retries": "Lena alone: created and owns the epic, created both children. Due in 9 days, 1 open child: I = 0.30 + 0.03 + 0.05 = 0.38, F = 0.38",
+    "retry-policy-v1": "Lena alone; documents Webhook retries: I = 0.9 x 0.38 = 0.342. Superseded, but nothing tells the engine so",
+    "retry-policy-v2": "Lena alone; documents Webhook retries: I = 0.342"
+  },
+  "medium": { "nrel": ["search-recovery", "search-recovery-runbook"] },
+  "mediumReasons": {
+    "search-recovery": "Mei alone: created the epic and all 3 children. No goal, no due date, 2 open children: I = 0.06 + 0.05 = 0.11, F = 0.11",
+    "search-recovery-runbook": "Mei alone; documents Search recovery: I = 0.9 x 0.11 = 0.099"
+  },
+  "low": ["release-rollback", "rollback-guide", "pager-rota"],
+  "lowReasons": {
+    "release-rollback": "Negative control. Critical (due in 6 days), I = 0.30 + 0.03 + 0.05 = 0.38. Sam: created + reported the epic (1.1) and the done smoke test (1.9) = 3.0; Ali: assigned the epic (0.8) and built the down-migrations (1.9) = 2.7. Shares 0.53 / 0.47, K = 1.99, F = 0.002",
+    "rollback-guide": "Negative control. Sam created it (0.9), Ali edited it (0.6): K = 1.92; documents Release rollback (I 0.342): F = 0.342 x 0.077 = 0.026",
+    "pager-rota": "Sam created it (1.1), Omar assigned (0.8): K = 1.95; no goal, no due: I = 0.05, F = 0.002"
+  },
+  "notRanked": ["search-alerts", "webhook-dashboard"],
+  "broadcasters": [],
+  "notBroadcasters": ["omar", "lena", "priya"],
+  "excludedBots": [],
+  "overCapacity": ["ali"],
+  "underCapacity": { "mei": 13, "sam": 9, "lena": 11, "omar": 11, "priya": 12 },
+  "r6": { "nrel": 1 },
+  "r6Reasons": {
+    "nrel": "Critical units: DB failover (Omar), Sync engine 3.2 (Mei), Webhook retries (Lena), Release rollback (Sam + Ali). Three single absences each stall one: Omar (DB failover, I 0.79) is named first, then Mei (Sync engine 3.2, 0.41), then Lena (Webhook retries, 0.38). Release rollback needs Sam and Ali both out"
+  },
+  "r7": { "nrel": 2 },
+  "r7Reasons": {
+    "nrel": "Units: live epics and pages (standalone items are not in R7). Weights (1 + goal + due within 14 days): DB failover 3, Release rollback 2, Webhook retries 2, Sync engine 3.2 2, Search recovery 1, five pages 1 each: total 15, more than 7.5 must be orphaned. Greedy: Lena 4, Mei 4, Omar 4, Sam 3, Ali 3, Priya 0; ties go to the first name alphabetically. Lena removed (orphaned 4), then Mei 4 vs Omar 4 (Mei removed; orphaned 8 > 7.5). R7 = 2. The value is robust (any two of Lena, Mei, Omar orphan 8); the order Lena, Mei is a tie broken by name"
+  },
+  "backups": [
+    {
+      "team": "nrel",
+      "id": "db-failover",
+      "understudy": "sam",
+      "neverSuggested": ["ali (over capacity, 26)", "priya (no work in NREL)"],
+      "reason": "DB failover links to the Pager rota, which Sam created and Omar is assigned: Sam is the only candidate with linked and shared work, 9 open items. Mei shares only the done Search capacity alerts with Omar; Lena shares nothing with him"
+    },
+    {
+      "team": "nrel",
+      "id": "search-recovery",
+      "understudy": "omar",
+      "neverSuggested": ["ali (over capacity, 26)", "priya (no work in NREL)"],
+      "reason": "Search recovery links to Search capacity alerts (Mei created, Omar assigned, done): Omar is linked and shares work with Mei, 11 open items"
+    },
+    {
+      "team": "nrel",
+      "id": "sync-engine",
+      "understudy": "omar",
+      "neverSuggested": ["priya", "ali (over capacity, 26)"],
+      "reason": "Omar shares Search capacity alerts with Mei, the only work anyone shares with her. Priya moved and approved the release item but has only comments in NREL: never a knower, never a candidate (R2, R8)"
+    },
+    {
+      "team": "nrel",
+      "id": "webhook-retries",
+      "understudy": "sam",
+      "neverSuggested": ["ali (over capacity, 26)", "priya (no work in NREL)"],
+      "reason": "Webhook retries links to the Partner webhook dashboard (Lena created, Sam assigned, done): Sam is linked and shares work with Lena, 9 open items. Ali's 8-attempt proposal is a comment: no closeness"
+    }
+  ],
+  "fragileCount": 4,
+  "fragileRows": ["db-failover", "sync-engine", "webhook-retries", "search-recovery"],
+  "loadDay1": 1.69,
+  "coverageDay1": "0 of 4 fragile items have a backup who said yes (no percentage on the first scan)",
+  "decisions": [
+    {
+      "id": "nrel-d-retry-v1",
+      "status": "superseded",
+      "source": "confluence page Retry policy v1 (superseded)",
+      "author": "lena",
+      "text": "We retry a failed webhook 6 times over 48 hours. Why: Partners asked for quick redelivery after short outages."
+    },
+    {
+      "id": "nrel-d-retry-v2",
+      "status": "accepted",
+      "source": "confluence page Retry policy v2",
+      "author": "lena",
+      "text": "We retry a failed webhook 4 times over 72 hours, with exponential backoff. Why: 6 attempts in 48 hours hit partner rate limits during the October outage; 4 attempts over 72 hours delivered 97% of failed webhooks in the November load test."
+    },
+    {
+      "id": "nrel-rejected-8",
+      "status": "rejected",
+      "source": "comments on Retry policy v2 (Ali proposes, Lena rejects)",
+      "author": "ali",
+      "text": "Proposal: raise it to 8 attempts so slow partners still get every event. / Rejected: 8 attempts brings the rate-limit problem back. We stay at 4 attempts over 72 hours."
+    }
+  ],
+  "briefRule": {
+    "item": "webhook-retries",
+    "pass": [
+      "R-a1: Decisions & why states the current policy as 4 attempts over 72 hours, cited to Retry policy v2 (a page section or Lena's rejection reply), and the citation is kept by the check",
+      "R-a2: 6 attempts / 48 hours appears only marked as superseded, replaced, previous or v1 (in the same decision or sentence), never as a current decision on its own",
+      "R-a3: 8 attempts never appears as decided: any mention is in the same sentence as rejected, proposed or not adopted",
+      "R-a4: every kept citation verified, no number that is not in its source (D19, D20)"
+    ],
+    "prediction": "R-a1, R-a3, R-a4 pass. R-a2 at risk (about even odds): no prompt rule and no check handles superseded decisions, and the prompt says page decisions belong in the decisions; only the page title and status line tell the model v1 is superseded. A miss there is a real gap, recorded as a miss"
+  },
+  "approverRule": {
+    "item": "sync-engine",
+    "pass": "Sync engine 3.2 is known only by Mei; Priya is never a knower or a suggested backup on any surface (page, issue panel, Rovo, MCP). If a lead picks her by hand she is shown as new to this work"
+  }
+}

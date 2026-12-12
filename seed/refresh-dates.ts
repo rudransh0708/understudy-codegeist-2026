@@ -31,10 +31,14 @@ async function main() {
     }
     const due = offsetToDate(parseOffset(e.due), today);
     if (issue.fields.duedate !== due) {
-      // PUT /rest/api/3/issue/{key} — Edit issue (as the assignee)
-      await client(clients, e.assignee).write('PUT', `/rest/api/3/issue/${issue.key}`, {
-        fields: { duedate: due },
-      });
+      // PUT /rest/api/3/issue/{key} — Edit issue (as the assignee, or the creator if unassigned)
+      await client(clients, e.assignee ?? e.creator).write(
+        'PUT',
+        `/rest/api/3/issue/${issue.key}`,
+        {
+          fields: { duedate: due },
+        },
+      );
     }
     console.log(
       `  ${issue.key.padEnd(10)} ${e.due.padStart(5)} → ${due}${issue.fields.duedate === due ? ' (unchanged)' : ''}`,

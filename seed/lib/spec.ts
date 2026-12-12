@@ -49,7 +49,8 @@ export interface Epic {
   space: string;
   title: string;
   creator: string;
-  assignee: string;
+  /** null: an unassigned epic (knowledge from creating it; no open-item count). */
+  assignee: string | null;
   status: Status;
   /** Relative due date, e.g. '+9d' (resolved against the seed date). */
   due?: string;
@@ -70,6 +71,11 @@ export interface Item {
   /** null: left unassigned (a creator-only touch, no open-item count). */
   assignee: string | null;
   status: Status;
+  /**
+   * Who moves the item to its status, when not its assignee (or creator): an approver. A
+   * transition is not a knowledge signal (R8), so this never makes a knower.
+   */
+  transitionBy?: string;
   comments?: Comment[];
 }
 export interface Page {
@@ -211,7 +217,7 @@ export function checkSpec(spec: Spec, file = 'northwind.yaml'): void {
     if (e.due !== undefined) tryParse(`epic ${e.id}`, () => parseOffset(e.due ?? ''));
     if (!jiraSpaces.has(e.space)) errors.push(`epic ${e.id}: unknown space ${e.space}`);
     person(e.creator, `epic ${e.id}`);
-    person(e.assignee, `epic ${e.id}`);
+    if (e.assignee !== null) person(e.assignee, `epic ${e.id}`);
     e.comments?.forEach((c) => person(c.author, `epic ${e.id} comment`));
     e.links?.forEach((l) => {
       if (!epics.has(l.to) && !items.has(l.to)) errors.push(`epic ${e.id}: bad link ${l.to}`);
@@ -225,6 +231,7 @@ export function checkSpec(spec: Spec, file = 'northwind.yaml'): void {
     if (i.epic && i.space) errors.push(`item ${i.id}: children take their epic's space`);
     person(i.creator, `item ${i.id}`);
     if (i.assignee !== null) person(i.assignee, `item ${i.id}`);
+    if (i.transitionBy) person(i.transitionBy, `item ${i.id} transitionBy`);
     i.comments?.forEach((c) => person(c.author, `item ${i.id} comment`));
   }
   for (const p of spec.pages) {

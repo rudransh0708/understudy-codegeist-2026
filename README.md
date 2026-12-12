@@ -416,8 +416,9 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     from the sample and says so.
   - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
-    [distribution plan](docs/distribution.md) and the [fresh-site test](docs/fresh-site.md)
-    (expected results committed before the run). 419 tests.
+    [distribution plan](docs/distribution.md), the [fresh-site test](docs/fresh-site.md) and
+    the [NREL validation project](docs/nrel-expected.md) (expected results committed before each
+    run). 424 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
