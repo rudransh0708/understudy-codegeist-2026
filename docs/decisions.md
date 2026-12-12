@@ -797,3 +797,27 @@ than 3 ids fails. The adversarial fixtures (D19) are unchanged and still 8 of 8 
 neighbouring comments about different things can be cited together; overlap and the number and
 people rules still have to pass on their joined text. Not yet re-run live: ORB-2's brief needs
 a redeploy, then "Draft brief" again.
+
+## D21 — Understudy's own writes are never knowledge (Step 5, 12 Dec)
+
+**Problem.** Live on day 2, ORB-1 fell 0.85 → 0.66 and Orbit's coverage line said "fragility
+down 19%". The cause was ORB-37, the handover task Understudy created under ORB-1 and assigned
+to Lena: the scan read it as Lena's work and as a sixth open child. The tool's own write
+lowered its own fragility score, which would make the prevention claim look rigged.
+
+**Decision.** An item is Understudy's own when a stored plan record names it **and** Jira still
+carries that plan's (item, backup) handover label on it (one JQL search per scan:
+`labels = "understudy"` in the project). A comment-kind artifact is ours when a plan record
+names it and it carries the "Understudy handover" marker. Own items are left out of knowledge
+edges, children, links and page links, everywhere the scan is read (`withoutOwnWork`, stored as
+`ownWork` on the report). They stay in the assignee's open-item count: it is real work. The
+pledge itself still counts (D10): it is the backup's commitment, recorded by them.
+
+**Evidence.** `tests/own-work.test.ts`: without the fix, the fake site's PAY-1 falls after
+"Create handover plan" (the live bug); with it, F, K and knowers are unchanged, and the task
+appears nowhere in the stored report. A label without a record, or a record whose issue lost
+the label, is not excluded. Done in src/scan and src/app: the engine-v1 hash is unchanged, and
+the golden matrices and Orbit offline give the same numbers.
+
+**Limits.** Work the backup really does on the handover task itself (comments on ORB-37) is
+not counted either; it counts once it happens on the item's own children or pages.

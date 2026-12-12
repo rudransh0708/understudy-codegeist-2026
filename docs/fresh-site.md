@@ -250,5 +250,34 @@ follow-up, after the freeze: show R6 from 2 members (one person alone holding cr
 worth saying on a team of 2) and keep R7 hidden under 3 (R7 = 2 of 2 says nothing). That changes
 readiness.ts, so it would need a new engine tag and a re-run of every golden matrix: not done.
 
+**12 Dec, day 2, first read: ORB "fragility down 19% since 11 Dec" — self-generated.** ORB-1
+went 0.85 → 0.66; its reason changed from "only Mei" to "Mei holds 90% of the knowledge…" and
+"6 open child items" (was 5). The sixth child was **ORB-37 "Handover: Offline sync → Lena"**,
+the task Understudy itself created on day 1, assigned to Lena. The scan read it as Lena's work
+on ORB-1. Lena had done nothing. Fixed in `61822a8`: an item Understudy wrote (a stored plan
+record **and** the handover label in Jira; a label alone can be typed by anyone) is no one's
+knowledge and no item's child; it still counts in Lena's open items. Test:
+`tests/own-work.test.ts` ("creating a plan never lowers F", and the bug reproduced without the
+fix). PAY "up 1%" (due dates a day closer) and NWPLAT "unchanged" were right.
+
+**Blind prediction, committed before the corrected rescan and before Lena's step 4**
+(`npm run orbit:predict`, frozen engine on the Orbit site, day 2 = every due date a day closer
+and every edge a day older). The same model gives **0.64 / −21%** for what 2.2.0 did, against
+**0.66 / −19%** live, so read these as ± 0.02 on F and ± 2 points on the percentage:
+
+| Scenario                                                                            | ORB-1 F  | K    | ORB load | Coverage line vs 11 Dec |
+| ----------------------------------------------------------------------------------- | -------- | ---- | -------- | ----------------------- |
+| Day 1 (baseline)                                                                    | 0.85     | 1.00 | 0.990    | –                       |
+| Day 2 as 2.2.0 scored it (ORB-37 counted) — model check                             | 0.64     | 1.25 | 0.780    | down 21% (live: 19%)    |
+| **Day 2 corrected** (ORB-37 left out; Lena's pledge counts, D10)                    | **0.77** | 1.10 | 0.910    | **down 8%**             |
+| **After Lena's step 4**: ORB-8 assigned to her (Mei unassigned) + her comment on it | **0.63** | 1.26 | 0.770    | **down 22%**            |
+| Lena only comments on ORB-9 while pairing                                           | 0.77     | 1.10 | 0.910    | down 8% (no change)     |
+
+The corrected day 2 is **not** "unchanged": Lena's yes on day 1 is a pledge, and a pledge adds
+a 0.5 edge on ORB-1 and its design page (D10, in the expected results before the run: "about
+0.77, still high"). The due date a day closer doesn't move ORB-1 (it is already due soon). One
+comment on a child alone doesn't move K at two decimals; taking over an in-progress child does.
+ORB-1 stays **high** in every case (Mei still holds most of it).
+
 Day 2 (12 Dec UTC or later): the full rescan of all four projects, situation 6's F drop, the
 coverage "down X%", RW's stability, and the rows marked _not recorded_.
