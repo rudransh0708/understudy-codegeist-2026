@@ -13,9 +13,10 @@ import SectionMessage, { SectionMessageAction } from '@atlaskit/section-message'
 import Skeleton from '@atlaskit/skeleton';
 import Tooltip from '@atlaskit/tooltip';
 import { makeInvoke } from '@forge/bridge';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEFT_OUT, type Defs, type Progress, type Results } from '../../../src/app/contract';
 import { estimateLeftMs, etaText } from '../../../src/app/eta';
+import { scanCall } from '../../../src/app/watchdog';
 import { restUseLine, scanCost, sourcesLine } from '../../../src/app/sources';
 import type { ItemScore, TeamReport } from '../../../src/engine/analyze';
 import { classicMeasured, classicText } from '../../../src/app/classic-line';
@@ -362,21 +363,29 @@ export function FragileWork({
 
   // Phase 2 runs as one resolver call per batch, so each stays inside the limits (D1). When
   // Atlassian rate-limits us, the scan pauses for as long as the server asks, then resumes.
+  /** The current run: an answer that arrives after the watchdog gave up on it is ignored. */
+  const runId = useRef(0);
   const drive = useCallback(
-    async (kind: 'startScan' | 'rescan' | 'scanBatch') => {
+    async (kind: 'startScan' | 'rescan' | 'scanBatch', id: number) => {
+      // Every call has a deadline (watchdog.ts, live 12 Dec: a silent 2-minute hang).
       const call = (lastTry = false) =>
-        kind === 'scanBatch' ? invoke('scanBatch') : invoke(kind, { lastTry });
+        scanCall(kind === 'scanBatch' ? invoke('scanBatch') : invoke(kind, { lastTry }));
+      const current = () => runId.current === id;
       let p = await call();
       // Atlassian was busy before the scan could start: try again, a few times. The last try
       // finishes on REST where the graph still fails (a degraded scan, flagged) rather than wait.
       for (let tries = 0; p.status === 'failed' && p.resumeInMs && tries < 5; tries++) {
         await pause(p.resumeInMs);
+        if (!current()) return;
         p = await call(tries === 4);
       }
+      if (!current()) return;
       track(p);
       while (p.status === 'details') {
         if (p.resumeInMs) await pause(p.resumeInMs);
-        p = await invoke('scanBatch');
+        if (!current()) return;
+        p = await scanCall(invoke('scanBatch'));
+        if (!current()) return;
         track(p);
       }
       if (p.status === 'failed') setError(new Error(p.error ?? 'The scan didn’t finish.'));
@@ -387,15 +396,32 @@ export function FragileWork({
   );
 
   const run = (kind: 'startScan' | 'rescan' | 'scanBatch') => async () => {
+    const id = ++runId.current;
     setBusy(true);
     setError(null);
+    // The bar shows at once, before the first call answers (it can take ~20 s on a cold start).
+    setEta(null);
+    setProgress({
+      scanId: '',
+      status: 'details',
+      total: 0,
+      done: 0,
+      reused: 0,
+      batches: 0,
+      requests: 0,
+      startedAt: new Date().toISOString(),
+      finishedAt: null,
+      error: null,
+    });
     try {
-      await drive(kind);
+      await drive(kind, id);
     } catch (e) {
-      setError(e);
+      if (runId.current === id) setError(e);
     } finally {
-      setBusy(false);
-      setWaiting(null);
+      if (runId.current === id) {
+        setBusy(false);
+        setWaiting(null);
+      }
     }
   };
 
