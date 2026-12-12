@@ -279,6 +279,12 @@ a 0.5 edge on ORB-1 and its design page (D10, in the expected results before the
 comment on a child alone doesn't move K at two decimals; taking over an in-progress child does.
 ORB-1 stays **high** in every case (Mei still holds most of it).
 
+**12 Dec, first blind test: the corrected day-2 rescan, live** (after the D21 fix, before
+step 4). ORB-1 **0.78** (was 0.66 on the first read), ORB **down 7%** since 11 Dec. The reason
+is back to "only Mei", with **5** open child items (ORB-37 is no longer counted). Predicted
+**0.77 / down 8%** (`e90e693`): inside ± 0.02 / ± 2. The 7% that remains is Lena's pledge (D10),
+not her work.
+
 **12 Dec, second blind test: Lena's step 4, live.** Lena took ORB-8 "Sync queue" (assigned to
 her, Mei unassigned) and commented on it; then ORB was rescanned.
 
@@ -291,8 +297,7 @@ Both landed on the high side of the tolerance, by the same amount. Lena's live s
 about 11% (pledge included), where the model gave about 12%: live, Mei kept a little more weight
 than the model assumed. The comment is not the cause (comments carry no weight in the model or
 live). Our best reading is in the [engineering report](engineering-report.md#live-on-atlassian);
-it isn't confirmed from the scan's raw edges. The corrected day-2 rescan (prediction 0.77 / down
-8%) was not recorded on its own before step 4.
+it isn't confirmed from the scan's raw edges. The corrected day-2 rescan, before step 4, is recorded just above.
 
 **Why text, after this test (12 Dec).** The reasons said who holds the knowledge, but not why F
 fell. ORB-1's Why now names both drops, right after the knowledge line:
