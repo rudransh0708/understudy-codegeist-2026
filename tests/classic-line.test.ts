@@ -22,6 +22,12 @@ describe('classic truck factor wording (R7)', () => {
     expect(classicMeasured(c)).toBe(false);
   });
 
+  it('open work, but only standalone items (RW, live 12 Dec): says why, not "no live work"', () => {
+    const c = classicTruckFactor([m('a'), m('b'), m('c')], []);
+    expect(classicText(c, 5)).toBe(CLASSIC_NONE.standaloneOnly);
+    expect(classicText(c, 5)).not.toMatch(/no live work/);
+  });
+
   it('most work already known by nobody on the team: not reached, never "0"', () => {
     const c = classicTruckFactor(
       [m('a'), m('b'), m('c')],

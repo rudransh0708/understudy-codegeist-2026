@@ -400,7 +400,7 @@ export class HandoverService {
         : {
             oneAbsence: r.report.critical.sentence,
             oneAbsenceMeans: ONE_ABSENCE_DEFINITION,
-            classic: classicText(r.report.classic),
+            classic: classicText(r.report.classic, r.report.readiness?.liveItems),
             classicMeans: CLASSIC_DEFINITION,
             contrast: r.report.contrast,
           },

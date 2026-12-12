@@ -67,7 +67,7 @@ function AbsenceNumbers({ report }: { report: TeamReport }) {
         <Box xcss={panel}>
           <Stack space="space.100">
             <Tooltip content={`${CLASSIC_DEFINITION} ${WHY_THEY_DIFFER}`}>
-              <Text weight="bold">{classicText(classic)}</Text>
+              <Text weight="bold">{classicText(classic, report.readiness?.liveItems)}</Text>
             </Tooltip>
             {classicMeasured(classic) && (
               <Text color="color.text.subtle">
