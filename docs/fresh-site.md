@@ -279,6 +279,30 @@ a 0.5 edge on ORB-1 and its design page (D10, in the expected results before the
 comment on a child alone doesn't move K at two decimals; taking over an in-progress child does.
 ORB-1 stays **high** in every case (Mei still holds most of it).
 
+**12 Dec, second blind test: Lena's step 4, live.** Lena took ORB-8 "Sync queue" (assigned to
+her, Mei unassigned) and commented on it; then ORB was rescanned.
+
+|                    | Predicted (`e90e693`, before the step) | Live         | Tolerance  | Verdict             |
+| ------------------ | -------------------------------------- | ------------ | ---------- | ------------------- |
+| ORB-1 F            | 0.63                                   | **0.65**     | ± 0.02     | Inside, at the edge |
+| ORB line vs 11 Dec | down 22%                               | **down 20%** | ± 2 points | Inside, at the edge |
+
+Both landed on the high side of the tolerance, by the same amount. Lena's live share of ORB-1 is
+about 11% (pledge included), where the model gave about 12%: live, Mei kept a little more weight
+than the model assumed. The comment is not the cause (comments carry no weight in the model or
+live). Our best reading is in the [engineering report](engineering-report.md#live-on-atlassian);
+it isn't confirmed from the scan's raw edges. The corrected day-2 rescan (prediction 0.77 / down
+8%) was not recorded on its own before step 4.
+
+**Why text, after this test (12 Dec).** The reasons said who holds the knowledge, but not why F
+fell. ORB-1's Why now names both drops, right after the knowledge line:
+"backup Lena said yes (lowers risk; not knowledge yet)" and "Lena has started: took ORB-8 Sync
+queue (N% of the knowledge)". N is the share from her **real work since the yes** (knowledge
+edges only), not her total share: the pledge is the line before it, and it is not knowledge. In
+the model that is 7% (her total, pledge included, is about 12%). The lines are built outside
+`src/engine` from the snapshot the scan scored (`src/scan/backup-notes.ts`); every number and
+the engine-v1 hash are unchanged. Test: `tests/backup-notes.test.ts`.
+
 **12 Dec, day 2, other findings:**
 
 | Finding                             | Result                 | Notes                                                                                                                                                                                                                                                        |
