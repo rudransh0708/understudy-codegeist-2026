@@ -418,7 +418,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md), the [fresh-site test](docs/fresh-site.md) and
     the [NREL validation project](docs/nrel-expected.md) (expected results committed before each
-    run). 424 tests.
+    run). 436 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans
@@ -446,6 +446,10 @@ Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
   are done, then send the requests, briefs and Jira tasks in batches, one confirm each.
   It builds on PICK and "Ask someone else"; deferred on 9 Dec to keep Step 4 focused
   ([D11](docs/decisions.md#d11--ask-someone-else-and-what-was-deferred-step-4)).
+- **Carry risk along dependency links.** Today each item is scored alone: a fragile item that
+  "blocks" another only gains its own blocking importance, and the item waiting on it looks no
+  riskier ([tests/pick-limits.test.ts](tests/pick-limits.test.ts)). Next: let a blocked item
+  inherit part of its blocker's fragility, with a reason line naming the blocker.
 
 ## Limitations
 

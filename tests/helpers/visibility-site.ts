@@ -29,8 +29,9 @@ const HIDDEN_KEYS = HIDDEN.map((id) => fakeIds.keys.get(id)).filter((k): k is st
 /** B can open everything except HIDDEN; counts the checks it answers. */
 function visibilityFor(hidden: string[]) {
   const gone = new Set(hidden.map(fake));
-  const port: VisibilityPort & { calls: number } = {
+  const port: VisibilityPort & { calls: number; gone: Set<string> } = {
     calls: 0,
+    gone,
     async issueIdsInProject(projectId) {
       port.calls++;
       const inSpace = [...fakeIds.issueIds].filter(
@@ -102,6 +103,8 @@ export function setup(hidden = HIDDEN) {
     visibility,
     scanAs,
     advance: (ms: number) => (now = new Date(now.getTime() + ms)),
+    /** B loses access to these fixture items from now on (after a scan, say). */
+    revoke: (ids: string[]) => ids.forEach((id) => visibility.gone.add(fake(id))),
   };
 }
 

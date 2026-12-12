@@ -138,6 +138,25 @@ it does not change ORB's workloads.
 - **Times** are not replayed: Jira stamps each item with the seed time (no backdating through
   REST), so only the creation order survives.
 
+**Mapping audit (12 Dec, NREL Step 2).** The rule is now: the top 6 contributors become the 6
+accounts, one each, and everyone else's activity is **dropped, never re-credited**
+([seed/lib/replay-map.ts](../seed/lib/replay-map.ts), tested in
+[tests/replay-map.test.ts](../tests/replay-map.test.ts)).
+
+- **The seeded RW used the old rule.** An item opened by one of the other 13 people was
+  credited to its first top-6 commenter, which turned a comment into a "created" edge.
+- **Which items:** GitHub refused the re-fetch (HTTP 403, unauthenticated limit), so the exact
+  list can't be rebuilt. A re-credited item always has its creator equal to its first
+  commenter, so the **16** RW items where that holds are a superset: rw-02, 03, 04, 11, 12, 17,
+  18, 19, 22, 23, 29, 32, 33, 35, 37, 39. Some are the opener commenting on their own item.
+- **Effect on RW's results: none, even in the worst case.** The engine offline on the replay,
+  with and without all 16 items:
+  - without: 3 low rows instead of 5;
+  - both: highest F 0.05, nothing medium or high, no critical work (R6 not measured), classic
+    truck factor not reached.
+- **RW is not reseeded.** Its committed results stand. The next `replay:build` uses the new
+  rule.
+
 No ground truth. Pass when:
 
 - **Sensible:** the scan finishes with no raw error and no internal jargon; the top items have a
