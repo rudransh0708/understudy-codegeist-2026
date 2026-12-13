@@ -11,6 +11,7 @@ import { ari, QUERIES } from '../adapters/twg/queries';
 import { twgRequest } from '../adapters/twg/request';
 import { resolvePeople } from '../app/handover';
 import { plainError } from '../app/errors';
+import { newcomerOnly } from '../app/newcomer';
 import { handover } from '../app/resolver';
 import type { Candidate } from '../engine/pick';
 import {
@@ -139,6 +140,8 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
         .slice(0, 3)
         .map(describe),
       notPicked: candidates.filter((c) => c.status !== 'eligible').map(describe),
+      // Same line as the app: every suggested backup is new to this work.
+      newcomerOnly: newcomerOnly(candidates),
       noSafeBackup:
         view.pick?.noSafeBackup ??
         (candidates.some((c) => c.status === 'eligible') || !view.pick

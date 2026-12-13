@@ -20,6 +20,7 @@ import {
   type ConsentState,
   type UnderstudyPick,
 } from '../engine/pick';
+import { newcomerOnly } from './newcomer';
 import { buildScope, buildUnits, planDocs } from '../engine/scope';
 import { withDefaults } from '../engine/settings';
 import type { Snapshot } from '../engine/types';
@@ -180,6 +181,8 @@ export interface PickView {
     knowers: string[];
   };
   pick: UnderstudyPick | null;
+  /** Shown above the suggestions when every one is new to this work (newcomer.ts). */
+  newcomerOnly: string | null;
   plans: Plan[];
   brief: StoredBrief | null;
   /** The bundled sample: read-only, nothing can be asked, drafted or written. */
@@ -455,6 +458,9 @@ export class HandoverService {
       : blocked
         ? null
         : stored;
+    const shownPick = pick
+      ? await this.withManual(r, unitId, presentPick(pick, consents, now), consents)
+      : null;
     return HandoverService.scrub(r, {
       item: {
         id: row.id,
@@ -468,9 +474,8 @@ export class HandoverService {
         before: scan.degraded ? undefined : row.before,
         knowers: row.knowers.map((k) => k.name),
       },
-      pick: pick
-        ? await this.withManual(r, unitId, presentPick(pick, consents, now), consents)
-        : null,
+      pick: shownPick,
+      newcomerOnly: shownPick ? newcomerOnly(shownPick.candidates) : null,
       plans,
       brief,
       sample: r.sample,

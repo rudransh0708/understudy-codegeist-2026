@@ -388,6 +388,11 @@ export function ItemPanel({
         {pick && (
           <Stack space="space.150">
             <Heading size="small">Suggested understudies</Heading>
+            {view.newcomerOnly && (
+              <SectionMessage appearance="warning" title="Only newcomers are free">
+                {view.newcomerOnly}
+              </SectionMessage>
+            )}
             {pick.noSafeBackup && (
               <SectionMessage appearance="warning" title="No safe backup">
                 {pick.noSafeBackup}

@@ -85,7 +85,7 @@ modules:
         people, and never rank or judge people beyond what a result says. Cite every work item
         by its key (for example PAY-1). Keep answers short. Always say where the answer comes
         from using the `source` field as given: if it says the scan is degraded or stale, say so
-        first. If a result has `error` or `noSafeBackup`, show it as given.
+        first. If a result has `error`, `noSafeBackup` or `newcomerOnly`, show it as given.
 
         Use the understudy-absence-planning skill for both questions. For "how ready is the
         team?", give simulate_absence's teamCoverage sentence as written. Create a handover plan

@@ -138,23 +138,17 @@ Each rule is recorded separately; a brief that passes three is "3/4", not a pass
 
 | Check                       | Test                                                                          | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No suitable backup          | [tests/pick-limits.test.ts](../tests/pick-limits.test.ts)                     | **Everyone over capacity:** "No safe backup: Ann and Bo are over capacity.", nobody is suggested. **Everyone new to this work: a forced pick.** The closest newcomer is suggested, with an orientation-first plan, and there's no "no good backup" line. Pinned as today's behaviour; fix proposed below, not made                                                                                                                                                  |
+| No suitable backup          | [tests/pick-limits.test.ts](../tests/pick-limits.test.ts)                     | **Everyone over capacity:** "No safe backup: Ann and Bo are over capacity.", nobody is suggested. **Everyone new to this work: a forced pick.** The closest newcomer is suggested, with an orientation-first plan, and there's no "no good backup" line. Pinned as today's behaviour. Decided 13 Dec: PICK keeps the pick and every surface says so above it (D24)                                                                                                  |
 | Dependencies ("blocks")     | same file                                                                     | Each item is scored alone. A blocker gains its own +0.10 "blocks a live item" importance; the item it blocks keeps the same I and F. "Carry risk along dependency links" is in the README's What's next, not built                                                                                                                                                                                                                                                  |
 | Pagination                  | [tests/pagination-real-sizes.test.ts](../tests/pagination-real-sizes.test.ts) | RW (41 items, 2 graph pages of 25), ORB (36, 2 pages) and NREL (22, 1 page) through the full scan path: every work item and page arrives, no REST fallback                                                                                                                                                                                                                                                                                                          |
 | Access removed after a scan | [tests/access-revoked.test.ts](../tests/access-revoked.test.ts)               | Once the viewer's access check refreshes, the page is on no surface they can reach: the page, the issue panel's reasons, plan steps and stored brief, the byline, and Rovo/MCP `get_backup_for_item` and `simulate_absence`. The scan isn't changed, so A still sees it. **Known window:** the check is cached 10 minutes per viewer (D13), and the test pins that: for up to 10 minutes after losing access, the viewer can still see the page's title and reasons |
 | Replay mapping              | [tests/replay-map.test.ts](../tests/replay-map.test.ts)                       | Top 6 → the 6 accounts, one each. Everyone else's items, comments and assignments are dropped, never re-credited. The seeded RW used the old re-crediting rule; even in the worst case it changes no RW result ([fresh-site.md, Layer 3](fresh-site.md#layer-3-real-world-replay-rw))                                                                                                                                                                               |
 
-**Proposed fix: no forced pick (needs your yes; it changes the engine).** When every eligible
-candidate is "new to this work", PICK would suggest nobody and say: "No good backup yet: nobody
-has worked on anything linked to this or with <knower>. Use 'Ask someone else' to start an
-orientation-first plan."
-
-- The newcomers stay listed, flagged as now, and picking one by hand works as today.
-- This changes `src/engine/pick.ts`, so it would be **engine-v3**. It needs the golden matrices,
-  eval, validation (with repeatability) and Orbit re-run, and an explanation for every number
-  that moves.
-- Expected effect: no committed backup changes, since each was predicted from linked or shared
-  work (Orbit's Offline sync: Sam, through Local cache). The re-run is the check.
+**Decision (13 Dec, D24): no engine change; say it instead.** The engine stays at `engine-v2`
+and still suggests the closest newcomer. When every suggested backup is new to this work, the
+app's backup list and Rovo/MCP `get_backup_for_item` (field `newcomerOnly`) show above them:
+"No one with experience is free. The closest option is a newcomer to train; plan extra time."
+The earlier proposal (suggest nobody, engine-v3) was not taken.
 
 ## Step 3: run order on understudy-judge-test
 

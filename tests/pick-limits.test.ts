@@ -3,6 +3,7 @@
 // 2. Dependencies: each item is scored alone; risk is not carried along "blocks" links.
 import { describe, expect, it } from 'vitest';
 import { allScores, analyzeTeam } from '../src/engine/analyze';
+import { NEWCOMER_ONLY, newcomerOnly } from '../src/app/newcomer';
 import { pickUnderstudies } from '../src/engine/pick';
 import { DEFAULT_SETTINGS } from '../src/engine/settings';
 import type { WorkItem } from '../src/engine/types';
@@ -36,8 +37,8 @@ describe('no suitable backup', () => {
 
   it('today, everyone "new to this work": the closest newcomer is still suggested (a forced pick)', () => {
     // Documents current behaviour (12 Dec): PICK suggests the best eligible candidate even when
-    // no candidate has linked or shared work, with an orientation-first plan. A proposed change
-    // (not made; engine-v2 is frozen) is in docs/nrel-expected.md, "Step 2".
+    // no candidate has linked or shared work, with an orientation-first plan. Kept on purpose
+    // (D24): the surfaces say so instead, below.
     const pick = pickUnderstudies(team(), 'E', ['kay'], { ...opts, workload: { ann: 2, bo: 2 } });
     expect(pick.candidates.map((c) => [c.name, c.status, c.newToWork])).toEqual([
       ['Ann', 'eligible', true],
@@ -45,6 +46,42 @@ describe('no suitable backup', () => {
     ]);
     expect(pick.noSafeBackup).toBeNull();
     expect(pick.plan.length).toBeGreaterThanOrEqual(4); // orientation first
+  });
+
+  it('every suggestion new to this work: the surfaces say so above them (outside the engine)', () => {
+    const pick = pickUnderstudies(team(), 'E', ['kay'], { ...opts, workload: { ann: 2, bo: 2 } });
+    expect(newcomerOnly(pick.candidates)).toBe(
+      'No one with experience is free. The closest option is a newcomer to train; plan extra time.',
+    );
+    // Ann over capacity, Bo the only (newcomer) suggestion: still said.
+    const busy = pickUnderstudies(team(), 'E', ['kay'], { ...opts, workload: { ann: 20, bo: 2 } });
+    expect(newcomerOnly(busy.candidates)).toBe(NEWCOMER_ONLY);
+  });
+
+  it('the newcomer line is not shown when anyone suggested has experience, or nobody is', () => {
+    // Bo shares work with Kay: no longer new to this work.
+    const shared = snapshot({
+      people: [person('kay', 'Kay'), person('ann', 'Ann'), person('bo', 'Bo')],
+      workItems: [item('E'), item('X'), item('Y'), item('Z')],
+      edges: [...own('kay', 'E'), ...own('ann', 'X'), ...own('bo', 'Y')].concat(
+        edge('edited', 'kay', 'Z'),
+        edge('assigned', 'bo', 'Z'),
+      ),
+    });
+    const pick = pickUnderstudies(shared, 'E', ['kay'], { ...opts, workload: { ann: 2, bo: 2 } });
+    expect(pick.candidates.find((c) => c.name === 'Bo')?.newToWork).toBeFalsy();
+    expect(newcomerOnly(pick.candidates)).toBeNull();
+    // Everyone over capacity: "No safe backup" covers it; no newcomer line.
+    const full = pickUnderstudies(team(), 'E', ['kay'], { ...opts, workload: { ann: 20, bo: 15 } });
+    expect(newcomerOnly(full.candidates)).toBeNull();
+    // A newcomer asked by hand doesn't count: only PICK's own suggestions do.
+    expect(
+      newcomerOnly([
+        { status: 'eligible', newToWork: false },
+        { status: 'eligible', newToWork: true, manual: true },
+      ]),
+    ).toBeNull();
+    expect(newcomerOnly([{ status: 'eligible', newToWork: true, manual: true }])).toBeNull();
   });
 });
 

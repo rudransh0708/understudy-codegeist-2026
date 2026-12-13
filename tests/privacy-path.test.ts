@@ -154,7 +154,7 @@ describe('privacy, the whole path (D13)', () => {
     expect(answer).not.toHaveProperty('error');
     expect(leaks(answer)).toEqual([]);
     expect(JSON.stringify(answer)).not.toMatch(COUNT);
-    expect(answer).toMatchObject({ leftOut: LEFT_OUT });
+    expect(answer).toMatchObject({ leftOut: LEFT_OUT, newcomerOnly: null });
     const refused = await getBackupForItem(
       { issueKey: keyOf('nw:item:ledger-reconciliation'), ...ctx },
       {},

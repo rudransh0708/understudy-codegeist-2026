@@ -878,3 +878,21 @@ without any item in the project changing). The engine change is the snapshot fla
 `workloadSiteWide`; scans stored before D23, REST-only scans and the fixtures keep the old rule
 (scanned spaces for everyone). That is why no golden, eval, validation or Orbit number moved.
 Tag `engine-v2`. Tests: `tests/workload-batches.test.ts`.
+
+## D24 — When only newcomers are free, say so; PICK still suggests one (Step 5, 13 Dec)
+
+**Context.** NREL Step 2 found a forced pick: if every eligible candidate is "new to this work"
+(no linked item, no shared work), PICK still suggests the closest one, with no warning
+([nrel-expected.md](nrel-expected.md), Step 2). The proposed engine change (suggest nobody,
+engine-v3) was declined to keep `engine-v2` frozen.
+
+**Decision.** Wording only, outside `src/engine` (`src/app/newcomer.ts`). When at least one
+backup is suggested and every suggested one (eligible, not asked by hand) is new to this work,
+the app's backup list shows a warning above them, and `get_backup_for_item` returns the same
+sentence as `newcomerOnly` (Rovo and MCP; the agent is told to show it as given): "No one with
+experience is free. The closest option is a newcomer to train; plan extra time." A newcomer a
+lead asked by hand doesn't trigger it, and nor does "No safe backup" (nobody eligible).
+`simulate_absence` shows only the best backup per stalled item, without the newcomer flag, so it
+doesn't carry the line; that is a known gap. No score, pick or plan changes; the engine hash is
+unchanged. Tests: `tests/pick-limits.test.ts`, `tests/handover-service.test.ts`,
+`tests/privacy-path.test.ts`.

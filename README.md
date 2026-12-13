@@ -418,7 +418,7 @@ Software Teams plus the Best Teamwork Graph integration bonus.
     requests on screen, the same tabs for every viewer, seed profiles for another site, the
     [distribution plan](docs/distribution.md), the [fresh-site test](docs/fresh-site.md) and
     the [NREL validation project](docs/nrel-expected.md) (expected results committed before each
-    run). 436 tests.
+    run). 438 tests.
 
   Still to do:
   - resilience trend, from the 14 Dec → 18 Dec before/after rescans

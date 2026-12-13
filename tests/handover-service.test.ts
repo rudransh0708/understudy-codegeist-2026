@@ -498,6 +498,8 @@ describe('PICK, consent and the one write (service)', () => {
     expect((await handover.mine('acc-lena'))[0]).toMatchObject({ newToWork: true });
     await handover.answer('acc-lena', PAY.id, unit, 'pledged');
     const view = await handover.view(LEAD, PAY, unit);
+    // Lena is a newcomer asked by hand; PICK's own suggestions have experience: no newcomer line.
+    expect(view.newcomerOnly).toBeNull();
     expect(view.pick?.candidates.at(-1)).toMatchObject({
       id: 'acc-lena',
       manual: true,
