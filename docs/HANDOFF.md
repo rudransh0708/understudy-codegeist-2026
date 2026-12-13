@@ -1,6 +1,31 @@
 # Handoff
 
-Where the work stands, for the next session. Updated 11 Dec 2026 (night).
+Where the work stands, for the next session. Updated 13 Dec 2026.
+
+## v1.0 (13 Dec): needs one deploy, then the owner's steps
+
+Code since the last production deploy (all outside `src/engine`; `engine-v2`, `be0d0029…`):
+
+- `601fe23` D24: "No one with experience is free…" when every suggestion is new to the work
+  (app, Rovo/MCP `newcomerOnly`, agent prompt).
+- `052e17f` D25: a page's title and dates back any of its sections (NREL-4's dropped decisions).
+  Check version bumped: stored briefs are re-checked ($0) on Regenerate.
+- `1c6ae2f` D26: plan steps read current docs first, superseded last "(history only)".
+
+Docs: NREL live scored (2 misses), README judge tour, Devpost text (verified claims only),
+rules checklist, engineering report, usability kit, video script.
+
+Open, in order:
+
+1. Deploy (commands in the session summary), then Regenerate NREL-4's brief: both v2 decisions
+   should now be kept (R-a1 re-check), and the Webhook retries plan should read v2 before v1.
+2. Judge login on understudy-judge-test (placeholder in README and devpost.md). Restrict
+   "Partner push terms" from it too, so the tour's privacy step works for judges.
+3. MCP S9: sign in to `understudy-mcp` (`/mcp`), then `get_backup_for_item` on ORB-1.
+4. Usability sessions (docs/usability-test.md), then fold the results into the docs.
+5. NREL rows not recorded (N2 due text, N5 panel/Rovo, N8, N9 sentence, N10) and the scan's
+   request count (to explain 3.5 min).
+6. Re-read the rules page in a browser (judging.md checklist), record the video, submit.
 
 ## Day-2 fixes (12 Dec) — need a deploy, then the corrected ORB rescan
 
