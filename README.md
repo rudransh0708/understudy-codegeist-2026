@@ -10,19 +10,39 @@ Graph.
 
 [![CI](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml)
 
-## For judges: two ways to try Understudy
+## For judges: ways to try Understudy
 
-**Option 1: our live demo site (recommended, 3 minutes)**
-Log in at <demo-site-url> with the judge account below. It has a seeded team (Northwind
-Payments and Northwind Platform: six people, 52 work items, 8 Confluence pages, 59 comments, two
-Atlassian Teams and a goal), the full Teamwork Graph, and Rovo, so you can try everything,
-including the Understudy Rovo agent.
+**Option 1: the judge login (recommended, 3 minutes)**
+Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
 
-- Username: <judge-email> · Password: <set by Rudransh>
-- Start at Jira → Northwind Payments → Understudy, then follow the 3 steps in the welcome strip.
-- You can rescan, simulate an absence, read a brief and create a handover plan (one Jira task,
-  after you confirm). Please don't comment on work items: comments become signals in the next
-  scan.
+- Username: `<judge-login: added before submission>` · Password: `<set by the author; on the Devpost
+page>`
+- The site was built for judging (11–13 Dec): six people in five Atlassian Teams, the projects
+  **PAY** and **NWPLAT** (Northwind), **ORB** (Orbit), **NREL** (Northwind Reliability) and
+  **RW** (a replay of real open-source history), goals linked to work items, the Teamwork Graph and Rovo.
+  Every expected result was committed to git **before** the data was seeded.
+- Please read rather than write: don't comment on, reassign or answer requests on work items.
+  Comments and assignments become signals in the next scan, and the numbers below would move.
+
+**The 3-minute tour** (each step is a screen that exists today):
+
+1. **FIND, PAY → Understudy.** "One absence stalls work: 1". Billing retries (PAY-1) is high,
+   goal-linked and known only by Priya; the Why column says why.
+2. **PICK, ORB → Understudy → Offline sync (ORB-1).** The consent loop, answered by the people
+   themselves: Sam was asked and **declined** (moved down), Lena was asked and **said yes**. The
+   item's fragility went **0.85 → 0.78** after Lena's yes and **0.78 → 0.65** after she took a
+   real piece of the work (ORB-8). Both drops were **predicted in git before they happened**
+   (0.77 and 0.63, each within ±0.02). The Why text names both causes.
+3. **DRAFT, ORB-1 → Brief.** "Decisions & why", each with its citation; dropped claims are
+   listed with the reason. The handover plan is one Jira child task (ORB-37), and pressing it
+   again says "Already done · Nothing new was written".
+4. **Trust, ORB-2.** The judge account can't open the Confluence page "Partner push terms". Its
+   title, its decisions and even how many items are hidden never appear; the page says only
+   "Some items you can't open are left out." (the same check we ran as Priya).
+5. **Blind validation, NREL → Understudy.** A project whose results were written down before it
+   existed: the on-call runbook only Omar knows is first; the rollback work Sam and Ali share is
+   correctly low (the negative control); the approver who only commented is never named a
+   knower. Scored with its misses in [docs/fresh-site.md](docs/fresh-site.md).
 
 **Option 2: install it on your own site**
 [Install Understudy](https://developer.atlassian.com/console/install/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0?signature=AYABeI7MgWL42XK%2F19eL3q%2BoPTMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBzyRZMDXjBWtrjavEJd8w%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBBBaIpm9r4I0aTEBQIBEIA7R5I2OKCzS6Z4YGhsjwRPgBNvLSmHidW0DMfYQFNbwqQmtYtfgC6bjBOAGL4ctzC5NU9X2ax%2FmX5zhMoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH27JBoi863WBGDrL1467fWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxnMiFDcqY%2BAxEolfAgEQgDvlC%2BNCbhu%2BZF86X8D9H2LwTSC9CnLtReQ6nEle8RYEchND6Th6%2BgFcPLpAIaMu7I0nmEvIuBLVfff8tAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAel0eMV7tViWnULfMVwjsvkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyeR65Dgn3g%2FA%2FbzO0CARCAO%2Bx8Zpfaw4NAMav7vCPRUPzubx%2B64b%2F3wF8qhzD4fVfSfJN3CDPLz%2BVDoH6ZWs%2FvcGhovhwT0gqfFLnAAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKy2wsorozSQTGpvWR%2BjaU3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIt%2FSFp0oYfvMbaDDe3K7sXhCrgrKMrmenH7biUjd2ztWpSXO%2BsOpNBvk7KpD4MJ%2Bni5Sp0pwGG4kPOLeJoFWYUThk%3D&product=jira&product=confluence). You need to be an organization admin (anyone who created their site is).
@@ -40,16 +60,20 @@ from the Atlassian Marketplace to use goals.
 existed at install time. In a newer project, open the project's sidebar, choose **+** →
 **Apps** → **Understudy** → **Add to navigation** (seen 11 Dec on a fresh site).
 
-**Why two options?** Understudy reads your team's real work history through the Teamwork Graph.
-A brand-new site has almost none, so Option 1 shows what it does for a real team, and Option 2
-shows it works on any site.
+**Option 3 (optional): our original demo site.** https://one-atlas-ozgd.atlassian.net, where
+Understudy was built (development install, Northwind Payments and Platform). It stays up through
+judging but isn't needed; Option 1 has everything it has.
+
+**Why several options?** Understudy reads your team's real work history through the Teamwork
+Graph. A brand-new site has almost none, so Option 1 shows what it does for a real team, and
+Option 2 shows it works on any site.
 
 ## Try it in 3 minutes
 
 **You need:** an Atlassian Cloud site where you are an **organization admin** (if you created
 the site yourself, you are). Apps that read the Teamwork Graph can only be installed by one.
 
-1. **Install** from the sharing link: `<install link: added after the production deploy>`.
+1. **Install** from the sharing link in Option 2 above.
    Choose your site and **Jira**. The install screen asks for:
    - **Read the Teamwork Graph** (users, teams, goals, work items, comments, pages): to see who
      really worked on what. Always read as you, never as the app.
@@ -64,19 +88,19 @@ the site yourself, you are). Apps that read the Teamwork Graph can only be insta
 3. Press **Scan your own team →**. In a minute or two you see your own fragile work, why it is
    fragile, and who could back it up. "Team coverage" at the top tracks how ready the team is.
 
-**Want the full graph and Rovo?** Log in to our demo site with the judge account (details on the
-Devpost page): a six-person seeded team, a live scan, the Rovo agent and the MCP tools.
+**Want the full graph and Rovo?** Use the judge login (Option 1 above): six people, five
+projects, live scans, the Rovo agent and the MCP tools.
 
 **What works where.** Understudy is honest about what your site has:
 
-| Your site has no…                    | What happens                                                                                                                                 |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rovo (free developer and Free sites) | The Understudy page, item panel and simulator work fully. The Rovo agent and the MCP tools aren't available: use the judge login to try them |
-| Teamwork Graph data                  | The scan finishes on Jira and Confluence REST and says so ("graph share 0%")                                                                 |
-| Atlassian Teams                      | The team is the people working in the project, and the page says so                                                                          |
-| Confluence                           | Docs features are explained, not broken; briefs cite Jira comments only                                                                      |
-| AI (Forge LLM unavailable)           | The brief says so in plain words; everything else works                                                                                      |
-| Much data                            | A tiny team gets an honest "small team" note instead of team-wide numbers                                                                    |
+| Your site has no…          | What happens                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rovo                       | The Understudy page, item panel and simulator work fully; only the agent and MCP tools need Rovo. Free developer sites do have Rovo (tested 10 Dec) |
+| Teamwork Graph data        | The scan finishes on Jira and Confluence REST and says so ("graph share 0%")                                                                        |
+| Atlassian Teams            | The team is the people working in the project, and the page says so                                                                                 |
+| Confluence                 | Docs features are explained, not broken; briefs cite Jira comments only                                                                             |
+| AI (Forge LLM unavailable) | The brief says so in plain words; everything else works                                                                                             |
+| Much data                  | A tiny team gets an honest "small team" note instead of team-wide numbers                                                                           |
 
 ## The problem
 
