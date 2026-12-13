@@ -13,6 +13,7 @@ import {
   notARun,
   numbersOf,
   overlap,
+  pageNumbersOf,
   PROMPT_VERSION,
   sourcesOf,
   verifyBrief,
@@ -29,6 +30,7 @@ const fingerprint = () =>
         contentTerms,
         numbersOf,
         missingNumbers,
+        pageNumbersOf,
         wrongPeople,
         citedIds,
         notARun,
@@ -41,7 +43,7 @@ const fingerprint = () =>
     .slice(0, 16);
 
 /** Recorded with the version: update both together, never the fingerprint alone. */
-const RECORDED = { version: '2026-12-12.content-terms', fingerprint: 'fbecf71b7f1b7c81' };
+const RECORDED = { version: '2026-12-13.page-title-dates', fingerprint: '4c633c787710ab77' };
 
 describe('brief cache key (D22)', () => {
   it('the citation check changed → bump CITATION_CHECK_VERSION, then record the fingerprint', () => {

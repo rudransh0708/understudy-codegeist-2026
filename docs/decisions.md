@@ -896,3 +896,23 @@ lead asked by hand doesn't trigger it, and nor does "No safe backup" (nobody eli
 doesn't carry the line; that is a known gap. No score, pick or plan changes; the engine hash is
 unchanged. Tests: `tests/pick-limits.test.ts`, `tests/handover-service.test.ts`,
 `tests/privacy-path.test.ts`.
+
+## D25 — A page's title and dates back any of its sections (Step 5, 13 Dec)
+
+**Context.** NREL-4's live brief ($0.0126) stated the current retry policy correctly, but the
+citation check dropped both key decisions: "states 2, 1, 2026, which page …#3 does not". "v2"
+is in the page title ("Retry policy v2") and "1 Dec 2026" in its status line (section #1), while
+the decision cites section #3.
+
+**Decision.** Rule (c) still requires every number a decision states to be in its cited
+sources, with two page-wide exceptions (`pageNumbersOf`): numbers in the cited page's **title**,
+and numbers inside **dates** anywhere on that page ("1 Dec 2026", "Dec 1, 2026", "December
+2026", "2026-12-01"). Every other number must be in the cited section itself, never just
+somewhere on the page. Version `2026-12-13.page-title-dates`, so stored briefs are re-checked
+(D22) before they are served.
+
+**Tests** (`tests/citations-page-numbers.test.ts`): both live drops are kept; "v2 = 6 attempts"
+fails when 6 is only in another section; a number from nowhere fails; all 8 must-reject
+fixtures are still rejected. **Known limit, pinned:** in the seeded layout the decision and its
+"why" are one section, so a claim that swaps 4 for 6 (both in that section) passes. The number
+rule proves each number is in the source, not what it is attached to.

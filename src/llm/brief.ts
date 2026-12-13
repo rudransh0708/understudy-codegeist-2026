@@ -60,6 +60,11 @@ export interface Source {
   thread: string;
   /** Its place in that thread, in input order. */
   pos: number;
+  /**
+   * A page section only: numbers its page vouches for outside the section (D25): those in the
+   * page title ("Retry policy v2") and in dates anywhere on the page ("1 Dec 2026").
+   */
+  pageNumbers?: string[];
 }
 
 /**
@@ -90,14 +95,17 @@ export function sourcesOf(input: BriefInput): Map<string, Source> {
       authors: [c.author],
       ...place(`comment:${c.itemKey}`),
     });
-  for (const p of input.pages)
+  for (const p of input.pages) {
+    const pageNumbers = pageNumbersOf(p.title, p.blocks);
     for (const b of p.blocks)
       out.set(b.id, {
         kind: 'page',
         text: b.text,
         authors: p.authors ?? [],
         ...place(`page:${p.id}`),
+        pageNumbers,
       });
+  }
   return out;
 }
 
@@ -240,7 +248,7 @@ export function sourcesHash(input: BriefInput): string {
  * check is never served as "reused"; it is re-checked against its sources first.
  * tests/brief-cache.test.ts fails if the checker's code changes without a bump.
  */
-export const CITATION_CHECK_VERSION = '2026-12-12.content-terms';
+export const CITATION_CHECK_VERSION = '2026-12-13.page-title-dates';
 
 /** The prompt and tool schema the model sees, hashed: any change means a fresh draft (D22). */
 export const PROMPT_VERSION = createHash('sha256')
@@ -317,9 +325,31 @@ export function numbersOf(text: string): string[] {
   return [...new Set((bare.match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, '')))];
 }
 
-export function missingNumbers(claim: string, source: string): string[] {
-  const have = new Set(numbersOf(source));
+export function missingNumbers(
+  claim: string,
+  source: string,
+  alsoAllowed: readonly string[] = [],
+): string[] {
+  const have = new Set([...numbersOf(source), ...alsoAllowed]);
   return numbersOf(claim).filter((n) => !have.has(n));
+}
+
+const MONTH =
+  '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?';
+/** "1 Dec 2026", "Dec 1, 2026", "December 2026", "2026-12-01". */
+const DATE = new RegExp(
+  `\\b(?:\\d{1,2}\\s+${MONTH},?\\s+\\d{4}|${MONTH}\\s+\\d{1,2},?\\s+\\d{4}|${MONTH}\\s+\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b`,
+  'gi',
+);
+
+/**
+ * Rule (c), D25: a page's title and its dates belong to the whole page. A decision citing one
+ * section may state "v2" (the title) or "1 Dec 2026" (the status line). Every other number
+ * must be in the cited section itself, so a page's other figures can't back a claim.
+ */
+export function pageNumbersOf(title: string, blocks: readonly { text: string }[]): string[] {
+  const dates = blocks.flatMap((b) => b.text.match(DATE) ?? []);
+  return [...new Set([...numbersOf(title), ...dates.flatMap(numbersOf)])];
 }
 
 /** Everyone the brief's input knows by name: comment authors, page authors, assignees. */
@@ -396,6 +426,7 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
       ...cited[0],
       text: cited.map((c) => c.text).join('\n'),
       authors: [...new Set(cited.flatMap((c) => c.authors))],
+      pageNumbers: [...new Set(cited.flatMap((c) => c.pageNumbers ?? []))],
     };
     const label = ids.length ? ids.map(labelOf).join(' + ') : 'comment (none)';
     const share = union ? overlap(text, union.text, people) : 0;
@@ -411,8 +442,8 @@ export function verifyBrief(value: unknown, input: BriefInput): Verified {
               ? `${notARun(cited)} (${label})`
               : share < MIN_OVERLAP
                 ? `shares ${Math.round(share * 100)}% of its terms with ${label} (needs ${MIN_OVERLAP * 100}%)`
-                : missingNumbers(text, union.text).length
-                  ? `states ${missingNumbers(text, union.text).join(', ')}, which ${label} does not`
+                : missingNumbers(text, union.text, union.pageNumbers).length
+                  ? `states ${missingNumbers(text, union.text, union.pageNumbers).join(', ')}, which ${label} does not`
                   : wrongPeople(text, union, people).length
                     ? `names ${wrongPeople(text, union, people).join(', ')}, who neither wrote ${label} nor appears in it`
                     : null;

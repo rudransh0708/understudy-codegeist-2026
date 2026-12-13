@@ -391,7 +391,7 @@ _not recorded_, not passed.
 offline (73 in 2 resolver calls) and scaled ORB's live 2 minutes by request count. It did not
 model Atlassian's rate limiting: when the graph asks us to slow down, the scan waits (2, 5 then
 10 s per retry, and the pacing gap doubles up to 4 s), and a batch that runs out of room ends
-early and resumes. NREL was scanned soon after 42 seed writes and the NWPLAT/ORB rescans, and
+early and resumes. NREL was scanned soon after 73 seed writes and the NWPLAT/ORB rescans, and
 D23's site-wide counts add one graph query per person. That is the most likely cause, but **it
 is not confirmed**: the scan's Data sources details record its seconds and graph requests
 (`meta.scanMs`, `meta.graphRequests`); a request count near 73 would mean slow calls, a higher
