@@ -1,6 +1,6 @@
 # Judging map (master)
 
-Codegeist 2026 judges five criteria at 20% each, plus bonus prizes. Judges get **two ways to
+Codegeist 2026 judges five criteria (we assume 20% each; see the rules checklist), plus bonus prizes (one per submission). Judges get **two ways to
 try it** (README and Devpost "For judges"): **Option 1**, the judge login on our demo site
 (full graph and Rovo); **Option 2**, the sharing link on their own site (likely a free developer
 site: Rovo works there too, tested 10 Dec, but little history). Nothing past 5 minutes of video counts. For each criterion: the **claim**, the
@@ -18,7 +18,7 @@ errors, no jargon and no empty screens, and reaches every feature without instru
 Status: ✅ done · 🟡 in progress · ⬜ to do. Timestamps and screenshots are planned until the
 video is cut (Part E).
 
-## Storyboard (≤ 4:00) and screenshots
+## Storyboard (superseded by [video-script.md](video-script.md), 3:00) and screenshots
 
 | Time      | Beat                                                                                                                                                              | Shows                                                    | Criterion          |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------ |
@@ -131,11 +131,33 @@ hardcoded demo path."
 "The video clearly demonstrates the project working end-to-end; the pitch says what problem,
 who it's for, why it matters; easy to follow."
 
-| Claim                                                                | Evidence         | Video | Shot  | Status            |
-| -------------------------------------------------------------------- | ---------------- | ----- | ----- | ----------------- |
-| ≤ 4:00, each beat tied to a criterion                                | storyboard above | all   | —     | 🟡                |
-| README for judges: pitch, "Try it in 3 minutes", what degrades where | README           | —     | —     | 🟡 (link pending) |
-| Devpost text and 8 captioned screenshots                             | Devpost          | —     | S1–S8 | ⬜                |
+| Claim                                                                | Evidence                           | Video | Shot  | Status            |
+| -------------------------------------------------------------------- | ---------------------------------- | ----- | ----- | ----------------- |
+| 3:00 (rules: under 5:00), each beat tied to a criterion              | [video-script.md](video-script.md) | all   | —     | 🟡                |
+| README for judges: pitch, "Try it in 3 minutes", what degrades where | README                             | —     | —     | 🟡 (link pending) |
+| Devpost text and 8 captioned screenshots                             | Devpost                            | —     | S1–S8 | ⬜                |
+
+## Rules checklist (Codegeist 2026)
+
+Source: the [official rules](https://codegeist2026.devpost.com/rules). Devpost refuses automated
+fetches, so these lines come from search excerpts of that page and from several event listings
+that agree; **re-read the rules page in a browser before submitting** and tick each line there.
+
+| Requirement                                                                                           | Where we meet it                                                                                | Status |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------ |
+| Deadline **22 Dec 2026, 12:00 PT** (20:00 UTC)                                                        | Submit by 21 Dec (CLAUDE.md roadmap)                                                            | ⬜     |
+| Demo video **under 5 minutes**, public on YouTube, link on the form; judges needn't watch past 5 min  | [video-script.md](video-script.md): 3:00                                                        | ⬜     |
+| Video shows the app working end to end, as built (judged under Presentation)                          | Every beat is a live screen on understudy-judge-test                                            | ⬜     |
+| An **installation link** that works in a judge's test environment, with install and test instructions | README / Devpost "For judges", Option 2 (production sharing link)                               | ✅     |
+| The app works as shown in the video and the description                                               | Same production version for video and judges; no "Dev" badge (J)                                | 🟡     |
+| Built on Forge                                                                                        | manifest.yml                                                                                    | ✅     |
+| Category chosen: **Apps for Software Teams**                                                          | Devpost form                                                                                    | ⬜     |
+| A submission can **win at most one bonus prize** (plus one grand prize)                               | Lead with **Best Teamwork Graph integration** (D3); Rovo and MCP are shown but not the headline | ⬜     |
+| A Marketplace listing is only needed for the separate "Best Marketplace published app" bonus          | Not entered; the sharing link is the install path                                               | ✅     |
+| Judging: five criteria (map below)                                                                    | This document                                                                                   | 🟡     |
+
+Unconfirmed until read in a browser: the exact criteria weights (we assumed 20% each), any
+repository or licence requirement (the repo is public, MIT), and anything about test accounts.
 
 ## Bonus prizes
 
