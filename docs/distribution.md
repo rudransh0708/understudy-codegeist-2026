@@ -249,6 +249,15 @@ Run on the video site's installation (the toggle works on development too: Step 
    viewer and PAY-1 is read as the caller. (Docs: as-user needs the caller's consent entry for the
    app in Connected apps; the account already has one.)
 
+**13 Dec: the consent page's Site dropdown was disabled (no sites).** The connection URL has
+no environment in it: `https://mcp.atlassian.com/forge/<appId>` serves every installation of
+the app, and the consent screen lists only sites "where the app is installed and exposure is
+enabled" ([Rovo MCP module](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/),
+[hello world, third-party client](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/)).
+Exposure is "disabled by default" and "set per app installation (per site)", so the new
+production install on understudy-judge-test starts with tools off, whatever was enabled on the
+old site. Fix: step 1 on understudy-judge-test, then retry step 3 in a new session.
+
 ## 6. Rebuilding Northwind on another site, and the demo state
 
 **Plan C needs no content rebuild** (Northwind's Jira and Confluence content stays on the
