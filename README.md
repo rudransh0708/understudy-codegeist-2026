@@ -15,8 +15,9 @@ Graph.
 **Option 1: the judge login (recommended, 3 minutes)**
 Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
 
-- Username: `<judge-login: added before submission>` · Password: `<set by the author; on the Devpost
-page>`
+- Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
+- The judge account can't open the restricted page "Partner push terms", so step 4 of the tour
+  shows the privacy view.
 - The site was built for judging (11–13 Dec): six people in five Atlassian Teams, the projects
   **PAY** and **NWPLAT** (Northwind), **ORB** (Orbit), **NREL** (Northwind Reliability) and
   **RW** (a replay of real open-source history), goals linked to work items, the Teamwork Graph and Rovo.

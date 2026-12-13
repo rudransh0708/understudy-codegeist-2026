@@ -1,7 +1,6 @@
 # Devpost submission
 
-Kept in sync with the README and [judging.md](judging.md). `<…>` placeholders are filled by the
-project owner before submitting. Every claim below is either measured in this repo (linked) or
+Kept in sync with the README and [judging.md](judging.md). Every claim below is either measured in this repo (linked) or
 quoted from a public source listed under "Sources"; anything we couldn't confirm was dropped.
 
 ## For judges
@@ -9,8 +8,9 @@ quoted from a public source listed under "Sources"; anything we couldn't confirm
 **Option 1: the judge login (recommended, 3 minutes)**
 Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
 
-- Username: `<judge-login: added before submission>` · Password: `<set by the author; on the Devpost
-page>`
+- Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
+- The judge account can't open the restricted page "Partner push terms", so step 4 of the tour
+  shows the privacy view.
 - The site was built for judging (11–13 Dec): six people in five Atlassian Teams, the projects
   **PAY** and **NWPLAT** (Northwind), **ORB** (Orbit), **NREL** (Northwind Reliability) and
   **RW** (a replay of real open-source history), goals linked to work items, the Teamwork Graph and Rovo.
@@ -118,7 +118,8 @@ skill, and two read-only MCP tools (`get_backup_for_item`, `simulate_absence`).
 - **Expected results written before the data existed.** Orbit's truth was committed before any
   engine run: **41/46, 5 misses**, each traced to our expectations, truth file unchanged
   ([orbit-offline.md](orbit-offline.md)). NREL's was committed before it was seeded: 8
-  situations scored live, **2 misses**, 3 not recorded ([fresh-site.md](fresh-site.md)).
+  situations scored live, **2 misses**, 3 not recorded ([fresh-site.md](fresh-site.md)); one
+  miss was the citation check dropping true decisions, which re-scores 4/4 after the D25 fix.
   Harbor, a second blind org: 14 of 16.
 - **Two live blind predictions**, committed before the action: ORB-1 after Lena's yes,
   predicted 0.77 / live 0.78; after her first real work, predicted 0.63 / live 0.65 (both
