@@ -5,6 +5,7 @@
 // and key wherever they appear (reasons, sentences, a person's linked work, the simulator).
 // Visible rows keep their numbers; a row that leans on hidden work says "based on work you
 // can't open". The answer is cached per viewer and scan for 10 minutes (rate limits).
+import { historyLast } from './plan-order';
 import type { TeamReport } from '../engine/analyze';
 import type { Snapshot } from '../engine/types';
 import type { KeyValue } from './service';
@@ -82,12 +83,15 @@ export function scrubber(hidden: readonly HiddenThing[]): (s: string) => string 
  * Plan steps as a viewer may see them: a hidden doc in a list of things to read is cut from
  * the list; a step that is still about something hidden ("Read <page>") is dropped, never
  * shown as "Read an item you can’t open", which only hints that it exists (11 Dec, ORB-2).
+ * Superseded docs are then read last, "(history only)" (plan-order.ts).
  */
 export function scrubSteps(steps: readonly string[], scrub: (s: string) => string): string[] {
   const inList = new RegExp(`(?:,\\s*| and )${HIDDEN_TEXT}`, 'g');
-  return steps
-    .map((step) => scrub(step).replace(inList, ''))
-    .filter((step) => !step.includes(HIDDEN_TEXT));
+  return historyLast(
+    steps
+      .map((step) => scrub(step).replace(inList, ''))
+      .filter((step) => !step.includes(HIDDEN_TEXT)),
+  );
 }
 
 /** Fields holding plan steps: a whole step goes, rather than a placeholder in it. */

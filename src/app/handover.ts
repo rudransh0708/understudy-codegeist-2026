@@ -339,7 +339,8 @@ export class HandoverService {
 
   /** Hidden titles and keys out of anything built from the scan's snapshot (D13). */
   private static scrub<T>(r: Viewed, value: T): T {
-    return r.hidden.length ? scrubDeep(value, scrubber(r.hidden)) : value;
+    // Always walked: plan steps are also put in reading order (superseded docs last).
+    return scrubDeep(value, r.hidden.length ? scrubber(r.hidden) : (s) => s);
   }
 
   private static row(r: StoredReport, unitId: string): ItemScore {

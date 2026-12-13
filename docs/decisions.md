@@ -916,3 +916,16 @@ fails when 6 is only in another section; a number from nowhere fails; all 8 must
 fixtures are still rejected. **Known limit, pinned:** in the seeded layout the decision and its
 "why" are one section, so a claim that swaps 4 for 6 (both in that section) passes. The number
 rule proves each number is in the source, not what it is attached to.
+
+## D26 — Plan steps read current docs first; superseded docs last, "(history only)" (13 Dec)
+
+**Context.** NREL's Webhook retries plan listed "Retry policy v1 (superseded)" before "Retry
+policy v2": the engine orders docs without knowing one replaced the other.
+
+**Decision.** A display step outside the engine (`src/app/plan-order.ts`, run with the privacy
+scrub on every plan the app, Rovo, MCP and the Jira task show): a doc whose title says
+superseded, deprecated or obsolete is cut from a reading list and read last, as "Read '…'
+(history only)"; a step about that doc itself moves last with the same label. The engine's
+plan and hash are unchanged (`engine-v2`). The ranking limit stays: a superseded page still
+scores like any doc of live work ([nrel-expected.md](nrel-expected.md)). Tests:
+`tests/plan-order.test.ts`, including NREL's own plan from the frozen engine.

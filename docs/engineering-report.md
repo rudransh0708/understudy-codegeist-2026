@@ -4,7 +4,7 @@ One page of evidence. Every number links to the file or test it comes from; a nu
 not been measured yet says **pending**, never an estimate. Engine frozen at tag `engine-v1`
 (sha256 `f148e2ca…`), then `engine-v2` (12 Dec, `be0d0029…`: open items site-wide or
 "unknown", D23; no number below moved), `npm run engine:hash`, [fresh-site.md](fresh-site.md);
-445 tests in CI.
+449 tests in CI.
 Reproduce: `npm run eval`, `npm run validation`, `npm run orbit`, `npx vitest run`.
 
 ## Does it find the right work and the right backup?
