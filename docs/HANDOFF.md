@@ -17,10 +17,10 @@ rules checklist, engineering report, usability kit, video script.
 
 Open, in order:
 
-1. Deploy (commands in the session summary), then Regenerate NREL-4's brief: both v2 decisions
-   should now be kept (R-a1 re-check), and the Webhook retries plan should read v2 before v1.
-2. Judge login on understudy-judge-test (placeholder in README and devpost.md). Restrict
-   "Partner push terms" from it too, so the tour's privacy step works for judges.
+1. ~~Deploy, Regenerate NREL-4~~ done 13 Dec: N7 re-scored 4/4; the "v1 superseded" line is
+   still dropped (known limit, D25).
+2. ~~Judge login~~ done: email in README and devpost.md; the password goes only in the Devpost
+   testing instructions, never in the repo. The account can't open "Partner push terms".
 3. MCP S9: sign in to `understudy-mcp` (`/mcp`), then `get_backup_for_item` on ORB-1.
 4. Usability sessions (docs/usability-test.md), then fold the results into the docs.
 5. NREL rows not recorded (N2 due text, N5 panel/Rovo, N8, N9 sentence, N10) and the scan's

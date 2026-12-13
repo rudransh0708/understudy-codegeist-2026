@@ -917,6 +917,14 @@ fixtures are still rejected. **Known limit, pinned:** in the seeded layout the d
 "why" are one section, so a claim that swaps 4 for 6 (both in that section) passes. The number
 rule proves each number is in the source, not what it is attached to.
 
+**Live check (13 Dec, after the deploy).** The $0 re-check of NREL-4's stored brief keeps the
+v2 decision and the rejected 8-attempt proposal; N7 re-scores 4/4
+([fresh-site.md](fresh-site.md#nrel-first-live-scan-13-dec-production-engine-v2)). **Second
+known limit:** a true line citing the v1 page ("v1 was superseded by v2") is still dropped,
+since "v2" is only in the _other_ page's title. A title backs only claims that cite its own
+page; widening that to any page would let a made-up number borrow support from an unrelated
+page, so it stays as is.
+
 ## D26 — Plan steps read current docs first; superseded docs last, "(history only)" (13 Dec)
 
 **Context.** NREL's Webhook retries plan listed "Retry policy v1 (superseded)" before "Retry
