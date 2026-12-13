@@ -18,6 +18,12 @@ team's Jira work items, comments, Confluence pages, Atlassian Teams and Goals **
 with their permissions, through Atlassian's Teamwork Graph and REST APIs. It never sees more
 than the person using it can see.
 
+**Access removed after a scan disappears from Understudy within 10 minutes.** A stored scan is
+shown to each person filtered by their own Jira and Confluence access, and that check is cached
+for 10 minutes per person (D13). So when someone loses access to a page or work item, it leaves
+every surface (the Understudy page, the issue panel, the Confluence byline, briefs, Rovo and the
+MCP tools) at the next check, at most 10 minutes later. A rescan is not needed.
+
 **What it stores, and why.**
 
 | What                                                                         | Why                                                                  |
