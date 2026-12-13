@@ -174,10 +174,16 @@ The earlier proposal (suggest nobody, engine-v3) was not taken.
    under a minute).
 3. `npm run seed:verify -- --profile judge --spec nrel`.
 
+**Done 13 Dec.** The dry run passed every check (Priya can transition in NREL). Seeded in two
+runs: 22 work items, 17 transitions, 3 links, 16 comments, 5 pages, 4 page comments and 1 page
+edit; last write **06:21Z**, due dates relative to 13 Dec. `seed:verify`: all 16 checks pass.
+**DB failover is NREL-1** (Search recovery NREL-2, Release rollback NREL-3, Webhook retries
+NREL-4, Sync engine NREL-5, "Release sync engine 3.2" NREL-19).
+
 **3. After the seed (you):**
 
 - Create the goal **"Q1 2027: on-call readiness"**: owner **Omar**, target **31 Mar 2027**.
-- Link it to **DB failover** only. I'll give you its key after the seed.
+- Link it to **DB failover (NREL-1)** only.
 - **Don't assign anything to Mei, Sam or Priya by hand.** Mei is at 13 open items, and 15 would
   change NWPLAT's committed backup.
 
