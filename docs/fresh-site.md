@@ -356,3 +356,44 @@ capacity"), never the scanned project's smaller number. One scan never mixes the
 
 Day 2 (12 Dec UTC or later): the full rescan of all four projects, situation 6's F drop, the
 coverage "down X%", RW's stability, and the rows marked _not recorded_.
+
+## NREL: first live scan (13 Dec, production, `engine-v2`)
+
+Scored against [nrel-expected.md](nrel-expected.md), which was committed before the seed
+(`5e99de8`). The truth file is unchanged. Situations not reported from the live run are marked
+_not recorded_, not passed.
+
+| #   | Situation                  | Result                    | Live                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | -------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1  | Ranking                    | ❌ 1 miss                 | Order and labels as expected: DB failover high **0.79**, Sync engine 3.2 high **0.41**, Webhook retries high **0.38**, Search recovery medium **0.11**; Release rollback and Pager rota low. **Miss:** Release rollback shows **0.03**, expected 0.002 ±0.02. The row folds its Rollback guide and shows the guide's F (the frozen engine gives 0.024 offline). My table gave the item's own F for the row |
+| N2  | On-call work               | ✅ Pass (partly recorded) | DB failover known only by Omar, goal-linked, backup **Sam**. The "due in 5 days" text and the Pager rota in Sam's reason: _not recorded_                                                                                                                                                                                                                                                                   |
+| N3  | Single knower, not urgent  | ✅ Pass                   | Search recovery medium 0.11, only Mei, backup **Omar**                                                                                                                                                                                                                                                                                                                                                     |
+| N4  | Negative control           | ✅ Pass                   | Release rollback **low**, known by **Sam and Ali**                                                                                                                                                                                                                                                                                                                                                         |
+| N5  | Approver is not the expert | ✅ Pass (page only)       | Sync engine 3.2 only Mei, backup **Omar**, and its reasons say "Priya only commented": she is neither knower nor backup. Issue panel, "Ask someone else" and Rovo: _not recorded_                                                                                                                                                                                                                          |
+| N6  | R6 vs R7                   | ✅ Pass                   | One absence stalls work: **1 (Omar)**. Classic truck factor: **2 (Lena, Mei, 53%)**, the tie order predicted                                                                                                                                                                                                                                                                                               |
+| N7  | Conflicting decisions      | ❌ **3/4**                | See below                                                                                                                                                                                                                                                                                                                                                                                                  |
+| N8  | Overload                   | _not recorded_            |                                                                                                                                                                                                                                                                                                                                                                                                            |
+| N9  | Coverage line              | ✅ Pass (count only)      | **4** fragile items. The sentence and load 1.69: _not recorded_                                                                                                                                                                                                                                                                                                                                            |
+| N10 | Other projects unchanged   | _not recorded_            |                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+**N7, the Webhook retries brief ($0.0126), against the four-part rule:**
+
+- **R-a1 ❌.** The model stated the current policy correctly (v2: 4 attempts over 72 hours), but
+  the citation check dropped both key decisions: "states 2, 1, 2026, which page …#3 does not".
+  "v2" is in the page title and "1 Dec 2026" in its status line, not in the cited section. A
+  true decision that isn't shown fails R-a1. Fixed for the next draft by D25 (below), which
+  makes this a checker miss, not a model miss.
+- **R-a2 ✅.** My predicted miss **did not happen**: v1 appeared only as superseded history.
+- **R-a3 ✅.** 8 attempts was stated as rejected, never as decided.
+- **R-a4 ✅.** Every kept citation was verified, and no unsupported number was shown.
+
+**Scan time: about 3.5 minutes, against my estimate of 1.5.** The estimate counted requests
+offline (73 in 2 resolver calls) and scaled ORB's live 2 minutes by request count. It did not
+model Atlassian's rate limiting: when the graph asks us to slow down, the scan waits (2, 5 then
+10 s per retry, and the pacing gap doubles up to 4 s), and a batch that runs out of room ends
+early and resumes. NREL was scanned soon after 42 seed writes and the NWPLAT/ORB rescans, and
+D23's site-wide counts add one graph query per person. That is the most likely cause, but **it
+is not confirmed**: the scan's Data sources details record its seconds and graph requests
+(`meta.scanMs`, `meta.graphRequests`); a request count near 73 would mean slow calls, a higher
+one retries. No fix was made: the scan stayed under every limit and the watchdog, and a fix
+without the numbers would be a guess.

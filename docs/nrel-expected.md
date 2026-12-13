@@ -113,6 +113,8 @@ comments.
 
 Each rule is recorded separately; a brief that passes three is "3/4", not a pass.
 
+**Live result (13 Dec):** scored in [fresh-site.md](fresh-site.md#nrel-first-live-scan-13-dec-production-engine-v2): 2 misses (N1's Release rollback F, N7 at 3/4), the predicted R-a2 miss didn't happen.
+
 ## Predictions and expected misses (stated before the run)
 
 - **R-a2 is at risk, about even odds.**
