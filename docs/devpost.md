@@ -98,7 +98,7 @@ skill, and two read-only MCP tools (`get_backup_for_item`, `simulate_absence`).
 
 - **Forge**, Custom UI with Atlassian Design System components, Forge SQL and KVS, Runs on
   Atlassian eligible on both environments ([data-handling.md](data-handling.md)).
-- **Teamwork Graph first**, always as the user: curated queries for team spaces, members, work
+- **Teamwork Graph first**, always as the user: nine curated queries for team spaces, members, work
   items, comments, goals, page contributors and each person's assigned work. REST is a logged
   fallback, and every scan states its graph share (77% on PAY, 8 Dec).
 - **The engine** (TypeScript, pure functions, frozen and hashed as `engine-v2`): knowledge
