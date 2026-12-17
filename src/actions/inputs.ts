@@ -18,6 +18,21 @@ export interface ActionPayload {
 }
 export interface ActionContext {
   installContext?: string;
+  /** The user who invoked the function; external MCP calls carry the caller only here. */
+  principal?: { accountId?: unknown };
+}
+
+/**
+ * Who called: Rovo agent calls put the invoker in payload.context.accountId (S7); external MCP
+ * clients send a payload context with only cloudId, moduleKey and the product (S9, 17 Dec), so
+ * the function context's principal is the fallback. Both are the signed-in user, never the app.
+ * https://developer.atlassian.com/platform/forge/function-reference/arguments/
+ * https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/
+ */
+export function invokerOf(p: ActionPayload, c?: ActionContext): string {
+  for (const id of [p.context?.accountId, c?.principal?.accountId])
+    if (typeof id === 'string' && id) return id;
+  throw new Error('No signed-in user in the action context');
 }
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]+-\d+$/;

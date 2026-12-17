@@ -5,6 +5,7 @@ import {
   evaluatedAnswer,
   proximityOf,
   isAbsent,
+  invokerOf,
   issueKeyOf,
   parseAbsent,
   parsePeople,
@@ -30,6 +31,17 @@ const scan = {
 };
 
 describe('Rovo action inputs', () => {
+  it('finds the caller: the Rovo payload context, else the MCP call principal (S9)', () => {
+    expect(
+      invokerOf({ context: { accountId: 'rovo-user' } }, { principal: { accountId: 'x' } }),
+    ).toBe('rovo-user');
+    // An external MCP client's payload context has cloudId, moduleKey and the product only.
+    const mcp = { context: { cloudId: 'c1' } };
+    expect(invokerOf(mcp, { principal: { accountId: 'mcp-user' } })).toBe('mcp-user');
+    expect(() => invokerOf(mcp, {})).toThrow('No signed-in user in the action context');
+    expect(() => invokerOf({}, { principal: { accountId: '' } })).toThrow(/No signed-in user/);
+  });
+
   it('takes a valid issue key from the input, else from the page', () => {
     expect(issueKeyOf({ issueKey: ' pay-1 ' })).toBe('PAY-1');
     expect(issueKeyOf({ issueKey: 'billing', context: { jira: { issueKey: 'PAY-3' } } })).toBe(

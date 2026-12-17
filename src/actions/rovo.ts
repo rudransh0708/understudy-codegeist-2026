@@ -2,7 +2,7 @@
 // Teamwork Graph read as the invoker (the S7 retest), and the one write through the same
 // HandoverService as the app's "Create handover plan" button (D8, D10).
 // Action payload/context: https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-action/
-// S7: the invoker is payload.context.accountId, not the function context's accountId.
+// Who called: payload.context.accountId (Rovo, S7), else context.principal (MCP, S9): invokerOf.
 import { kvs } from '@forge/kvs';
 import { issueBasics, projectBasics } from '../adapters/forge';
 import { Meter } from '../adapters/meter';
@@ -19,6 +19,7 @@ import {
   evaluatedAnswer,
   dayOf,
   isAbsent,
+  invokerOf,
   issueKeyOf,
   parseAbsent,
   parsePeople,
@@ -37,12 +38,6 @@ const plain = (err: unknown) => {
   const p = plainError(err);
   return p.details ? { error: p.summary, details: p.details } : { error: p.summary };
 };
-
-function invoker(p: ActionPayload): string {
-  const id = p.context?.accountId;
-  if (typeof id !== 'string' || !id) throw new Error('No signed-in user in the action context');
-  return id;
-}
 
 const cloudIdOf = (p: ActionPayload, c: ActionContext) =>
   p.context?.cloudId ?? /:site\/([0-9a-f-]+)$/i.exec(c.installContext ?? '')?.[1];
@@ -117,7 +112,7 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
   const issueKey = issueKeyOf(payload);
   if (!issueKey) return { error: 'Give a Jira work item key such as PAY-1.' };
   try {
-    const viewer = invoker(payload);
+    const viewer = invokerOf(payload, context);
     const issue = await issueBasics(issueKey);
     const service = handover();
     // Nobody has scanned this project yet: answer from the sample, and say so (Part C).
@@ -170,13 +165,13 @@ export async function getBackupForItem(payload: ActionPayload, context: ActionCo
   }
 }
 
-export async function createHandoverPlan(payload: ActionPayload) {
+export async function createHandoverPlan(payload: ActionPayload, context?: ActionContext) {
   const issueKey = issueKeyOf(payload);
   if (!issueKey) return { status: 'error', error: 'Give a Jira work item key such as PAY-1.' };
   if (typeof payload.backupAccountId !== 'string' || !payload.backupAccountId)
     return { status: 'error', error: 'Give the backup’s accountId from get_backup_for_item.' };
   try {
-    const viewer = invoker(payload);
+    const viewer = invokerOf(payload, context);
     const issue = await issueBasics(issueKey);
     const service = handover();
     const unitId = await service.unitFor(viewer, issue.project, issueKey);
@@ -212,7 +207,7 @@ export async function createHandoverPlan(payload: ActionPayload) {
  */
 export async function simulateAbsence(payload: ActionPayload, context: ActionContext) {
   try {
-    const viewer = invoker(payload);
+    const viewer = invokerOf(payload, context);
     const from = dayOf(payload.from, 'from');
     const to = dayOf(payload.to, 'to');
     const service = handover();
