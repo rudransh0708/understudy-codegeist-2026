@@ -14,48 +14,14 @@ Graph.
 
 ## For judges: ways to try Understudy
 
-### Option 1: the judge login (recommended, 3 minutes)
-
-Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
-
-- Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
-- The judge account can't open the restricted page "Partner push terms", so step 4 of the tour
-  shows the privacy view.
-- The site was built for judging (11–13 Dec): six people in five Atlassian Teams, the projects
-  **PAY** and **NWPLAT** (Northwind), **ORB** (Orbit), **NREL** (Northwind Reliability) and
-  **RW** (a replay of real open-source history), goals linked to work items, the Teamwork Graph and Rovo.
-  Every expected result was committed to git **before** the data was seeded.
-- Please read rather than write: don't comment on, reassign or answer requests on work items.
-  Comments and assignments become signals in the next scan, and the numbers below would move.
-
-**The 3-minute tour** (each step is a screen that exists today):
-
-1. **FIND, PAY → Understudy.** "One absence stalls work: 1". Billing retries (PAY-1) is high,
-   goal-linked and known only by Priya; the Why column says why.
-2. **PICK, ORB → Understudy → Offline sync (ORB-1).** The consent loop, answered by the people
-   themselves: Sam was asked and **declined** (moved down), Lena was asked and **said yes**. The
-   item's fragility went **0.85 → 0.78** after Lena's yes and **0.78 → 0.65** after she took a
-   real piece of the work (ORB-8). Both drops were **predicted in git before they happened**
-   (0.77 and 0.63, each within ±0.02). The Why text names both causes.
-3. **DRAFT, ORB-1 → Brief.** "Decisions & why", each with its citation; dropped claims are
-   listed with the reason. The handover plan is one Jira child task (ORB-37), and pressing it
-   again says "Already done · Nothing new was written".
-4. **Trust, ORB-2.** The judge account can't open the Confluence page "Partner push terms". Its
-   title, its decisions and even how many items are hidden never appear; the page says only
-   "Some items you can't open are left out." (the same check we ran as Priya).
-5. **Blind validation, NREL → Understudy.** A project whose results were written down before it
-   existed: the on-call runbook only Omar knows is first; the rollback work Sam and Ali share is
-   correctly low (the negative control); the approver who only commented is never named a
-   knower. Scored with its misses in [docs/fresh-site.md](docs/fresh-site.md).
-
-### Option 2: install it on your own site
+### Recommended: install it on your own site
 
 [Install Understudy](https://developer.atlassian.com/console/install/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0?signature=AYABeI7MgWL42XK%2F19eL3q%2BoPTMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBzyRZMDXjBWtrjavEJd8w%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBBBaIpm9r4I0aTEBQIBEIA7R5I2OKCzS6Z4YGhsjwRPgBNvLSmHidW0DMfYQFNbwqQmtYtfgC6bjBOAGL4ctzC5NU9X2ax%2FmX5zhMoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH27JBoi863WBGDrL1467fWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxnMiFDcqY%2BAxEolfAgEQgDvlC%2BNCbhu%2BZF86X8D9H2LwTSC9CnLtReQ6nEle8RYEchND6Th6%2BgFcPLpAIaMu7I0nmEvIuBLVfff8tAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAel0eMV7tViWnULfMVwjsvkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyeR65Dgn3g%2FA%2FbzO0CARCAO%2Bx8Zpfaw4NAMav7vCPRUPzubx%2B64b%2F3wF8qhzD4fVfSfJN3CDPLz%2BVDoH6ZWs%2FvcGhovhwT0gqfFLnAAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKy2wsorozSQTGpvWR%2BjaU3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIt%2FSFp0oYfvMbaDDe3K7sXhCrgrKMrmenH7biUjd2ztWpSXO%2BsOpNBvk7KpD4MJ%2Bni5Sp0pwGG4kPOLeJoFWYUThk%3D&product=jira&product=confluence). You need to be an **organization admin**
 (anyone who created their site is): only an admin can install apps that read the Teamwork Graph.
-Understudy opens on a labelled sample team first, so nothing is empty. The
-Understudy Rovo agent works there too: we tested on a
-brand-new free developer site (10 Dec), where the agent was listed and answered from the
-sample. A new site has little work history, though, which is why we also provide Option 1.
+Understudy opens on a labelled sample team first, so nothing is empty. The Understudy Rovo agent
+works there too: we tested on a brand-new free developer site (10 Dec), where the agent was listed
+and answered from the sample. A new site has little work history, though, which is why we also
+provide a live judge site (below).
 
 1. **Install** from the link above. Choose your site and **Jira**. The install screen asks for:
    - **Read the Teamwork Graph** (users, teams, goals, work items, comments, pages): to see who
@@ -100,13 +66,51 @@ from the Atlassian Marketplace to use goals.
 existed at install time. In a newer project, open the project's sidebar, choose **+** →
 **Apps** → **Understudy** → **Add to navigation** (seen 11 Dec on a fresh site).
 
-**Option 3 (optional):** our original demo site, https://one-atlas-ozgd.atlassian.net (development
-install, Northwind Payments and Platform), stays up through judging, but Option 1 has everything
-it has.
+### Optional: our live judge site
 
-**Why several options?** Understudy reads your team's real work history through the Teamwork
-Graph. A brand-new site has almost none, so Option 1 shows what it does for a real team, and
-Option 2 shows it works on any site.
+Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
+
+- Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
+- On the first login from a new device, Atlassian emails a one-time code to the account; this can't
+  be turned off. Message us on Devpost and we'll send it (valid 30 minutes).
+- The judge account can't open the restricted page "Partner push terms", so step 4 of the tour
+  shows the privacy view.
+- The site was built for judging (11–13 Dec): six people in five Atlassian Teams, the projects
+  **PAY** and **NWPLAT** (Northwind), **ORB** (Orbit), **NREL** (Northwind Reliability) and
+  **RW** (a replay of real open-source history), goals linked to work items, the Teamwork Graph and Rovo.
+  Every expected result was committed to git **before** the data was seeded.
+- Please read rather than write: don't comment on, reassign or answer requests on work items.
+  Comments and assignments become signals in the next scan, and the numbers below would move.
+
+**The 3-minute tour** works on the judge site, and each step is a screen that exists today. On your
+own site, the sample team shows the same screens for FIND, PICK and DRAFT with its own data; steps 4
+and 5 need the judge site's restricted page and NREL project.
+
+1. **FIND, PAY → Understudy.** "One absence stalls work: 1". Billing retries (PAY-1) is high,
+   goal-linked and known only by Priya; the Why column says why.
+2. **PICK, ORB → Understudy → Offline sync (ORB-1).** The consent loop, answered by the people
+   themselves: Sam was asked and **declined** (moved down), Lena was asked and **said yes**. The
+   item's fragility went **0.85 → 0.78** after Lena's yes and **0.78 → 0.65** after she took a
+   real piece of the work (ORB-8). Both drops were **predicted in git before they happened**
+   (0.77 and 0.63, each within ±0.02). The Why text names both causes.
+3. **DRAFT, ORB-1 → Brief.** "Decisions & why", each with its citation; dropped claims are
+   listed with the reason. The handover plan is one Jira child task (ORB-37), and pressing it
+   again says "Already done · Nothing new was written".
+4. **Trust, ORB-2.** The judge account can't open the Confluence page "Partner push terms". Its
+   title, its decisions and even how many items are hidden never appear; the page says only
+   "Some items you can't open are left out." (the same check we ran as Priya).
+5. **Blind validation, NREL → Understudy.** A project whose results were written down before it
+   existed: the on-call runbook only Omar knows is first; the rollback work Sam and Ali share is
+   correctly low (the negative control); the approver who only commented is never named a
+   knower. Scored with its misses in [docs/fresh-site.md](docs/fresh-site.md).
+
+**Also optional:** our original demo site, https://one-atlas-ozgd.atlassian.net (development
+install, Northwind Payments and Platform), stays up through judging, but the judge site has
+everything it has.
+
+**Why both?** Understudy reads your team's real work history through the Teamwork Graph. Installing
+it shows that it works on any site. A brand-new site has almost no history, so the judge site shows
+what it does for a real team.
 
 ## Results at a glance
 

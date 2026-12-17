@@ -5,7 +5,7 @@ quoted from a public source listed under "Sources"; anything we couldn't confirm
 
 ## For judges
 
-**Option 1: the judge login (recommended, 3 minutes)**
+**Option 1: the judge login (3 minutes)**
 Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
 
 - Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
