@@ -21,11 +21,11 @@ Open, in order:
    still dropped (known limit, D25).
 2. ~~Judge login~~ done: email in README and devpost.md; the password goes only in the Devpost
    testing instructions, never in the repo. The account can't open "Partner push terms".
-3. MCP S9: Run 1 (17 Dec) listed both tools, but every call failed with "No signed-in user in
+3. ~~MCP S9~~ closed 17 Dec: Run 1 (17 Dec) listed both tools, but every call failed with "No signed-in user in
    the action context": MCP calls carry the caller in `context.principal`, not in the payload.
    Fixed in `invokerOf` and deployed. Run 2 (17 Dec): all calls pass, nothing from the hidden
-   page (distribution.md §5). Left: open the ORB-1 and ORB-2 panels as the judge and confirm
-   neither shows the newcomer line. Three small findings are listed there, not fixed.
+   page (distribution.md §5). The ORB-1 and ORB-2 panels on the judge site
+   match Run 2, with no newcomer line. Three small findings are listed there, not fixed.
    The MCP bonus stays unselected.
 4. Usability sessions (docs/usability-test.md), then fold the results into the docs.
 5. NREL rows not recorded (N2 due text, N5 panel/Rovo, N8, N9 sentence, N10) and the scan's
@@ -99,7 +99,7 @@ Test and docs only (no deploy needed):
 
 1. Deploy (printed, not run), then the live Orbit run on the judge site (run order: printed in
    chat on 11 Dec; manual steps below). Fill the report's **pending** rows from it.
-2. Usability sessions; MCP end check (S9); video; Devpost.
+2. Usability sessions; ~~MCP end check (S9)~~ closed 17 Dec; video; Devpost.
 
 ## Manual steps the run will need (you)
 
