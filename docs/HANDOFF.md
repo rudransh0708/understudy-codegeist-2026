@@ -1,6 +1,6 @@
 # Handoff
 
-Where the work stands, for the next session. Updated 13 Dec 2026.
+Where the work stands, for the next session. Updated 17 Dec 2026.
 
 ## v1.0 (13 Dec): needs one deploy, then the owner's steps
 
@@ -23,7 +23,9 @@ Open, in order:
    testing instructions, never in the repo. The account can't open "Partner push terms".
 3. MCP S9: Run 1 (17 Dec) listed both tools, but every call failed with "No signed-in user in
    the action context": MCP calls carry the caller in `context.principal`, not in the payload.
-   Fixed in `invokerOf`; needs `forge deploy -e production`, then Run 2 (distribution.md §5).
+   Fixed in `invokerOf` and deployed. Run 2 (17 Dec): all calls pass, nothing from the hidden
+   page (distribution.md §5). Left: open the ORB-1 and ORB-2 panels as the judge and confirm
+   neither shows the newcomer line. Three small findings are listed there, not fixed.
    The MCP bonus stays unselected.
 4. Usability sessions (docs/usability-test.md), then fold the results into the docs.
 5. NREL rows not recorded (N2 due text, N5 panel/Rovo, N8, N9 sentence, N10) and the scan's

@@ -287,6 +287,33 @@ title, citation or count; `leftOut` only as the generic sentence). The one excep
 ORB-2's own description, which the judge can read and which names the page (fresh-site.md
 check 8). S9 stays ⬜ until Run 2 passes, and the MCP bonus stays unselected either way.
 
+### Run 2 (17 Dec, after the `invokerOf` deploy): the calls pass, one panel check left
+
+Claude Code, `understudy-mcp` signed in as the judge account, ORB scan of 12 Dec.
+
+| Check                                   | Result                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_backup_for_item` ORB-1             | ✅ Offline sync, F 0.645, known by Mei. Lena (pledged), then Priya (new to this work); Ali over capacity, Sam declined                                    |
+| `get_backup_for_item` ORB-2             | ✅ Push notifications, F 0.14, known by Ali. Mei, Sam, then Lena (new to this work)                                                                       |
+| `simulate_absence` ORB, no people given | ✅ Mei out 24 Dec to 7 Jan: ORB-1 stalls, Lena can cover. `teamCoverage`: "1 of 2 fragile items have a backup who said yes · 1 handover plan in progress" |
+| `source`                                | ✅ "Your Understudy scan of ORB scored 2026-12-12 … read as you", graph share 77%; live graph check ok on every call                                      |
+| `newcomerOnly`, plain calls             | ✅ No line, as expected: each item has an experienced eligible backup. The field is absent from the answer, not `null` (so is `noSafeBackup`)             |
+| `newcomerOnly`, forced                  | ✅ The D24 sentence appears on ORB-1 with `absent: Lena` (only Priya left) and on ORB-2 with `absent: Mei, Sam` (only Lena left)                          |
+| `newcomerOnly` matches the panel        | ⬜ Not checked: needs the ORB-1 and ORB-2 panels opened as the judge. Expected: no newcomer line on either                                                |
+| Nothing from "Partner push terms"       | ✅ No title, citation, plan step or count in any of the five answers; only "Some items you can’t open are left out."                                      |
+
+The answers don't name the caller. That it was the judge rests on the `/mcp` sign-in; the
+`leftOut` sentence is consistent with it. S9 stays ⬜ until the panel check is done.
+
+**Found on the way (not fixed, neither is a leak):**
+
+- With `absent`, `learnByDoingPlan` doesn't change: ORB-1 without Lena suggests Priya but returns
+  the same plan as before, not a newcomer's orientation-first plan (D11). `getBackupForItem`
+  filters the candidates but returns the stored pick's plan.
+- Priya is listed second for ORB-1. The Orbit truth says she is "never suggested for any ORB
+  item" (fresh-site.md, situation 5): a **miss** on that part.
+- `simulate_absence` returns `stalled[].goals` as a raw goal ARI; `goalsAtRisk` has the name.
+
 ## 6. Rebuilding Northwind on another site, and the demo state
 
 **Plan C needs no content rebuild** (Northwind's Jira and Confluence content stays on the
