@@ -131,7 +131,7 @@ skill, and two read-only MCP tools (`get_backup_for_item`, `simulate_absence`).
 - **Misses we found live and fixed** (each a numbered decision in
   [decisions.md](decisions.md)): our own handover task counted as knowledge (D21), true
   decisions dropped by the citation check (D20, D25), mixed workload counts (D23).
-- 449 tests; one-page summary: [engineering-report.md](engineering-report.md).
+- 450 tests; one-page summary: [engineering-report.md](engineering-report.md).
 
 ## Challenges
 

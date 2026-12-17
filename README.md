@@ -10,9 +10,12 @@ Graph.
 
 [![CI](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/rudransh0708/understudy-codegeist-2026/actions/workflows/ci.yml)
 
+![Understudy on the Orbit project: team coverage, fragility down 20%, and the one absence that stalls goal-linked work](docs/img/orbit-coverage.jpg)
+
 ## For judges: ways to try Understudy
 
-**Option 1: the judge login (recommended, 3 minutes)**
+### Option 1: the judge login (recommended, 3 minutes)
+
 Log in at **https://understudy-judge-test.atlassian.net** with the judge account:
 
 - Email: `rudranshpalta+judge@gmail.com` · Password: in the Devpost testing instructions
@@ -45,12 +48,39 @@ Log in at **https://understudy-judge-test.atlassian.net** with the judge account
    correctly low (the negative control); the approver who only commented is never named a
    knower. Scored with its misses in [docs/fresh-site.md](docs/fresh-site.md).
 
-**Option 2: install it on your own site**
-[Install Understudy](https://developer.atlassian.com/console/install/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0?signature=AYABeI7MgWL42XK%2F19eL3q%2BoPTMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBzyRZMDXjBWtrjavEJd8w%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBBBaIpm9r4I0aTEBQIBEIA7R5I2OKCzS6Z4YGhsjwRPgBNvLSmHidW0DMfYQFNbwqQmtYtfgC6bjBOAGL4ctzC5NU9X2ax%2FmX5zhMoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH27JBoi863WBGDrL1467fWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxnMiFDcqY%2BAxEolfAgEQgDvlC%2BNCbhu%2BZF86X8D9H2LwTSC9CnLtReQ6nEle8RYEchND6Th6%2BgFcPLpAIaMu7I0nmEvIuBLVfff8tAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAel0eMV7tViWnULfMVwjsvkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyeR65Dgn3g%2FA%2FbzO0CARCAO%2Bx8Zpfaw4NAMav7vCPRUPzubx%2B64b%2F3wF8qhzD4fVfSfJN3CDPLz%2BVDoH6ZWs%2FvcGhovhwT0gqfFLnAAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKy2wsorozSQTGpvWR%2BjaU3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIt%2FSFp0oYfvMbaDDe3K7sXhCrgrKMrmenH7biUjd2ztWpSXO%2BsOpNBvk7KpD4MJ%2Bni5Sp0pwGG4kPOLeJoFWYUThk%3D&product=jira&product=confluence). You need to be an organization admin (anyone who created their site is).
-Understudy opens on a labelled sample team first, so nothing is empty. Then press "Scan your
-own team" to see it on your data. The Understudy Rovo agent works there too: we tested on a
+### Option 2: install it on your own site
+
+[Install Understudy](https://developer.atlassian.com/console/install/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0?signature=AYABeI7MgWL42XK%2F19eL3q%2BoPTMAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBzyRZMDXjBWtrjavEJd8w%2FAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDBBBaIpm9r4I0aTEBQIBEIA7R5I2OKCzS6Z4YGhsjwRPgBNvLSmHidW0DMfYQFNbwqQmtYtfgC6bjBOAGL4ctzC5NU9X2ax%2FmX5zhMoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH27JBoi863WBGDrL1467fWAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxnMiFDcqY%2BAxEolfAgEQgDvlC%2BNCbhu%2BZF86X8D9H2LwTSC9CnLtReQ6nEle8RYEchND6Th6%2BgFcPLpAIaMu7I0nmEvIuBLVfff8tAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAel0eMV7tViWnULfMVwjsvkAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyeR65Dgn3g%2FA%2FbzO0CARCAO%2Bx8Zpfaw4NAMav7vCPRUPzubx%2B64b%2F3wF8qhzD4fVfSfJN3CDPLz%2BVDoH6ZWs%2FvcGhovhwT0gqfFLnAAgAAAAAMAAAQAAAAAAAAAAAAAAAAAKy2wsorozSQTGpvWR%2BjaU3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIt%2FSFp0oYfvMbaDDe3K7sXhCrgrKMrmenH7biUjd2ztWpSXO%2BsOpNBvk7KpD4MJ%2Bni5Sp0pwGG4kPOLeJoFWYUThk%3D&product=jira&product=confluence). You need to be an **organization admin**
+(anyone who created their site is): only an admin can install apps that read the Teamwork Graph.
+Understudy opens on a labelled sample team first, so nothing is empty. The
+Understudy Rovo agent works there too: we tested on a
 brand-new free developer site (10 Dec), where the agent was listed and answered from the
 sample. A new site has little work history, though, which is why we also provide Option 1.
+
+1. **Install** from the link above. Choose your site and **Jira**. The install screen asks for:
+   - **Read the Teamwork Graph** (users, teams, goals, work items, comments, pages): to see who
+     really worked on what. Always read as you, never as the app.
+   - **Read Jira and Confluence**: fields the graph lacks, and the sources a handover brief
+     cites.
+   - **Write Jira work**: the app's one write, a handover task, only after a lead confirms.
+   - **Atlassian-hosted AI** (Claude, via Forge): drafts the handover brief.
+   - **App storage**: your scans, backups' answers and plans stay in Atlassian's cloud.
+2. Open any Jira project → **Apps → Understudy**. Until you scan, it shows a clearly labelled
+   **sample team**. Follow the three links on the welcome strip: **Find** the most fragile work,
+   **Pick** its backup, **Draft** its handover brief.
+3. Press **Scan your own team →**. In a minute or two you see your own fragile work, why it is
+   fragile, and who could back it up. "Team coverage" at the top tracks how ready the team is.
+
+**What works where.** Understudy is honest about what your site has:
+
+| Your site has no…          | What happens                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rovo                       | The Understudy page, item panel and simulator work fully; only the agent and MCP tools need Rovo. Free developer sites do have Rovo (tested 10 Dec) |
+| Teamwork Graph data        | The scan finishes on Jira and Confluence REST and says so ("graph share 0%")                                                                        |
+| Atlassian Teams            | The team is the people working in the project, and the page says so                                                                                 |
+| Confluence                 | Docs features are explained, not broken; briefs cite Jira comments only                                                                             |
+| AI (Forge LLM unavailable) | The brief says so in plain words; everything else works                                                                                             |
+| Much data                  | A tiny team gets an honest "small team" note instead of team-wide numbers                                                                           |
 
 **Using the MCP tools on your own site (optional):** an organization admin turns them on per
 site. Go to **admin.atlassian.com → Apps → Sites → your site → Connected apps → Understudy →
@@ -70,47 +100,31 @@ from the Atlassian Marketplace to use goals.
 existed at install time. In a newer project, open the project's sidebar, choose **+** →
 **Apps** → **Understudy** → **Add to navigation** (seen 11 Dec on a fresh site).
 
-**Option 3 (optional): our original demo site.** https://one-atlas-ozgd.atlassian.net, where
-Understudy was built (development install, Northwind Payments and Platform). It stays up through
-judging but isn't needed; Option 1 has everything it has.
+**Option 3 (optional):** our original demo site, https://one-atlas-ozgd.atlassian.net (development
+install, Northwind Payments and Platform), stays up through judging, but Option 1 has everything
+it has.
 
 **Why several options?** Understudy reads your team's real work history through the Teamwork
 Graph. A brand-new site has almost none, so Option 1 shows what it does for a real team, and
 Option 2 shows it works on any site.
 
-## Try it in 3 minutes
+## Results at a glance
 
-**You need:** an Atlassian Cloud site where you are an **organization admin** (if you created
-the site yourself, you are). Apps that read the Teamwork Graph can only be installed by one.
+Expected results were committed to git before each blind run. Misses are reported, and the truth
+files are never edited to match.
 
-1. **Install** from the sharing link in Option 2 above.
-   Choose your site and **Jira**. The install screen asks for:
-   - **Read the Teamwork Graph** (users, teams, goals, work items, comments, pages): to see who
-     really worked on what. Always read as you, never as the app.
-   - **Read Jira and Confluence**: fields the graph lacks, and the sources a handover brief
-     cites.
-   - **Write Jira work**: the app's one write, a handover task, only after a lead confirms.
-   - **Atlassian-hosted AI** (Claude, via Forge): drafts the handover brief.
-   - **App storage**: your scans, backups' answers and plans stay in Atlassian's cloud.
-2. Open any Jira project → **Apps → Understudy**. Until you scan, it shows a clearly labelled
-   **sample team**. Follow the three links on the welcome strip: **Find** the most fragile work,
-   **Pick** its backup, **Draft** its handover brief.
-3. Press **Scan your own team →**. In a minute or two you see your own fragile work, why it is
-   fragile, and who could back it up. "Team coverage" at the top tracks how ready the team is.
-
-**Want the full graph and Rovo?** Use the judge login (Option 1 above): six people, five
-projects, live scans, the Rovo agent and the MCP tools.
-
-**What works where.** Understudy is honest about what your site has:
-
-| Your site has no…          | What happens                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rovo                       | The Understudy page, item panel and simulator work fully; only the agent and MCP tools need Rovo. Free developer sites do have Rovo (tested 10 Dec) |
-| Teamwork Graph data        | The scan finishes on Jira and Confluence REST and says so ("graph share 0%")                                                                        |
-| Atlassian Teams            | The team is the people working in the project, and the page says so                                                                                 |
-| Confluence                 | Docs features are explained, not broken; briefs cite Jira comments only                                                                             |
-| AI (Forge LLM unavailable) | The brief says so in plain words; everything else works                                                                                             |
-| Much data                  | A tiny team gets an honest "small team" note instead of team-wide numbers                                                                           |
+| What we checked                                     | Result                                                                                                                                                                                                           | Evidence                                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Harbor Logistics**, a blind second org            | **14 of 16** expectations met                                                                                                                                                                                    | [evaluation](docs/evaluation.md#second-org-harbor-logistics-blind-ground-truth)                            |
+| **Orbit**, a blind org on the frozen engine         | **41 of 46**; each of the 5 misses traced to our expectations                                                                                                                                                    | [Orbit offline](docs/orbit-offline.md) · [live results](docs/fresh-site.md#results)                        |
+| **NREL**, a blind project live on the judge site    | **All items matched** on order and fragility label. 8 situations scored, 2 misses (one low item scored 0.03 instead of 0.002; one brief scored 3/4, then 4/4 after a checker fix), 3 not recorded                | [first live scan](docs/fresh-site.md#nrel-first-live-scan-13-dec-production-engine-v2)                     |
+| **Risk drops when a backup steps up** (ORB-1, live) | **0.85 → 0.78** after Lena's yes, **→ 0.65** after her first real work; team fragility **down 20%**. Both steps landed inside the predictions committed beforehand (0.77 and 0.63, ± 0.02; team 22%, ± 2 points) | [engineering report](docs/engineering-report.md#live-on-atlassian)                                         |
+| **Sensitivity**                                     | **26 other settings** (recency, PageRank restart, overload cap) × 3 orgs: identical backups, high items and bus factors                                                                                          | [validation](docs/validation.md#sensitivity)                                                               |
+| **Repeatability**                                   | **5 reruns** per org, byte-identical, checked in CI                                                                                                                                                              | [validation](docs/validation.md#repeatability)                                                             |
+| **Fake citations**                                  | **8 of 8 rejected**, 0 of 4 faithful decisions lost                                                                                                                                                              | [validation](docs/validation.md#adversarial-citations)                                                     |
+| **Tests**                                           | **450**, run in CI                                                                                                                                                                                               | [`tests/`](tests)                                                                                          |
+| **AI cost**                                         | About **$0.01** a brief ($0.0126 and $0.0158 measured live)                                                                                                                                                      | [NREL](docs/fresh-site.md#nrel-first-live-scan-13-dec-production-engine-v2) · [Step 3](docs/step3-live.md) |
+| **Same answer everywhere** (ORB-1)                  | The Jira page, the issue panel, Rovo and MCP all give Lena (said yes), then Priya; Ali is over capacity and Sam declined                                                                                         | [MCP run 2](docs/distribution.md#5-mcp-end-check-s9) · [Rovo screenshot](docs/img/rovo-answer.jpg)         |
 
 ## The problem
 
@@ -136,14 +150,11 @@ All three verbs are built and checked live on the demo site
 
 ## How it works
 
-Planned architecture. Only the Teamwork Graph source has been tested (see the
-[spike](docs/spike-teamwork-graph.md)).
-
 ```mermaid
 flowchart LR
   subgraph Sources["Sources (GraphSource port)"]
     TWG["Teamwork Graph<br/>curated queries (asUser)"]
-    REST["Jira + Confluence REST<br/>(asApp, scheduled refresh)"]
+    REST["Jira + Confluence REST<br/>(fallback / fields the graph lacks)"]
     SNAP["Sample snapshot<br/>(fixture)"]
   end
   subgraph Engine
@@ -169,26 +180,38 @@ flowchart LR
 - When the graph fails, calls are retried twice with backoff. A scan that still lost graph
   data is **degraded**: it never replaces your last good scan, and changes are only shown
   between two good scans, so missing data never looks like progress.
-- Scores are labelled "stale since <date>" a week after the scan. A scheduled REST refresh that
+- Scores are labelled `stale since <date>` a week after the scan. A scheduled REST refresh that
   marks them stale as soon as Jira changes is planned (D1), not built.
 
 ### How FIND works
 
 A scan reads the team, its spaces, their work items and pages, and who created, owns, is assigned,
 edited, commented on or reported each one. It reads them from the Teamwork Graph as you, and
-uses Jira REST only for the fields the graph lacks or as a logged fallback. Each contribution
-weighs `b · e^(−age/45 days)`. The base weight `b` runs from owner 1.0 down to reporter 0.2.
+uses Jira REST only for the fields the graph lacks or as a logged fallback. The
+[spike](docs/spike-teamwork-graph.md) tested 14 curated Teamwork Graph queries; the app uses 9 of
+them.
+
+![The PAY project: one absence stalls work, the classic truck factor says three, and the ranked work with its reasons](docs/img/fragile-work.jpg)
+
+Each contribution has a weight that fades with its age in days:
+
+```math
+w = b\,e^{-\text{age}/45}
+```
+
+The base weight $`b`$ runs from owner 1.0 down to reporter 0.2.
 Comments weigh nothing: the reason names commenters as context, but they never raise K or make
-a knower. A person's share of an item is `s = w / Σw`. The **effective number of knowers** is
-`K = 1 / Σ s²`, and a knower is anyone with `s ≥ 0.2`.
-**Importance** `I ∈ [0, 1]` adds up the goal link, due date, priority, open children and
+a knower. A person's share of an item is $`s = w / \sum w`$. The **effective number of knowers** is
+$`K = 1 / \sum s^2`$, and a knower is anyone with $`s \ge 0.2`$.
+
+**Importance** $`I \in [0, 1]`$ adds up the goal link, due date, priority, open children and
 blocking links. The **fragility** is
 
-```
-F = I · min(1, max(0, 2 − K))
+```math
+F = I \cdot \min(1, \max(0, 2 - K))
 ```
 
-so an important item that one person knows scores near `I`, and one that two or more people
+so an important item that one person knows scores near $`I`$, and one that two or more people
 know scores 0. Epics (with their children), pages and work items without an epic are each ranked. Every row says why in plain words. The page also shows the **critical bus factor**
 (R6: the fewest absences that stall critical work, naming the people and the items) next to the
 classic **truck factor** (R7). The definitions, word for word as the app and Rovo give them
@@ -210,8 +233,8 @@ Graph's people and items, restarting at the item (0.15, 20 iterations). People c
 through the same knowledge edges as FIND (never comments), and items connect to their parent,
 children, issue links and the pages that document them. The pick score is
 
-```
-closeness + 0.25 · same team − 0.5 · min(1, open items / overload cap)
+```math
+\text{score} = \text{closeness} + 0.25 \cdot \text{same team} - 0.5 \cdot \min\left(1, \frac{\text{open items}}{\text{overload cap}}\right)
 ```
 
 where closeness is the person's PageRank divided by the best candidate's. Open items come from
@@ -226,6 +249,8 @@ co-worked with Priya on 4 items · same team · 7 open items". The scores themse
 shown (principle 1). Each candidate gets a **learn-by-doing plan** of 3–5 steps built from the
 item's own open children and pages, e.g. "Pair with Priya on Decline-code classifier". If nobody
 qualifies, the page says "No safe backup" and why. Details: [decision D10](docs/decisions.md).
+
+![Backups for ORB-1: Lena pledged, Priya new to this work, Ali over capacity, Sam declined](docs/img/pick-backups.jpg)
 
 **Ask someone else.** New hires have no graph history, so PageRank can't suggest them. A lead
 can pick anyone in the team (or a team sharing its spaces) except the knowers and anyone out,
@@ -278,6 +303,8 @@ Each decision links to its source: a comment in Jira, or the Confluence page. A 
 citation-check versions, so it is only regenerated when one of them changes. After a deploy
 that changes only the check, the stored model output is checked again with no AI call ([D22](docs/decisions.md)). CI replays recorded outputs and never calls the live LLM.
 
+![The learn-by-doing plan and the handover brief, each decision with its source](docs/img/plan-and-brief.jpg)
+
 ### The one write
 
 **Create handover plan** (in the item panel, behind a confirm dialog, or the Rovo action
@@ -285,7 +312,7 @@ that changes only the check, the stored model output is checked again with no AI
 and when. Both go through one code path. The key `(issueKey, backupAccountId, date)` is the
 table's primary key, so asking twice the same day says "already done" and writes nothing.
 The plan is then written to Jira as the person who confirmed it, as **one** item: a child task
-"Handover: <item> → <backup>" under an epic, a sub-task under a story or task, or a comment
+`Handover: <item> → <backup>` under an epic, a sub-task under a story or task, or a comment
 where neither type exists. It carries the steps, the brief and a link back, and is assigned to
 the backup only once they have pledged. There is one open Jira handover per item and backup: before
 writing, it looks for this plan's label (a retry after a lost response), then an open issue with
@@ -294,17 +321,6 @@ creating another. The date stays in Understudy's plan history. If Jira refuses, 
 failed" and **Retry** (Plans tab, item panel, or the Rovo action again) writes it once. Plans saved
 before the Jira write show "Not in Jira yet · Create in Jira". Every Jira write is confirmed
 first.
-
-> **Screenshots to come** (taken after the Step 4 deploy and `npm run seed:refresh-dates`, see
-> the demo checklist):
->
-> - `docs/img/fragile-work.png`: the Fragile work tab from a live PAY scan
-> - `docs/img/absence-simulator.png`: Priya out 15–31 Dec, Billing retries stalling with Sam
-> - `docs/img/issue-panel.png`: the Understudy panel on PAY-1
-> - `docs/img/confluence-byline.png`: "Known only by Priya · documents Billing retries"
-> - `docs/img/brief-page-citation.png`: the PAY-1 brief citing the page for the retry cap
-> - `docs/img/jira-handover.png`: the handover child task in Jira
-> - `docs/img/rovo-absence.png`: Rovo answering "What stalls if Priya is out 15–31 Dec?"
 
 ## Rigour
 
@@ -316,7 +332,7 @@ linked to its source, "pending" until measured.
   expectations, truth file unchanged).
 - Ablation, sensitivity, repeatability, counterfactuals and adversarial citations:
   [validation](docs/validation.md). Baselines and the full method: [evaluation](docs/evaluation.md).
-- Privacy, surface by surface: `tests/privacy-path.test.ts`.
+- Privacy, surface by surface: [`tests/privacy-path.test.ts`](tests/privacy-path.test.ts).
 
 ## Privacy & guardrails
 
@@ -327,9 +343,10 @@ linked to its source, "pending" until measured.
 
 Graph reads run with the viewer's own permissions, so a scan only sees what that person can see.
 
-**Runs on Atlassian:** eligible. The latest check was app v5.10.0, with `forge eligibility` on
-2026-12-08 (development). There is no Forge Remote and no external egress; data stays on Atlassian's
-platform. Every deploy is re-checked. Details in [docs/data-handling.md](docs/data-handling.md).
+**Runs on Atlassian:** eligible at the latest recorded production check, `forge eligibility` on
+v2.0.0 (10 Dec 2026); development passed on v6.8.0 the same day. **Re-check pending** for the
+production builds deployed since. There is no Forge Remote and no external egress; data stays on Atlassian's
+platform. Details in [docs/data-handling.md](docs/data-handling.md).
 
 **What it records.** Understudy keeps its data (scans, backups' answers, handover plans and
 briefs) in Atlassian's Forge storage for your site, and sends nothing outside Atlassian. Briefs
@@ -358,141 +375,12 @@ in plain words, while drafted briefs and the sample still show.
   confirms.
 - `storage:app`, Forge SQL, Forge LLM; `unsafe-inline` styles for Atlaskit. No egress.
 
-## Status / roadmap
-
-Deadline: **Tue 22 Dec 2026, 12:00 PT**. Judging runs 5 Jan – 3 Feb 2027. We target Apps for
-Software Teams plus the Best Teamwork Graph integration bonus.
-
-- [x] **Step 1A — foundations and spike** (2 Dec)
-  - [x] 1.1 Repo foundations: license, layout, tooling, CI, Forge skeleton deployed
-  - [x] 1.2 Teamwork Graph spike: all 14 curated queries work
-        ([results](docs/spike-teamwork-graph.md))
-- [x] **Step 1B (3 Dec)** — seed Northwind, ground truth, reset/verify, indexing lag
-  - [x] `seed/northwind.yaml` → ground truth, fixture, live seed ([story](docs/northwind.md))
-  - [x] Seed, verify and reset on the demo site (verify: 18/18)
-  - [x] Northwind check on the spike page (expected vs found)
-  - [x] Northwind check: 17/17 in PAY and NWPLAT; every signal queryable ≤ 30 min after
-        the seed ([results](docs/spike-teamwork-graph.md#step-1b-northwind-check-and-indexing-lag))
-  - [x] [Data handling](docs/data-handling.md)
-- [x] **Step 1C (4 Dec)** — platform spikes, plus sample mode auto-provisioned on install
-      (`lifecycle:installed`):
-  - Rovo agent + action
-  - `rovo:mcp` from Claude
-  - Forge LLM cost per call
-  - async queue
-  - Runs on Atlassian status of each planned module
-    ([table](docs/data-handling.md#planned-modules-step-1c-onward-what-the-docs-say))
-  - whether a user-triggered async job can still call the graph as the user
-  - Part 1C-i (scan time, async + asUser, scheduled trigger, SQL vs KVS, Custom UI, lifecycle):
-    done; v4.0.0 and v4.1.0 eligible
-    ([spike-1c.md](docs/spike-1c.md), decisions D1 revised, D5–D7)
-  - Part 1C-ii (Rovo agent + actions, approval-gated write, `rovo:mcp`, Forge LLM): done;
-    v5.0.0–v5.3.0 eligible. S7, S8 and S10 pass (S7's graph part on 8 Dec). S9 is deferred
-    to Step 5. Decision D8
-  - End check: deploy, then paste `forge eligibility` output; must still be eligible
-- [x] **Step 2 (6–9 Dec)** — knowledge engine:
-  - [x] recency-weighted knowledge edges
-  - [x] effective number of knowers K = 1/Σs²
-  - [x] importance, and fragility F = I·min(1, max(0, 2−K))
-  - [x] plain-language reasons
-  - [x] critical bus factor (R6) and greedy truck factor (R7)
-  - [x] eval against the ground truth, in CI ([evaluation](docs/evaluation.md))
-  - [x] Teamwork Graph / REST / fixture adapters, one contract test suite
-  - [x] user-triggered, cached, chunked scan with progress, resume and incremental rescan
-  - [x] "Fragile work" Custom UI page
-  - [x] live parity in PAY: top 1, top 5, R6 and R7 match ([parity](docs/parity.md))
-  - [x] End check: v5.5.0 and v5.6.0 eligible
-- [x] **Step 3 (10–13 Dec)** — understudy and handover:
-  - [x] understudy pick (personalized PageRank + same-team + workload), top 3 with reasons
-  - [x] consent loop (requested / pledged / trained / declined / expired), answered by the
-        candidate
-  - [x] learn-by-doing plan
-  - [x] grounded handover brief with "Decisions & why" (retrieve → generate with a strict
-        schema → citation verification, one retry)
-  - [x] one confirmed write with an idempotency key, shared by the app and the Rovo action
-  - [x] eval: understudy top-1 13/13, top-3 13/13, brief citations 10/10 on recordings (one live), write
-        rules 5/5 ([evaluation](docs/evaluation.md))
-  - [x] live check on v5.7.0: PICK, consent from Sam's own account, brief, write and Rovo pass
-        ([step3-live.md](docs/step3-live.md)); the graph was down, so the scan was degraded
-  - [x] degraded scans: retries with backoff, the last good scan kept, no fake "before → after"
-  - [x] live run 2 on v5.8.0, graph back: Sam's pledge lowered PAY-1's F (0.85 → 0.77),
-        "was 0.47" on PAY-3 after Sam's consent, S7 graph from the Rovo action passes, and
-        degraded rescans keep the last good scan ([step3-live.md](docs/step3-live.md))
-  - [x] End check: v5.7.0 and v5.8.0 eligible
-- [x] **Step 4 (12–16 Dec, feature freeze 16 Dec)** — surfaces (done 9 Dec, live on v6.4.0,
-      [step4-live.md](docs/step4-live.md)):
-  - Custom UI (Atlaskit/ADS) Resilience page + absence simulator
-  - one major upgrade with every Confluence REST scope (`read:page:confluence` for brief
-    content, `read:comment:confluence` for page comments); needs admin consent
-  - issue panel and Confluence byline badge
-  - Rovo `simulate_absence` action and a reusable `rovo:skill` (`understudy-absence-planning`,
-    in `skills/`) other agents can use, depending on `get_backup_for_item` and
-    `simulate_absence`
-  - `rovo:mcp` read-only tools: `get_backup_for_item`, `simulate_absence`
-  - briefs cite the linked Confluence page; the plan becomes one Jira item (child task,
-    sub-task or comment), idempotent, with Retry
-  - "Ask someone else": a lead can ask anyone in the team or a linked team (never a knower or
-    someone out), including a new hire the graph can't suggest; "new to this work" gets an
-    orientation-first plan; over capacity needs a second confirm
-  - a completed plan now counts on the docs it had the backup read: PAY-1 0.77 → 0.56 live
-  - End check: v6.0.0, v6.3.0 and v6.4.0 eligible
-- [ ] **Step 5 (17–21 Dec, submit 21 Dec)** — wrap-up. Done so far (9 Dec):
-  - Part A, hardening: plain errors with a "Details" toggle on every screen; readiness notes
-    and "about N minutes left" while scanning; large projects (D12); everyone sees the
-    project's scan, filtered to what they can open (D13); the judge-site matrix a–g and the
-    [golden matrix](docs/golden-matrix.md); fair baselines and a second, blind org (Harbor) in
-    the [evaluation](docs/evaluation.md). 313 tests.
-  - Part B, the first 60 seconds: welcome strip with FIND → PICK → DRAFT and "How it works",
-    plain words with the maths on hover, tab counts, the item panel in a modal, an app icon,
-    [usability test script](docs/usability-test.md).
-  - Part C, sample mode: the Northwind sample on first open (absence A preset, the recorded
-    brief, writes shown off with "Scan your own team…"), "View sample" and back, Rovo answers
-    from the sample and says so.
-  - Part D, distribution (10 Dec, in progress): the team coverage line (D15), scan seconds and
-    requests on screen, the same tabs for every viewer, seed profiles for another site, the
-    [distribution plan](docs/distribution.md), the [fresh-site test](docs/fresh-site.md) and
-    the [NREL validation project](docs/nrel-expected.md) (expected results committed before each
-    run). 449 tests.
-
-  Still to do:
-  - resilience trend, from the 14 Dec → 18 Dec before/after rescans
-  - two golden test matrices on a fresh site
-  - evaluation table
-  - hardening, video, Devpost submission
-  - first: a rescan under rate limiting must resume, not fail ("3 batches in a row fetched
-    nothing", 9 Dec, [step4-live.md](docs/step4-live.md#open-for-step-5))
-  - MCP end check (S9, deferred from Step 1C): production deploy, distribution "Sharing within
-    organization", both read-only tools (`get_backup_for_item`, `simulate_absence`) turned on under Connected apps → Tools (decided 9 Dec; `create_handover_plan` is never an MCP tool), then the
-    Claude Code test on PAY-1 with the asUser identity recorded
-  - End check: deploy, then paste `forge eligibility` output; must still be eligible
-
-Every step is held to the [quality bar](docs/quality-bar.md).
-
-### What's next (after Codegeist)
-
-Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
-
-- **Departure mode (a senior leaves, new hires take over).** "Priya is leaving from <date>,
-  hand her work to Sam, Omar and Mei." It would group everything she knows into coherent
-  areas (an item with its linked items and the docs that document it) and split them between
-  the recipients, balancing workload, importance and who already touched each area, with one
-  line of reasons per assignment. It would show knowledge at risk before and after the plans
-  are done, then send the requests, briefs and Jira tasks in batches, one confirm each.
-  It builds on PICK and "Ask someone else"; deferred on 9 Dec to keep Step 4 focused
-  ([D11](docs/decisions.md#d11--ask-someone-else-and-what-was-deferred-step-4)).
-- **Carry risk along dependency links.** Today each item is scored alone: a fragile item that
-  "blocks" another only gains its own blocking importance, and the item waiting on it looks no
-  riskier ([tests/pick-limits.test.ts](tests/pick-limits.test.ts)). Next: let a blocked item
-  inherit part of its blocker's fragility, with a reason line naming the blocker.
-
 ## Limitations
 
 Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.md).
 
-- **External MCP clients (Claude, etc.) are not proven yet.** On the judge site (17 Dec) the
-  tools were enabled and listed in Claude Code, but every call failed with "No signed-in user
-  in the action context": MCP calls carry the caller in the function context, not in the
-  payload. Fixed in code; the re-run follows the next production deploy
+- **MCP tools need an admin to turn them on, per site.** Tested on 17 Dec on the judge site, from
+  Claude Code signed in as the judge account: both tools passed after fix `470fad9`
   ([distribution §5](docs/distribution.md#5-mcp-end-check-s9)).
 - **Rovo on free developer sites.** A community answer (23 Nov) said free developer sites don't
   include Rovo, but on a brand-new one (10 Dec) the Understudy agent was listed and answered,
@@ -509,116 +397,30 @@ Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.
 - **Large teams need a chunked scan.** One call fits about 90 graph requests, so a team 10× the
   size of Northwind takes several calls (S1).
 
-## Demo checklist
+## What's next (after Codegeist)
 
-Before recording or a live demo:
+Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
 
-1. `npm run seed:refresh-dates`: the seeded due dates were set relative to 3 Dec and drift
-   (PAY-1 was "due in 9 days" at the seed and "due in 5 days" on 7 Dec).
-2. `npm run seed:verify`: Northwind must read back as specified.
-3. In PAY, open **Understudy** and press **Full rescan**, so the page shows today's numbers.
+- **Departure mode (a senior leaves, new hires take over).** `Priya is leaving from <date>, hand her work to Sam, Omar and Mei.` It would group everything she knows into coherent
+  areas (an item with its linked items and the docs that document it) and split them between
+  the recipients, balancing workload, importance and who already touched each area, with one
+  line of reasons per assignment. It would show knowledge at risk before and after the plans
+  are done, then send the requests, briefs and Jira tasks in batches, one confirm each.
+  It builds on PICK and "Ask someone else"; deferred on 9 Dec to keep Step 4 focused
+  ([D11](docs/decisions.md#d11--ask-someone-else-and-what-was-deferred-step-4)).
+- **Carry risk along dependency links.** Today each item is scored alone: a fragile item that
+  "blocks" another only gains its own blocking importance, and the item waiting on it looks no
+  riskier ([tests/pick-limits.test.ts](tests/pick-limits.test.ts)). Next: let a blocked item
+  inherit part of its blocker's fragility, with a reason line naming the blocker.
 
-## Getting started
+How it was built, step by step: the [build log](docs/roadmap.md).
 
-**Prerequisites**
+## For developers
 
-- Node.js 24.
-- The Forge CLI (`npm install -g @forge/cli@latest`), logged in with `forge login`.
-- An Atlassian site where you are an **organization admin**. Apps with Teamwork Graph
-  (`read:graph:*`) scopes need one to install.
-
-```sh
-npm install
-npm run build:ui                 # Custom UI pages must be built before every deploy
-forge register understudy        # once, for your own copy: writes a new app ID into manifest.yml
-forge deploy -e development
-forge install --site <your-site>.atlassian.net --product jira -e development
-npm run tunnel                   # optional: live reload + logs
-```
-
-After a change to scopes, approve the major version and upgrade the installation:
-
-```sh
-forge deploy -e development --approve MAJOR_VERSION_RULE
-forge install --upgrade --site <your-site>.atlassian.net --product jira -e development
-```
-
-Jira is the required app; Confluence is optional and only adds the page byline. From the
-sharing link, Understudy is installed on Jira and an admin can also connect it to Confluence
-(the install page says so). From the CLI, install into Confluence as well (same site, same
-installation):
-
-```sh
-forge install --site <your-site>.atlassian.net --product confluence -e development
-```
-
-The app adds a Jira project page, **Understudy** (in a space's sidebar under Apps; for a project
-created after the install, add it with **+** → **Apps** → **Understudy** → **Add to
-navigation**). It shows the
-Northwind sample team until you press **Scan**. The scan then reads that space's team as you,
-in batches with a progress bar, and caches the result for you alone. **Rescan changes**
-refetches only what changed.
-
-The Step 1 spike page and its modules were removed in Step 5 (the spike results stay in
-`docs/`). Graph health is visible on every scan (graph share, fallbacks with request ids) and
-in the Rovo agent's answers.
-
-## Development
-
-| Script                                       | What it does                                                                                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                              | Type-check `src/` (what Forge bundles at deploy)                                                                                                               |
-| `npm run typecheck`                          | Type-check `src/` and `tests/`                                                                                                                                 |
-| `npm run build:ui`                           | Build the Understudy page into `static/ui/build` (run before every deploy)                                                                                     |
-| `npm run typecheck:ui`                       | Type-check the Understudy page                                                                                                                                 |
-| `npm run test:coverage`                      | vitest with coverage; fails below 80% on `src/engine`                                                                                                          |
-| `npm run eval [-- --check]`                  | Score the engine against the ground truth; writes `docs/evaluation.md`                                                                                         |
-| `npm run validation [-- --check]`            | Ablation, sensitivity and repeatability on the fixtures; writes `docs/validation.md`                                                                           |
-| `npm run engine:hash`                        | One sha256 over `src/engine` (`engine-v1` and `engine-v2` recorded in `docs/fresh-site.md`)                                                                    |
-| `npm run orbit [-- --check]`                 | The frozen engine on Orbit offline vs its committed truth; writes `docs/orbit-offline.md`                                                                      |
-| `npm run lint`                               | ESLint                                                                                                                                                         |
-| `npm run format`                             | Prettier (write)                                                                                                                                               |
-| `npm test`                                   | vitest                                                                                                                                                         |
-| `npm run deploy` / `npm run tunnel`          | `forge deploy` / `forge tunnel`                                                                                                                                |
-| `npm run truth:build`                        | Regenerate `seed/ground-truth.json` from `seed/northwind.yaml`                                                                                                 |
-| `npm run fixture:build`                      | Regenerate `tests/fixtures/northwind.graph.json` (deterministic)                                                                                               |
-| `npm run seed [-- --dry-run]`                | Create Northwind in PAY / NWPLAT / NWP as the six seed users (needs `.env`); `--profile`, `--spec`, and `--max-seconds N` to pause cleanly and resume on rerun |
-| `npm run seed:verify`                        | Read Northwind back and check it against the spec; exits 1 on failure                                                                                          |
-| `npm run seed -- --spec orbit`               | Same, for another spec (`seed/orbit.yaml`, the fresh-site Orbit team); every seed script takes `--spec` and `--profile`                                        |
-| `npm run replay:build -- <repo> <from> <to>` | Rebuild `seed/replay.yaml` (Layer 3): a public repo's issue/PR structure, no text or usernames                                                                 |
-| `npm run seed:refresh-dates`                 | Move seeded due dates so they are relative to today again                                                                                                      |
-| `npm run reset -- --yes [--dry-run]`         | Delete only content labelled `understudy-seed` in the Northwind spaces                                                                                         |
-
-CI runs lint, typecheck and tests on every push.
-
-```
-manifest.yml      Forge manifest
-src/engine/       graph snapshot types (graph.ts); scoring, bus factor, PageRank later
-src/actions/      Rovo / MCP action handlers
-skills/           rovo:skill sources (SKILL.md)
-src/scan/         scheduled scan + async consumers (empty)
-src/llm/          retrieval, brief generation, citation check (empty)
-src/adapters/     GraphSource adapters: Teamwork Graph, REST, fixture
-src/app/          Understudy page backend (resolvers, sample mode)
-src/scan/         chunked scan job
-src/storage/      SQL migrations, scan store (SQL + KVS)
-static/ui/        Understudy page (Custom UI)
-static/ui/        Custom UI (later)
-seed/             Northwind spec, ground truth, seed/verify/reset CLI, MANUAL_STEPS.md
-assets/brand/     app icon (SVG source + PNG sizes) for the developer console
-tests/            vitest tests
-docs/             spike results, decisions, quality bar
-```
-
-Project rules for contributors and coding agents are in [CLAUDE.md](CLAUDE.md).
-
-## Spike results
-
-The Teamwork Graph spike is documented in [docs/spike-teamwork-graph.md](docs/spike-teamwork-graph.md).
-
-- All 14 curated queries we need work as the user on the demo site.
-- Paging works, and `jiraWorkItemComments` accepts a long `since` window.
-- REST and sample-snapshot fallbacks are documented for each query.
+TypeScript on Forge (`nodejs24.x`) with a Custom UI page and vitest. Setup, deploy commands, every
+script, the project layout and the demo checklist are in [docs/development.md](docs/development.md);
+design decisions are in [docs/decisions.md](docs/decisions.md), and the rules for contributors and
+coding agents in [CLAUDE.md](CLAUDE.md).
 
 ## License
 
