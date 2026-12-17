@@ -287,7 +287,7 @@ title, citation or count; `leftOut` only as the generic sentence). The one excep
 ORB-2's own description, which the judge can read and which names the page (fresh-site.md
 check 8). S9 stays ⬜ until Run 2 passes, and the MCP bonus stays unselected either way.
 
-### Run 2 (17 Dec, after the `invokerOf` deploy): the calls pass, one panel check left
+### Run 2 (17 Dec, after the `invokerOf` deploy): pass, S9 closed
 
 Claude Code, `understudy-mcp` signed in as the judge account, ORB scan of 12 Dec.
 
@@ -299,11 +299,12 @@ Claude Code, `understudy-mcp` signed in as the judge account, ORB scan of 12 Dec
 | `source`                                | ✅ "Your Understudy scan of ORB scored 2026-12-12 … read as you", graph share 77%; live graph check ok on every call                                      |
 | `newcomerOnly`, plain calls             | ✅ No line, as expected: each item has an experienced eligible backup. The field is absent from the answer, not `null` (so is `noSafeBackup`)             |
 | `newcomerOnly`, forced                  | ✅ The D24 sentence appears on ORB-1 with `absent: Lena` (only Priya left) and on ORB-2 with `absent: Mei, Sam` (only Lena left)                          |
-| `newcomerOnly` matches the panel        | ⬜ Not checked: needs the ORB-1 and ORB-2 panels opened as the judge. Expected: no newcomer line on either                                                |
+| `newcomerOnly` matches the panel        | ✅ Panels checked on the judge site (17 Dec): same backups as above (ORB-1 Lena pledged, then Priya; ORB-2 Mei, Sam, Lena); no newcomer line on either    |
 | Nothing from "Partner push terms"       | ✅ No title, citation, plan step or count in any of the five answers; only "Some items you can’t open are left out."                                      |
 
 The answers don't name the caller. That it was the judge rests on the `/mcp` sign-in; the
-`leftOut` sentence is consistent with it. S9 stays ⬜ until the panel check is done.
+`leftOut` sentence is consistent with it. **S9 is closed ✅** (17 Dec): the
+panel check was the last one open.
 
 **Found on the way (not fixed, neither is a leak):**
 
