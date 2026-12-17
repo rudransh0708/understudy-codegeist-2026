@@ -52,6 +52,15 @@ own team" to see it on your data. The Understudy Rovo agent works there too: we 
 brand-new free developer site (10 Dec), where the agent was listed and answered from the
 sample. A new site has little work history, though, which is why we also provide Option 1.
 
+**Using the MCP tools on your own site (optional):** an organization admin turns them on per
+site. Go to **admin.atlassian.com → Apps → Sites → your site → Connected apps → Understudy →
+Tools → Enable tools**, and turn on `get_backup_for_item` and `simulate_absence` (both
+read-only). Then add `https://mcp.atlassian.com/forge/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0` to
+your MCP client (Claude Code:
+`claude mcp add --transport http understudy-mcp https://mcp.atlassian.com/forge/68fd3d25-70ea-4c28-a1f5-6d51ef8290f0`,
+then `/mcp` to sign in and choose your site). Until tools are enabled, the sign-in screen
+lists no sites. On the judge site the tools are already on.
+
 **Using goals on your own site:** a new site may not have Atlassian's free **"Atlassian Home for
 Jira Cloud"** app. Without it, goals can't be linked to work items, and Understudy treats every item
 as not goal-linked (importance then comes from due dates, priority, scope and blocking). Install it
@@ -480,12 +489,14 @@ Not in the submission. The pitch and the demo stay FIND → PICK → DRAFT.
 
 Known gaps, stated as measured. Details are in [docs/spike-1c.md](docs/spike-1c.md).
 
-- **External MCP clients (Claude, etc.) are not proven yet.** The `rovo:mcp` tools deploy and are
-  eligible; an admin must turn on **Enable tools** for the app (Connected apps → Details →
-  Tools). The Claude Code test (S9) runs in Step 5 Part D ([distribution](docs/distribution.md)).
+- **External MCP clients (Claude, etc.) are not proven yet.** On the judge site (17 Dec) the
+  tools were enabled and listed in Claude Code, but every call failed with "No signed-in user
+  in the action context": MCP calls carry the caller in the function context, not in the
+  payload. Fixed in code; the re-run follows the next production deploy
+  ([distribution §5](docs/distribution.md#5-mcp-end-check-s9)).
 - **Rovo on free developer sites.** A community answer (23 Nov) said free developer sites don't
-  include Rovo, but on a brand-new one (10 Dec) the Understudy agent was listed and answered.
-  The MCP **Enable tools** toggle there is still to be checked.
+  include Rovo, but on a brand-new one (10 Dec) the Understudy agent was listed and answered,
+  and the MCP **Enable tools** toggle is there too (17 Dec).
 - **Resilient to graph outages.** From 4 to 7 Dec most of the app's graph calls failed at random
   ("not permitted to query this organization"). The cause was on Atlassian's side and it
   cleared without a change from us

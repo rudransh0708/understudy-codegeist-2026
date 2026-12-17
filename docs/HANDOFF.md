@@ -21,7 +21,10 @@ Open, in order:
    still dropped (known limit, D25).
 2. ~~Judge login~~ done: email in README and devpost.md; the password goes only in the Devpost
    testing instructions, never in the repo. The account can't open "Partner push terms".
-3. MCP S9: sign in to `understudy-mcp` (`/mcp`), then `get_backup_for_item` on ORB-1.
+3. MCP S9: Run 1 (17 Dec) listed both tools, but every call failed with "No signed-in user in
+   the action context": MCP calls carry the caller in `context.principal`, not in the payload.
+   Fixed in `invokerOf`; needs `forge deploy -e production`, then Run 2 (distribution.md §5).
+   The MCP bonus stays unselected.
 4. Usability sessions (docs/usability-test.md), then fold the results into the docs.
 5. NREL rows not recorded (N2 due text, N5 panel/Rovo, N8, N9 sentence, N10) and the scan's
    request count (to explain 3.5 min).

@@ -173,12 +173,12 @@ this site (find the most fragile item, find who covers it, create the handover).
 
 ## Questions this run answers (recorded, not pass/fail)
 
-| Question                                               | Answer                                                                                                                                              |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Graph share on the first scan of a free developer site | _to run_                                                                                                                                            |
-| Atlassian Teams and Goals available                    | Teams: yes. Goals: yes, but **linking work to a goal needed the "Atlassian Home for Jira Cloud" app**, missing on this new site (11 Dec; see below) |
-| Rovo agent; MCP Tools toggle                           | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: _to run_                                                                       |
-| Scan seconds and requests per layer (P1)               | _to run_                                                                                                                                            |
+| Question                                               | Answer                                                                                                                                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Graph share on the first scan of a free developer site | _to run_                                                                                                                                                                                           |
+| Atlassian Teams and Goals available                    | Teams: yes. Goals: yes, but **linking work to a goal needed the "Atlassian Home for Jira Cloud" app**, missing on this new site (11 Dec; see below)                                                |
+| Rovo agent; MCP Tools toggle                           | **Agent: yes** (10 Dec, answered from the sample). MCP Tools toggle: **yes** (17 Dec, tools listed in Claude Code; calls failed, fixed, see [distribution §5](distribution.md#5-mcp-end-check-s9)) |
+| Scan seconds and requests per layer (P1)               | _to run_                                                                                                                                                                                           |
 
 ## Goals need the "Atlassian Home for Jira Cloud" app (11 Dec)
 

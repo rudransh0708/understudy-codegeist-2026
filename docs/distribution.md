@@ -258,6 +258,35 @@ Exposure is "disabled by default" and "set per app installation (per site)", so 
 production install on understudy-judge-test starts with tools off, whatever was enabled on the
 old site. Fix: step 1 on understudy-judge-test, then retry step 3 in a new session.
 
+### Run 1 (17 Dec, understudy-judge-test, production): fails before the tools run
+
+Tools enabled on the site; `/mcp` signed in to `understudy-mcp` as the judge account (the
+account that can't open "Partner push terms").
+
+| Check                                    | Result                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| Tools listed                             | ✅ `get_backup_for_item`, `simulate_absence` (no `create_handover_plan`)    |
+| `get_backup_for_item` ORB-1              | ❌ `{"issueKey":"ORB-1","error":"No signed-in user in the action context"}` |
+| `get_backup_for_item` ORB-2              | ❌ the same error                                                           |
+| `simulate_absence` ORB                   | ❌ `{"error":"No signed-in user in the action context"}`                    |
+| `newcomerOnly`                           | not reached                                                                 |
+| Nothing from "Partner push terms" leaked | ✅, trivially: no tool returned any work                                    |
+
+**Cause:** the handlers read the caller only from `payload.context.accountId`, which Rovo
+agent calls carry (S7). Calls from an external MCP client carry a payload context with only
+`cloudId`, `moduleKey` and the product key
+([hello world](https://developer.atlassian.com/platform/forge/build-a-hello-world-rovo-mcp/)).
+The caller is in the function context's `principal.accountId`
+([function arguments](https://developer.atlassian.com/platform/forge/function-reference/arguments/)).
+**Fix:** `invokerOf` (`src/actions/inputs.ts`) tries the payload first, then `principal`, and
+is unit-tested. It fails closed: with neither, it returns the same error and never answers as
+the app. The fix is code only, so the next step is `forge deploy -e production`, then **Run 2**
+(the same calls). Pass for Run 2: ORB-1 and ORB-2 answer from the judge's view of the ORB scan
+(`source`); `newcomerOnly` matches the panel; nothing from "Partner push terms" appears (no
+title, citation or count; `leftOut` only as the generic sentence). The one exception is
+ORB-2's own description, which the judge can read and which names the page (fresh-site.md
+check 8). S9 stays ⬜ until Run 2 passes, and the MCP bonus stays unselected either way.
+
 ## 6. Rebuilding Northwind on another site, and the demo state
 
 **Plan C needs no content rebuild** (Northwind's Jira and Confluence content stays on the
